@@ -74,6 +74,11 @@ builder.Services.Configure<EmailSettings>(
 
 builder.Services.AddTransient<IEmailSender, MailKitEmailSender>();
 
+builder.Services.Configure<AzureStorageSettings>(
+    builder.Configuration.GetSection("AzureStorage"));
+
+builder.Services.AddSingleton<IProfileImageStorage, AzureBlobProfileImageStorage>();
+
 
 // =========================================================
 // AUTHENTICATION
