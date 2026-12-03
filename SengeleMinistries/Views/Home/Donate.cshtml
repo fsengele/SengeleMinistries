@@ -3,6 +3,7 @@
 @{
     ViewData["Title"] = "Give";
     bool isFrench = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "fr";
+    bool isStripeTestMode = ((string?)ViewBag.StripePublishableKey)?.StartsWith("pk_test_", StringComparison.Ordinal) == true;
 }
 
 <style>
@@ -423,11 +424,8 @@
                         @(isFrench ? "Donner par carte" : "Give by Card")
                     </h3>
 
-                    <p class="giving-card-notice">
-                        @(isFrench
-                            ? "Effectuez un don sécurisé avec Stripe. Mode test uniquement."
-                            : "Make a secure donation with Stripe. Test mode only.")
-                    </p>
+                   
+                   
 
                     <div class="giving-method-info">
                         <span>
@@ -435,10 +433,6 @@
                         </span>
                         <strong id="cardGivingAmount">$250.00</strong>
                     </div>
-
-                    <span class="giving-payment-badge">
-                        STRIPE SANDBOX
-                    </span>
 
                     <form id="stripeDonationForm" method="post">
                         @Html.AntiForgeryToken()
