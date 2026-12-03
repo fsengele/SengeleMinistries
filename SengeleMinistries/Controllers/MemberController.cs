@@ -15,15 +15,18 @@ namespace SengeleMinistries.Controllers
     {
         private readonly ApplicationDbContext _db;
         private readonly IEmailSender _emailSender;
+        private readonly IProfileImageStorage _profileImageStorage;
         private readonly ILogger<MemberController> _logger;
 
         public MemberController(
             ApplicationDbContext db,
             IEmailSender emailSender,
+            IProfileImageStorage profileImageStorage,
             ILogger<MemberController> logger)
         {
             _db = db;
             _emailSender = emailSender;
+            _profileImageStorage = profileImageStorage;
             _logger = logger;
         }
 
@@ -941,7 +944,6 @@ namespace SengeleMinistries.Controllers
             return View(member);
         }
 
-
         // ==========================================
         // EDIT PROFILE - GET
         // ==========================================
@@ -1036,6 +1038,8 @@ namespace SengeleMinistries.Controllers
             if (profileImage != null &&
                 profileImage.Length > 0)
             {
+                const long maxImageSize = 5 * 1024 * 1024;
+
                 var allowedExtensions =
                     new[]
                     {
@@ -1044,6 +1048,23 @@ namespace SengeleMinistries.Controllers
                         ".png",
                         ".webp"
                     };
+
+                var allowedContentTypes =
+                    new[]
+                    {
+                        "image/jpeg",
+                        "image/png",
+                        "image/webp"
+                    };
+
+                if (profileImage.Length > maxImageSize)
+                {
+                    ModelState.AddModelError(
+                        string.Empty,
+                        "Please choose an image smaller than 5 MB / Veuillez choisir une image de moins de 5 Mo.");
+
+                    return View(member);
+                }
 
 
                 var extension =
@@ -1057,51 +1078,42 @@ namespace SengeleMinistries.Controllers
                 {
                     ModelState.AddModelError(
                         string.Empty,
-                        "Please choose a JPG, PNG or WebP image.");
+                        "Please choose a JPG, PNG or WebP image. / Veuillez choisir une image JPG, PNG ou WebP.");
 
                     return View(member);
                 }
 
-
-                // Create profile image folder
-                var profilesFolder =
-                    Path.Combine(
-                        Directory.GetCurrentDirectory(),
-                        "wwwroot",
-                        "images",
-                        "profiles");
-
-
-                Directory.CreateDirectory(
-                    profilesFolder);
-
-
-                // Create unique file name
-                var fileName =
-                    $"member-{member.Id}-" +
-                    $"{Guid.NewGuid()}{extension}";
-
-
-                var filePath =
-                    Path.Combine(
-                        profilesFolder,
-                        fileName);
-
-
-                // Save image
-                using (var stream =
-                    new FileStream(
-                        filePath,
-                        FileMode.Create))
+                if (!allowedContentTypes.Contains(
+                    profileImage.ContentType,
+                    StringComparer.OrdinalIgnoreCase))
                 {
-                    await profileImage
-                        .CopyToAsync(stream);
+                    ModelState.AddModelError(
+                        string.Empty,
+                        "The uploaded file type is not supported. / Le type de fichier téléchargé n'est pas pris en charge.");
+
+                    return View(member);
                 }
 
+                if (!await HasValidImageSignatureAsync(
+                    profileImage,
+                    extension,
+                    HttpContext.RequestAborted))
+                {
+                    ModelState.AddModelError(
+                        string.Empty,
+                        "The uploaded file is not a valid image. / Le fichier téléchargé n'est pas une image valide.");
 
-                // Save image path
+                    return View(member);
+                }
+
+                var imageUrl = await _profileImageStorage.UploadAsync(
+                    member.Id,
+                    profileImage,
+                    extension,
+                    HttpContext.RequestAborted);
+
                 member.ProfileImageUrl =
-                    $"/images/profiles/{fileName}";
+                    $"{imageUrl}{(imageUrl.Contains('?') ? '&' : '?')}v={DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()}";
             }
 
 
@@ -1113,10 +1125,56 @@ namespace SengeleMinistries.Controllers
 
 
             TempData["SuccessMessage"] =
-                "Your profile was updated successfully.";
+                System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "fr"
+                    ? "Votre profil a été mis à jour avec succès."
+                    : "Your profile was updated successfully.";
 
 
             return RedirectToAction("Profile");
+        }
+
+        private static async Task<bool> HasValidImageSignatureAsync(
+            IFormFile image,
+            string extension,
+            CancellationToken cancellationToken)
+        {
+            await using var stream = image.OpenReadStream();
+            var header = new byte[12];
+            var bytesRead = await stream.ReadAsync(
+                header.AsMemory(0, header.Length),
+                cancellationToken);
+
+            if (extension is ".jpg" or ".jpeg")
+            {
+                return bytesRead >= 3 &&
+                    header[0] == 0xFF &&
+                    header[1] == 0xD8 &&
+                    header[2] == 0xFF;
+            }
+
+            if (extension == ".png")
+            {
+                return bytesRead >= 8 &&
+                    header[0] == 0x89 &&
+                    header[1] == 0x50 &&
+                    header[2] == 0x4E &&
+                    header[3] == 0x47 &&
+                    header[4] == 0x0D &&
+                    header[5] == 0x0A &&
+                    header[6] == 0x1A &&
+                    header[7] == 0x0A;
+            }
+
+            return extension == ".webp" &&
+                bytesRead >= 12 &&
+                header[0] == (byte)'R' &&
+                header[1] == (byte)'I' &&
+                header[2] == (byte)'F' &&
+                header[3] == (byte)'F' &&
+                header[8] == (byte)'W' &&
+                header[9] == (byte)'E' &&
+                header[10] == (byte)'B' &&
+                header[11] == (byte)'P';
         }
 
 
