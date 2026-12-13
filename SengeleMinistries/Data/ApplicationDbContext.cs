@@ -1,3 +1,4 @@
+
 using Microsoft.EntityFrameworkCore;
 using SengeleMinistries.Models;
 
@@ -26,5 +27,39 @@ namespace SengeleMinistries.Data
         public DbSet<ShoppingCartItem> ShoppingCartItems { get; set; } = null!;
 
         public DbSet<PrayerRequest> PrayerRequests { get; set; } = null!;
+
+        protected override void OnModelCreating(ModelBuilder modelBuilder)
+        {
+            base.OnModelCreating(modelBuilder);
+
+            // ==========================================
+            // PRODUCT PRICE CONFIGURATION
+            // ==========================================
+
+            modelBuilder.Entity<Product>()
+                .Property(p => p.Price)
+                .HasPrecision(18, 2);
+
+            modelBuilder.Entity<Product>()
+                .Property(p => p.SalePrice)
+                .HasPrecision(18, 2);
+
+            // ==========================================
+            // AFFILIATE PRODUCT UNIQUE INDEX
+            // ==========================================
+
+            modelBuilder.Entity<Product>()
+                .HasIndex(p => new
+                {
+                    p.AffiliateProvider,
+                    p.AdvertiserId,
+                    p.ExternalProductId
+                })
+                .IsUnique()
+                .HasFilter(
+                    "[AffiliateProvider] IS NOT NULL AND " +
+                    "[AdvertiserId] IS NOT NULL AND " +
+                    "[ExternalProductId] IS NOT NULL");
+        }
     }
 }
