@@ -1,59 +1,117 @@
+
+@using System.Globalization
+@using System.Linq
+@using System.Collections.Generic
+
 @model SengeleMinistries.Models.Product
 
 @{
-    ViewData["Title"] = Model?.Title ?? "Product";
+    var isFrench =
+        CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "fr";
 
-    // Check if this product belongs to Amazon Associates.
-    bool isAmazon = Model?.ProductType == "AmazonAffiliate";
+    string T(string english, string french)
+    {
+        return isFrench ? french : english;
+    }
 
-    // Check if the Amazon affiliate link is available.
-    bool hasAmazonLink =
-        !string.IsNullOrWhiteSpace(Model?.AffiliateUrl);
+    ViewData["Title"] = Model.Title;
 
-    // Allow only HTTP or HTTPS affiliate links.
+    var currency = string.IsNullOrWhiteSpace(Model.Currency)
+        ? "USD"
+        : Model.Currency;
+
+    // ==========================================
+    // PRODUCT TYPES
+    // ==========================================
+
+    bool isAmazon =
+        Model.ProductType == "AmazonAffiliate";
+
+    bool isAwin =
+        Model.ProductType == "AwinAffiliate";
+
+    bool isOwnProduct =
+        Model.ProductType == "OwnProduct";
+
+    // ==========================================
+    // AFFILIATE LINK VALIDATION
+    // ==========================================
+
     bool validAmazonLink =
-        hasAmazonLink &&
-        Uri.TryCreate(
-            Model!.AffiliateUrl,
-            UriKind.Absolute,
-            out var affiliateUri) &&
-        (affiliateUri.Scheme == Uri.UriSchemeHttps ||
-         affiliateUri.Scheme == Uri.UriSchemeHttp) &&
-        (affiliateUri.Host.Equals(
-            "amazon.com",
-            StringComparison.OrdinalIgnoreCase) ||
-         affiliateUri.Host.EndsWith(
-            ".amazon.com",
-            StringComparison.OrdinalIgnoreCase) ||
-         affiliateUri.Host.Equals(
-            "link.amazon",
-            StringComparison.OrdinalIgnoreCase));
+        IsValidAmazonLink(Model.AffiliateUrl);
 
-    // Collect up to four product images.
+    bool validAwinLink =
+        IsValidAwinLink(Model.AffiliateUrl);
+
+    // ==========================================
+    // PRODUCT AVAILABILITY
+    // ==========================================
+
+    bool isAwinAvailable = string.Equals(
+        Model.Availability,
+        "in_stock",
+        StringComparison.OrdinalIgnoreCase);
+
+    bool isAwinOutOfStock = string.Equals(
+        Model.Availability,
+        "out_of_stock",
+        StringComparison.OrdinalIgnoreCase);
+
+    bool isAwinPreorder = string.Equals(
+        Model.Availability,
+        "preorder",
+        StringComparison.OrdinalIgnoreCase);
+
+    bool isAwinBackorder = string.Equals(
+        Model.Availability,
+        "backorder",
+        StringComparison.OrdinalIgnoreCase);
+
+    bool hasSalePrice =
+        isAwin &&
+        Model.SalePrice.HasValue &&
+        Model.SalePrice.Value > 0 &&
+        Model.SalePrice.Value < Model.Price;
+
+    bool isOwnProductAvailable =
+        !Model.StockQuantity.HasValue ||
+        Model.StockQuantity.Value > 0;
+
+    // ==========================================
+    // PRODUCT IMAGES
+    // ==========================================
+
     var productImages = new List<string>();
 
-    if (!string.IsNullOrWhiteSpace(Model?.ImageUrl))
+    if (!string.IsNullOrWhiteSpace(Model.ImageUrl))
     {
         productImages.Add(Model.ImageUrl);
     }
 
-    if (!string.IsNullOrWhiteSpace(Model?.ImageUrl2))
+    if (!string.IsNullOrWhiteSpace(Model.ImageUrl2))
     {
         productImages.Add(Model.ImageUrl2);
     }
 
-    if (!string.IsNullOrWhiteSpace(Model?.ImageUrl3))
+    if (!string.IsNullOrWhiteSpace(Model.ImageUrl3))
     {
         productImages.Add(Model.ImageUrl3);
     }
 
-    if (!string.IsNullOrWhiteSpace(Model?.ImageUrl4))
+    if (!string.IsNullOrWhiteSpace(Model.ImageUrl4))
     {
         productImages.Add(Model.ImageUrl4);
     }
 
-    // Unique carousel ID for this product.
-    string carouselId = $"productCarousel-{Model!.ProductId}";
+    productImages = productImages
+        .Distinct(StringComparer.Ordinal)
+        .ToList();
+
+    string carouselId =
+        $"productCarousel-{Model.ProductId}";
+
+    string categoryTitle =
+        FormatCategory(Model.Category);
 }
 
 <section class="section section--soft">
@@ -72,12 +130,8 @@
                 {
                     <div id="@carouselId"
                          class="carousel slide"
-                         data-bs-ride="@(productImages.Count > 1 ? "carousel" : "false")"
-                         data-bs-interval="3000"
-                         data-bs-pause="hover"
+                         data-bs-ride="false"
                          data-bs-wrap="true">
-
-                        @* MAIN PRODUCT IMAGES *@
 
                         <div class="carousel-inner"
                              style="border-radius:8px; overflow:hidden;">
@@ -88,8 +142,7 @@
 
                                     <img src="@productImages[i]"
                                          alt="@Model.Title - Image @(i + 1)"
-                                         class="d-block w-100"
-                                         style="height:400px; object-fit:contain; background:#f8f9fa;"
+                                         class="d-block w-100 sm-detail-main-image"
                                          loading="@(i == 0 ? "eager" : "lazy")" />
 
                                 </div>
@@ -105,7 +158,7 @@
                                     type="button"
                                     data-bs-target="#@carouselId"
                                     data-bs-slide="prev"
-                                    aria-label="Previous image">
+                                    aria-label="@T("Previous image", "Image précédente")">
 
                                 <span class="carousel-control-prev-icon"
                                       aria-hidden="true"
@@ -113,7 +166,7 @@
                                 </span>
 
                                 <span class="visually-hidden">
-                                    Previous
+                                    @T("Previous", "Précédente")
                                 </span>
 
                             </button>
@@ -122,7 +175,7 @@
                                     type="button"
                                     data-bs-target="#@carouselId"
                                     data-bs-slide="next"
-                                    aria-label="Next image">
+                                    aria-label="@T("Next image", "Image suivante")">
 
                                 <span class="carousel-control-next-icon"
                                       aria-hidden="true"
@@ -130,7 +183,7 @@
                                 </span>
 
                                 <span class="visually-hidden">
-                                    Next
+                                    @T("Next", "Suivante")
                                 </span>
 
                             </button>
@@ -150,12 +203,12 @@
                                         class="btn p-1 border rounded product-thumbnail @(i == 0 ? "border-dark border-2" : "")"
                                         data-bs-target="#@carouselId"
                                         data-bs-slide-to="@i"
-                                        aria-label="Show image @(i + 1)"
+                                        aria-label="@T("Show image", "Afficher l’image") @(i + 1)"
                                         aria-current="@(i == 0 ? "true" : "false")">
 
                                     <img src="@productImages[i]"
-                                         alt="@Model.Title thumbnail @(i + 1)"
-                                         style="width:70px; height:70px; object-fit:cover; border-radius:4px;"
+                                         alt="@Model.Title - @T("Thumbnail", "Miniature") @(i + 1)"
+                                         class="sm-detail-thumbnail"
                                          loading="lazy" />
 
                                 </button>
@@ -167,7 +220,11 @@
                 else
                 {
                     <div class="product-image-placeholder">
-                        No image available
+
+                        @T(
+                            "No image available",
+                            "Aucune image disponible")
+
                     </div>
                 }
 
@@ -180,17 +237,51 @@
             <div class="product-info">
 
                 <p class="muted small">
-                    @Model.Category
+
+                    <a asp-controller="Shop"
+                       asp-action="Category"
+                       asp-route-category="@Model.Category"
+                       class="sm-detail-category-link">
+
+                        @categoryTitle
+
+                    </a>
+
                 </p>
 
                 <h1>
                     @Model.Title
                 </h1>
 
+                @* PRODUCT BRAND *@
+
+                @if (!string.IsNullOrWhiteSpace(Model.Brand))
+                {
+                    <p class="muted small">
+
+                        @T("Brand:", "Marque :")
+
+                        @Model.Brand
+
+                    </p>
+                }
+
+                @* PRODUCT DESCRIPTION *@
+
                 @if (!string.IsNullOrWhiteSpace(Model.Description))
                 {
                     <div class="product-description">
+
                         @Model.Description
+
+                    </div>
+                }
+                else if (!string.IsNullOrWhiteSpace(Model.ShortDescription))
+                {
+                    <div class="product-description">
+
+                        @Model.ShortDescription
+
                     </div>
                 }
 
@@ -203,9 +294,11 @@
                     <div class="mt-3">
 
                         <p class="muted">
-                            Available on Amazon.
-                            Check Amazon for the current
-                            price and availability.
+
+                            @T(
+                                "Check Amazon for the current price and availability.",
+                                "Consultez Amazon pour connaître le prix et la disponibilité.")
+
                         </p>
 
                         @if (validAmazonLink)
@@ -215,56 +308,296 @@
                                rel="noopener noreferrer sponsored"
                                class="btn btn-dark mt-3">
 
-                                BUY ON AMAZON
+                                @T(
+                                    "BUY ON AMAZON",
+                                    "ACHETER SUR AMAZON")
 
                             </a>
                         }
                         else
                         {
                             <p class="text-danger">
-                                Amazon product link
-                                is currently unavailable.
+
+                                @T(
+                                    "Amazon product link is currently unavailable.",
+                                    "Le lien Amazon est actuellement indisponible.")
+
                             </p>
                         }
 
                         <p class="muted small mt-3">
-                            As an Amazon Associate,
-                            I earn from qualifying purchases.
+
+                            @T(
+                                "You will complete your purchase on Amazon.",
+                                "Vous finaliserez votre achat sur Amazon.")
+
+                        </p>
+
+                        <p class="muted small">
+
+                            @T(
+                                "As an Amazon Associate, we earn from qualifying purchases.",
+                                "En tant que Partenaire Amazon, nous réalisons un bénéfice sur les achats remplissant les conditions requises.")
+
                         </p>
 
                     </div>
                 }
-                else
-                {
-                    @* =========================================
-                       SENGELE MINISTRIES PRODUCT
-                       ========================================= *@
 
+                @* =========================================
+                   AWIN AFFILIATE PRODUCT
+                   ========================================= *@
+
+                else if (isAwin)
+                {
+                    <div class="mt-3">
+
+                        @if (!string.IsNullOrWhiteSpace(Model.AdvertiserName))
+                        {
+                            <p class="muted small">
+
+                                @T(
+                                    "Partner seller:",
+                                    "Vendeur partenaire :")
+
+                                @Model.AdvertiserName
+
+                            </p>
+                        }
+
+                        @* PRODUCT PRICE *@
+
+                        @if (hasSalePrice)
+                        {
+                            <div class="mb-3">
+
+                                <del class="text-muted me-2">
+
+                                    @Model.Price.ToString("0.00")
+
+                                    @currency
+
+                                </del>
+
+                                <span class="product-price text-danger">
+
+                                    @Model.SalePrice.GetValueOrDefault().ToString("0.00")
+
+                                    @currency
+
+                                </span>
+
+                                @if (isAwinAvailable)
+                                {
+                                    <span class="badge bg-danger ms-2">
+
+                                        @T(
+                                            "SALE",
+                                            "PROMOTION")
+
+                                    </span>
+                                }
+
+                            </div>
+                        }
+                        else if (Model.Price > 0)
+                        {
+                            <p class="product-price">
+
+                                @Model.Price.ToString("0.00")
+
+                                @currency
+
+                            </p>
+                        }
+                        else
+                        {
+                            <p class="muted">
+
+                                @T(
+                                    "Check price with the seller.",
+                                    "Consultez le vendeur pour connaître le prix.")
+
+                            </p>
+                        }
+
+                        @* PRODUCT AVAILABILITY *@
+
+                        @if (isAwinAvailable)
+                        {
+                            <p class="text-success fw-semibold">
+
+                                @T(
+                                    "In stock",
+                                    "En stock")
+
+                            </p>
+                        }
+                        else if (isAwinOutOfStock)
+                        {
+                            <p class="text-danger fw-semibold">
+
+                                @T(
+                                    "Out of stock",
+                                    "Rupture de stock")
+
+                            </p>
+                        }
+                        else if (isAwinPreorder)
+                        {
+                            <p class="text-muted fw-semibold">
+
+                                @T(
+                                    "Preorder",
+                                    "Précommande")
+
+                            </p>
+                        }
+                        else if (isAwinBackorder)
+                        {
+                            <p class="text-muted fw-semibold">
+
+                                @T(
+                                    "Awaiting restock",
+                                    "En attente de réapprovisionnement")
+
+                            </p>
+                        }
+                        else
+                        {
+                            <p class="text-muted fw-semibold">
+
+                                @T(
+                                    "Availability not confirmed",
+                                    "Disponibilité non confirmée")
+
+                            </p>
+                        }
+
+                        @* AFFILIATE PURCHASE BUTTON *@
+
+                        @if (validAwinLink &&
+                             isAwinAvailable &&
+                             Model.Price > 0)
+                        {
+                            <a href="@Model.AffiliateUrl"
+                               target="_blank"
+                               rel="noopener noreferrer sponsored"
+                               class="btn btn-dark mt-3">
+
+                                @T(
+                                    "BUY NOW",
+                                    "ACHETER MAINTENANT")
+
+                            </a>
+                        }
+                        else
+                        {
+                            <button type="button"
+                                    class="btn btn-secondary mt-3"
+                                    disabled>
+
+                                @T(
+                                    "UNAVAILABLE",
+                                    "INDISPONIBLE")
+
+                            </button>
+
+                            <p class="text-muted small mt-2">
+
+                                @T(
+                                    "This product is currently unavailable for purchase through our shop.",
+                                    "Ce produit est actuellement indisponible à l’achat depuis notre boutique.")
+
+                            </p>
+                        }
+
+                        @* PARTNER INFORMATION *@
+
+                        <p class="muted small mt-3">
+
+                            @T(
+                                "You will be redirected to our partner's website to complete your purchase.",
+                                "Vous serez redirigé vers le site de notre partenaire pour finaliser votre achat.")
+
+                        </p>
+
+                        <p class="muted small">
+
+                            @T(
+                                "Prices and availability may change. Please check the partner's website for the latest information.",
+                                "Les prix et la disponibilité peuvent changer. Consultez le site du partenaire pour obtenir les informations les plus récentes.")
+
+                        </p>
+
+                        @* AFFILIATE DISCLOSURE *@
+
+                        <p class="muted small">
+
+                            @T(
+                                "Sengele Ministries may earn a commission from qualifying purchases made through affiliate links.",
+                                "Sengele Ministries peut recevoir une commission sur les achats admissibles effectués via les liens affiliés.")
+
+                        </p>
+
+                    </div>
+                }
+
+                @* =========================================
+                   SENGELE MINISTRIES OWN PRODUCT
+                   ========================================= *@
+
+                else if (isOwnProduct)
+                {
                     <p class="product-price">
-                        $@Model.Price.ToString("0.00")
+
+                        @Model.Price.ToString("0.00")
+
+                        @currency
+
                     </p>
 
                     @* STOCK INFORMATION *@
 
                     @if (Model.StockQuantity.HasValue)
                     {
-                        <p class="muted">
-                            Stock: @Model.StockQuantity
-                        </p>
+                        @if (Model.StockQuantity.Value > 0)
+                        {
+                            <p class="text-success fw-semibold">
+
+                                @T(
+                                    "In stock:",
+                                    "En stock :")
+
+                                @Model.StockQuantity.Value
+
+                            </p>
+                        }
+                        else
+                        {
+                            <p class="text-danger fw-semibold">
+
+                                @T(
+                                    "Out of stock",
+                                    "Rupture de stock")
+
+                            </p>
+                        }
                     }
                     else
                     {
                         <p class="muted">
-                            Stock information not available.
+
+                            @T(
+                                "Stock information not available.",
+                                "Information sur le stock indisponible.")
+
                         </p>
                     }
 
-                    @* =========================================
-                       ADD TO CART
-                       ========================================= *@
+                    @* ADD TO CART *@
 
-                    @if (!Model.StockQuantity.HasValue ||
-                         Model.StockQuantity.Value > 0)
+                    @if (isOwnProductAvailable)
                     {
                         <form asp-controller="Cart"
                               asp-action="AddToCart"
@@ -281,7 +614,11 @@
 
                                 <label for="quantity"
                                        class="form-label">
-                                    Quantity
+
+                                    @T(
+                                        "Quantity",
+                                        "Quantité")
+
                                 </label>
 
                                 <input id="quantity"
@@ -290,6 +627,8 @@
                                        value="1"
                                        min="1"
                                        max="@(Model.StockQuantity ?? 99)"
+                                       step="1"
+                                       required
                                        class="form-control"
                                        style="max-width:100px;" />
 
@@ -297,7 +636,11 @@
 
                             <button type="submit"
                                     class="btn btn-dark">
-                                ADD TO CART
+
+                                @T(
+                                    "ADD TO CART",
+                                    "AJOUTER AU PANIER")
+
                             </button>
 
                         </form>
@@ -305,32 +648,65 @@
                     else
                     {
                         <div class="mt-4">
-                            <strong>
-                                Out of stock
-                            </strong>
+
+                            <button type="button"
+                                    class="btn btn-secondary"
+                                    disabled>
+
+                                @T(
+                                    "OUT OF STOCK",
+                                    "RUPTURE DE STOCK")
+
+                            </button>
+
                         </div>
                     }
+                }
+
+                @* =========================================
+                   UNSUPPORTED PRODUCT TYPE
+                   Future providers remain disabled
+                   until their integration is configured.
+                   ========================================= *@
+
+                else
+                {
+                    <div class="alert alert-warning mt-3">
+
+                        @T(
+                            "This product is currently unavailable for purchase.",
+                            "Ce produit est actuellement indisponible à l’achat.")
+
+                    </div>
                 }
 
                 @* =========================================
                    NAVIGATION
                    ========================================= *@
 
-                <div class="mt-4">
+                <div class="mt-4 d-flex flex-wrap gap-2">
 
-                    @if (!isAmazon)
+                    @if (isOwnProduct)
                     {
                         <a asp-controller="Cart"
                            asp-action="Index"
                            class="btn btn-outline-dark">
-                            VIEW CART
+
+                            @T(
+                                "VIEW CART",
+                                "VOIR LE PANIER")
+
                         </a>
                     }
 
                     <a asp-controller="Shop"
                        asp-action="Index"
                        class="btn btn-outline-cta">
-                        BACK TO SHOP
+
+                        @T(
+                            "BACK TO SHOP",
+                            "RETOUR À LA BOUTIQUE")
+
                     </a>
 
                 </div>
@@ -344,55 +720,353 @@
 </section>
 
 @* =========================================
+   SHARED CATEGORY TRANSLATIONS
+   ========================================= *@
+
+@functions {
+
+    private string FormatCategory(string? category)
+    {
+        var fr =
+            CultureInfo.CurrentUICulture
+                .TwoLetterISOLanguageName == "fr";
+
+        var parts = (category ?? "").Split(
+            '>',
+            StringSplitOptions.RemoveEmptyEntries |
+            StringSplitOptions.TrimEntries);
+
+        var name = parts.Length > 0
+            ? parts[parts.Length - 1]
+            : "Other";
+
+        return name.ToLowerInvariant() switch
+        {
+            "books" or "books & bibles" =>
+                fr ? "Livres et Bibles" : "Books & Bibles",
+
+            "teachings" or "teachings & resources" =>
+                fr ? "Enseignements et ressources" : "Teachings & Resources",
+
+            "eventcollections" or "event collections" =>
+                fr ? "Collections événementielles" : "Event Collections",
+
+            "apparel" =>
+                fr ? "Vêtements" : "Apparel",
+
+            "apparel & accessories" =>
+                fr ? "Vêtements et accessoires" : "Apparel & Accessories",
+
+            "electronics" =>
+                fr ? "Électronique" : "Electronics",
+
+            "home & garden" =>
+                fr ? "Maison et jardin" : "Home & Garden",
+
+            "furniture" =>
+                fr ? "Mobilier" : "Furniture",
+
+            "bathroom & kitchen" =>
+                fr ? "Salle de bain et cuisine" : "Bathroom & Kitchen",
+
+            "hardware" =>
+                fr ? "Quincaillerie" : "Hardware",
+
+            "hardware & tools" =>
+                fr ? "Quincaillerie et outils" : "Hardware & Tools",
+
+            "computers & accessories" =>
+                fr ? "Informatique et accessoires" : "Computers & Accessories",
+
+            "health & beauty" =>
+                fr ? "Santé et beauté" : "Health & Beauty",
+
+            "sports & outdoors" =>
+                fr ? "Sports et plein air" : "Sports & Outdoors",
+
+            "shoes & accessories" =>
+                fr ? "Chaussures et accessoires" : "Shoes & Accessories",
+
+            "office & school supplies" =>
+                fr ? "Fournitures de bureau et scolaires" : "Office & School Supplies",
+
+            "automotive" =>
+                fr ? "Automobile" : "Automotive",
+
+            "home appliances" =>
+                fr ? "Électroménager" : "Home Appliances",
+
+            "kitchen appliances" =>
+                fr ? "Appareils de cuisine" : "Kitchen Appliances",
+
+            "lighting" =>
+                fr ? "Éclairage" : "Lighting",
+
+            "jewelry & watches" =>
+                fr ? "Bijoux et montres" : "Jewelry & Watches",
+
+            "toys & games" =>
+                fr ? "Jeux et jouets" : "Toys & Games",
+
+            "baby products" =>
+                fr ? "Produits pour bébés" : "Baby Products",
+
+            "pet supplies" =>
+                fr ? "Articles pour animaux" : "Pet Supplies",
+
+            "bathroom" =>
+                fr ? "Salle de bain" : "Bathroom",
+
+            "kitchen" =>
+                fr ? "Cuisine" : "Kitchen",
+
+            "tools" =>
+                fr ? "Outils" : "Tools",
+
+            "plumbing" =>
+                fr ? "Plomberie" : "Plumbing",
+
+            "plumbing fixtures" =>
+                fr ? "Équipements sanitaires" : "Plumbing Fixtures",
+
+            "toilets" =>
+                fr ? "Toilettes" : "Toilets",
+
+            "showers" =>
+                fr ? "Douches" : "Showers",
+
+            "shower doors" =>
+                fr ? "Portes de douche" : "Shower Doors",
+
+            "bathtubs" =>
+                fr ? "Baignoires" : "Bathtubs",
+
+            "sinks" =>
+                fr ? "Lavabos et éviers" : "Sinks",
+
+            "faucets" =>
+                fr ? "Robinets" : "Faucets",
+
+            "bathroom vanities" =>
+                fr ? "Meubles de salle de bain" : "Bathroom Vanities",
+
+            "bathroom accessories" =>
+                fr ? "Accessoires de salle de bain" : "Bathroom Accessories",
+
+            "other" =>
+                fr ? "Autres" : "Other",
+
+            _ => name
+        };
+    }
+
+    // ==========================================
+    // AMAZON AFFILIATE LINK VALIDATION
+    // ==========================================
+
+    private bool IsValidAmazonLink(string? value)
+    {
+        if (!Uri.TryCreate(
+            value,
+            UriKind.Absolute,
+            out var uri))
+        {
+            return false;
+        }
+
+        if (uri.Scheme != Uri.UriSchemeHttps ||
+            !string.IsNullOrEmpty(uri.UserInfo))
+        {
+            return false;
+        }
+
+        var host = uri.Host.ToLowerInvariant();
+
+        return host == "amazon.com" ||
+               host.EndsWith(
+                   ".amazon.com",
+                   StringComparison.Ordinal) ||
+
+               host == "amazon.ca" ||
+               host.EndsWith(
+                   ".amazon.ca",
+                   StringComparison.Ordinal) ||
+
+               host == "amazon.co.uk" ||
+               host.EndsWith(
+                   ".amazon.co.uk",
+                   StringComparison.Ordinal) ||
+
+               host == "amzn.to" ||
+               host == "link.amazon";
+    }
+
+    // ==========================================
+    // AWIN AFFILIATE LINK VALIDATION
+    // ==========================================
+
+    private bool IsValidAwinLink(string? value)
+    {
+        if (!Uri.TryCreate(
+            value,
+            UriKind.Absolute,
+            out var uri))
+        {
+            return false;
+        }
+
+        if (uri.Scheme != Uri.UriSchemeHttps ||
+            !string.IsNullOrEmpty(uri.UserInfo))
+        {
+            return false;
+        }
+
+        var host = uri.Host.ToLowerInvariant();
+
+        return host == "awin1.com" ||
+               host.EndsWith(
+                   ".awin1.com",
+                   StringComparison.Ordinal);
+    }
+}
+
+@* =========================================
+   RESPONSIVE PRODUCT IMAGE STYLES
+   ========================================= *@
+
+<style>
+
+    .sm-detail-main-image {
+        height: 400px;
+        object-fit: contain;
+        background: #f8f9fa;
+    }
+
+    .sm-detail-thumbnail {
+        width: 70px;
+        height: 70px;
+        object-fit: cover;
+        border-radius: 4px;
+    }
+
+    .sm-detail-category-link {
+        color: inherit;
+        text-decoration: none;
+    }
+
+    .sm-detail-category-link:hover {
+        color: #a7832f;
+        text-decoration: underline;
+    }
+
+    .product-detail .product-info {
+        min-width: 0;
+    }
+
+    .product-detail .product-info h1 {
+        overflow-wrap: anywhere;
+    }
+
+    .product-detail .product-description {
+        white-space: pre-line;
+        overflow-wrap: anywhere;
+        line-height: 1.8;
+    }
+
+    .product-thumbnail {
+        transition: border-color .2s ease,
+                    opacity .2s ease;
+    }
+
+    .product-thumbnail:hover {
+        opacity: .8;
+    }
+
+    @@media (max-width: 767.98px) {
+
+        .sm-detail-main-image {
+            height: 300px;
+        }
+
+        .sm-detail-thumbnail {
+            width: 55px;
+            height: 55px;
+        }
+
+        .product-detail .product-info h1 {
+            font-size: 1.8rem;
+        }
+
+    }
+
+    @@media (max-width: 400px) {
+
+        .sm-detail-main-image {
+            height: 250px;
+        }
+
+    }
+
+</style>
+
+@* =========================================
    CAROUSEL THUMBNAIL ACTIVE STATE
    ========================================= *@
 
 @section Scripts {
 
     <script>
-        document.addEventListener('DOMContentLoaded', function () {
 
-            const carouselElement =
-                document.getElementById('@carouselId');
+        document.addEventListener(
+            'DOMContentLoaded',
+            function () {
 
-            if (!carouselElement) {
-                return;
-            }
+                const carouselElement =
+                    document.getElementById('@carouselId');
 
-            const thumbnails =
-                carouselElement.parentElement.querySelectorAll(
-                    '.product-thumbnail'
+                if (!carouselElement) {
+                    return;
+                }
+
+                const thumbnails =
+                    carouselElement.parentElement.querySelectorAll(
+                        '.product-thumbnail'
+                    );
+
+                carouselElement.addEventListener(
+                    'slid.bs.carousel',
+                    function (event) {
+
+                        thumbnails.forEach(
+                            function (thumbnail, index) {
+
+                                const isActive =
+                                    index === event.to;
+
+                                thumbnail.classList.toggle(
+                                    'border-dark',
+                                    isActive
+                                );
+
+                                thumbnail.classList.toggle(
+                                    'border-2',
+                                    isActive
+                                );
+
+                                thumbnail.setAttribute(
+                                    'aria-current',
+                                    isActive ? 'true' : 'false'
+                                );
+
+                            }
+                        );
+
+                    }
                 );
 
-            carouselElement.addEventListener(
-                'slid.bs.carousel',
-                function (event) {
+            }
+        );
 
-                    thumbnails.forEach(function (thumbnail, index) {
-
-                        const isActive = index === event.to;
-
-                        thumbnail.classList.toggle(
-                            'border-dark',
-                            isActive
-                        );
-
-                        thumbnail.classList.toggle(
-                            'border-2',
-                            isActive
-                        );
-
-                        thumbnail.setAttribute(
-                            'aria-current',
-                            isActive ? 'true' : 'false'
-                        );
-
-                    });
-
-                }
-            );
-
-        });
     </script>
 
 }

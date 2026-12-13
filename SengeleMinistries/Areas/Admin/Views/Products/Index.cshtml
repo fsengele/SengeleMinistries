@@ -1,7 +1,33 @@
-﻿@model IEnumerable<SengeleMinistries.Models.Product>
+﻿
+@model IEnumerable<SengeleMinistries.Models.Product>
 
 @{
     ViewData["Title"] = "Product Management";
+
+    var products = Model?.ToList()
+        ?? new List<SengeleMinistries.Models.Product>();
+
+    var ownCount = products.Count(p =>
+        p.ProductType == "OwnProduct");
+
+    var amazonCount = products.Count(p =>
+        p.ProductType == "AmazonAffiliate");
+
+    var awinCount = products.Count(p =>
+        p.ProductType == "AwinAffiliate");
+
+    var publishedCount = products.Count(p =>
+        p.IsPublished);
+
+    var draftCount = products.Count(p =>
+        !p.IsPublished);
+
+    var categories = products
+        .Where(p => !string.IsNullOrWhiteSpace(p.Category))
+        .Select(p => p.Category)
+        .Distinct()
+        .OrderBy(c => c)
+        .ToList();
 }
 
 <!-- =========================================================
@@ -23,8 +49,9 @@
             </h1>
 
             <p class="products-admin-intro">
-                Manage books, teachings, event collections and apparel
-                available through the Sengele Ministries Shop.
+                Manage your ministry products, Amazon affiliate
+                products and Awin partner collections available
+                through the Sengele Ministries Shop.
             </p>
 
         </div>
@@ -44,7 +71,6 @@
 
 </section>
 
-
 <!-- =========================================================
      PRODUCT LISTING
      ========================================================= -->
@@ -53,25 +79,375 @@
 
     <div class="products-admin-container">
 
+        <!-- SUCCESS MESSAGES -->
 
         @if (TempData["SuccessMessage"] != null)
         {
-            <div class="products-admin-success">
+            <div class="products-admin-success"
+                 role="status">
                 @TempData["SuccessMessage"]
             </div>
         }
 
         @if (TempData["Success"] != null)
         {
-            <div class="products-admin-success">
+            <div class="products-admin-success"
+                 role="status">
                 @TempData["Success"]
             </div>
         }
 
+        <!-- ERROR MESSAGES -->
+
+        @if (TempData["ErrorMessage"] != null)
+        {
+            <div class="alert alert-danger"
+                 role="alert">
+                @TempData["ErrorMessage"]
+            </div>
+        }
+
+        @if (TempData["Error"] != null)
+        {
+            <div class="alert alert-danger"
+                 role="alert">
+                @TempData["Error"]
+            </div>
+        }
+
+        <!-- =====================================================
+             PRODUCT STATISTICS
+             ===================================================== -->
+
+        <div class="row g-3 mb-4">
+
+            <div class="col-6 col-md-4 col-lg-2">
+
+                <div class="card h-100 shadow-sm border-0">
+
+                    <div class="card-body">
+
+                        <p class="small text-muted mb-2">
+                            Total Products
+                        </p>
+
+                        <h3 class="mb-0 fw-bold">
+                            @products.Count
+                        </h3>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+            <div class="col-6 col-md-4 col-lg-2">
+
+                <div class="card h-100 shadow-sm border-0">
+
+                    <div class="card-body">
+
+                        <p class="small text-muted mb-2">
+                            Own Products
+                        </p>
+
+                        <h3 class="mb-0 fw-bold">
+                            @ownCount
+                        </h3>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+            <div class="col-6 col-md-4 col-lg-2">
+
+                <div class="card h-100 shadow-sm border-0">
+
+                    <div class="card-body">
+
+                        <p class="small text-muted mb-2">
+                            Amazon
+                        </p>
+
+                        <h3 class="mb-0 fw-bold">
+                            @amazonCount
+                        </h3>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+            <div class="col-6 col-md-4 col-lg-2">
+
+                <div class="card h-100 shadow-sm border-0">
+
+                    <div class="card-body">
+
+                        <p class="small text-muted mb-2">
+                            Awin
+                        </p>
+
+                        <h3 class="mb-0 fw-bold">
+                            @awinCount
+                        </h3>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+            <div class="col-6 col-md-4 col-lg-2">
+
+                <div class="card h-100 shadow-sm border-0">
+
+                    <div class="card-body">
+
+                        <p class="small text-muted mb-2">
+                            Published
+                        </p>
+
+                        <h3 class="mb-0 fw-bold text-success">
+                            @publishedCount
+                        </h3>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+            <div class="col-6 col-md-4 col-lg-2">
+
+                <div class="card h-100 shadow-sm border-0">
+
+                    <div class="card-body">
+
+                        <p class="small text-muted mb-2">
+                            Drafts
+                        </p>
+
+                        <h3 class="mb-0 fw-bold">
+                            @draftCount
+                        </h3>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+        <!-- =====================================================
+             AWIN PRODUCT IMPORT
+             ===================================================== -->
+
+        <div class="card border-0 shadow-sm mb-4">
+
+            <div class="card-body p-4">
+
+                <p class="products-admin-small-title mb-2">
+                    AFFILIATE INTEGRATION
+                </p>
+
+                <h3 class="fw-bold mb-2">
+                    Awin Product Catalog
+                </h3>
+
+                <p class="text-muted mb-4">
+                    Import and synchronize products directly
+                    from your configured Awin partner catalog.
+                </p>
+
+                <div class="row g-3">
+
+                    <!-- TEST IMPORT -->
+
+                    <div class="col-12 col-lg-6">
+
+                        <div class="awin-import-option h-100">
+
+                            <div class="mb-3">
+
+                                <span class="badge bg-primary mb-3">
+                                    TEST MODE
+                                </span>
+
+                                <h5 class="fw-bold">
+                                    Test Product Import
+                                </h5>
+
+                                <p class="small text-muted mb-0">
+                                    Import or update up to five
+                                    products to verify your Awin
+                                    connection and product data.
+                                </p>
+
+                            </div>
+
+                            <form asp-area="Admin"
+                                  asp-controller="Products"
+                                  asp-action="ImportAwin"
+                                  asp-antiforgery="true"
+                                  method="post"
+                                  id="awinImportForm">
+
+                                <button type="submit"
+                                        id="awinImportButton"
+                                        class="btn btn-primary w-100 py-3 fw-semibold">
+
+                                    Import 5 Test Products
+
+                                </button>
+
+                            </form>
+
+                        </div>
+
+                    </div>
+
+                    <!-- FULL CATALOG IMPORT -->
+
+                    <div class="col-12 col-lg-6">
+
+                        <div class="awin-import-option h-100">
+
+                            <div class="mb-3">
+
+                                <span class="badge bg-success mb-3">
+                                    FULL CATALOG
+                                </span>
+
+                                <h5 class="fw-bold">
+                                    Complete Catalog Import
+                                </h5>
+
+                                <p class="small text-muted mb-0">
+                                    Import all eligible products
+                                    and synchronize existing
+                                    product prices and availability.
+                                </p>
+
+                            </div>
+
+                            <form asp-area="Admin"
+                                  asp-controller="Products"
+                                  asp-action="ImportFullAwin"
+                                  asp-antiforgery="true"
+                                  method="post"
+                                  id="awinFullImportForm">
+
+                                <button type="submit"
+                                        id="awinFullImportButton"
+                                        class="btn btn-success w-100 py-3 fw-semibold">
+
+                                    Import Full Awin Catalog
+
+                                </button>
+
+                            </form>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+                <!-- IMPORT INFORMATION -->
+
+                <div class="awin-import-information mt-4">
+
+                    <h6 class="fw-bold mb-2">
+                        Import and synchronization information
+                    </h6>
+
+                    <ul class="small mb-0 ps-3">
+
+                        <li>
+                            New products are saved as drafts.
+                        </li>
+
+                        <li>
+                            Existing products are matched using
+                            their Awin product identifiers.
+                        </li>
+
+                        <li>
+                            Existing publication settings
+                            are preserved.
+                        </li>
+
+                        <li>
+                            Prices, availability and affiliate
+                            links are synchronized.
+                        </li>
+
+                        <li>
+                            Existing titles, descriptions,
+                            categories, brands and images
+                            are preserved.
+                        </li>
+
+                        <li>
+                            Only eligible USD products
+                            are imported as new products.
+                        </li>
+
+                    </ul>
+
+                </div>
+
+                <!-- IMPORT PROGRESS -->
+
+                <div id="awinImportProgress"
+                     class="alert alert-info mt-3 mb-0"
+                     role="status"
+                     aria-live="polite"
+                     hidden>
+
+                    <div class="d-flex align-items-center gap-3">
+
+                        <div class="spinner-border spinner-border-sm"
+                             aria-hidden="true">
+                        </div>
+
+                        <div>
+
+                            <strong id="awinImportProgressTitle">
+                                Importing Awin products...
+                            </strong>
+
+                            <div class="small mt-1">
+
+                                Please wait. Do not refresh
+                                or close this page while
+                                the import is running.
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+        <!-- =====================================================
+             PRODUCT LISTING HEADER
+             ===================================================== -->
 
         <div class="products-admin-listing-header">
 
             <div>
+
                 <p class="products-admin-small-title">
                     PRODUCT LISTING
                 </p>
@@ -81,24 +457,256 @@
                 </h2>
 
                 <p>
-                    Review and manage the products currently available
-                    in your ministry store.
+                    Review and manage your ministry products
+                    and affiliate partner collections.
                 </p>
+
             </div>
 
-            <div class="products-admin-count">
-                @Model.Count() Products
+            <div class="products-admin-count"
+                 id="productListingCount">
+
+                @products.Count Products
+
             </div>
 
         </div>
 
+        <!-- =====================================================
+             SEARCH AND FILTERS
+             ===================================================== -->
 
-        @if (Model == null || !Model.Any())
+        @if (products.Any())
         {
-            <!-- =================================================
-                 EMPTY PRODUCT STATE
-                 ================================================= -->
+            <div class="card border-0 shadow-sm mb-4">
 
+                <div class="card-body p-3 p-md-4">
+
+                    <div class="row g-3 align-items-end">
+
+                        <!-- SEARCH -->
+
+                        <div class="col-12 col-md-6 col-xl-4">
+
+                            <label for="productSearch"
+                                   class="form-label fw-semibold">
+
+                                Search Products
+
+                            </label>
+
+                            <input type="search"
+                                   id="productSearch"
+                                   class="form-control"
+                                   placeholder="Title, brand, category..."
+                                   autocomplete="off" />
+
+                        </div>
+
+                        <!-- PROVIDER -->
+
+                        <div class="col-6 col-md-3 col-xl-2">
+
+                            <label for="providerFilter"
+                                   class="form-label fw-semibold">
+
+                                Provider
+
+                            </label>
+
+                            <select id="providerFilter"
+                                    class="form-select">
+
+                                <option value="all">
+                                    All Providers
+                                </option>
+
+                                <option value="own">
+                                    Sengele Ministries
+                                </option>
+
+                                <option value="amazon">
+                                    Amazon
+                                </option>
+
+                                <option value="awin">
+                                    Awin
+                                </option>
+
+                                <option value="unknown">
+                                    Unknown
+                                </option>
+
+                            </select>
+
+                        </div>
+
+                        <!-- PUBLICATION STATUS -->
+
+                        <div class="col-6 col-md-3 col-xl-2">
+
+                            <label for="statusFilter"
+                                   class="form-label fw-semibold">
+
+                                Status
+
+                            </label>
+
+                            <select id="statusFilter"
+                                    class="form-select">
+
+                                <option value="all">
+                                    All Statuses
+                                </option>
+
+                                <option value="published">
+                                    Published
+                                </option>
+
+                                <option value="draft">
+                                    Draft
+                                </option>
+
+                            </select>
+
+                        </div>
+
+                        <!-- CATEGORY -->
+
+                        <div class="col-12 col-md-6 col-xl-3">
+
+                            <label for="categoryFilter"
+                                   class="form-label fw-semibold">
+
+                                Category
+
+                            </label>
+
+                            <select id="categoryFilter"
+                                    class="form-select">
+
+                                <option value="">
+                                    All Categories
+                                </option>
+
+                                @foreach (var category in categories)
+                                {
+                                    <option value="@category">
+                                        @category
+                                    </option>
+                                }
+
+                            </select>
+
+                        </div>
+
+                        <!-- RESET FILTERS -->
+
+                        <div class="col-12 col-md-6 col-xl-1">
+
+                            <button type="button"
+                                    id="resetProductFilters"
+                                    class="btn btn-outline-secondary w-100">
+
+                                Reset
+
+                            </button>
+
+                        </div>
+
+                    </div>
+
+                    <div class="row g-3 align-items-end mt-1">
+
+                        <!-- AVAILABILITY -->
+
+                        <div class="col-12 col-md-6 col-lg-3">
+
+                            <label for="availabilityFilter"
+                                   class="form-label fw-semibold">
+
+                                Availability
+
+                            </label>
+
+                            <select id="availabilityFilter"
+                                    class="form-select">
+
+                                <option value="all">
+                                    All Availability
+                                </option>
+
+                                <option value="in_stock">
+                                    In Stock
+                                </option>
+
+                                <option value="out_of_stock">
+                                    Out of Stock
+                                </option>
+
+                                <option value="preorder">
+                                    Preorder
+                                </option>
+
+                                <option value="backorder">
+                                    Backorder
+                                </option>
+
+                                <option value="unknown">
+                                    Unknown
+                                </option>
+
+                                <option value="external">
+                                    Check Partner
+                                </option>
+
+                            </select>
+
+                        </div>
+
+                        <!-- PRODUCTS PER PAGE -->
+
+                        <div class="col-12 col-md-6 col-lg-3">
+
+                            <label for="productsPerPage"
+                                   class="form-label fw-semibold">
+
+                                Products per page
+
+                            </label>
+
+                            <select id="productsPerPage"
+                                    class="form-select">
+
+                                <option value="25" selected>
+                                    25 Products
+                                </option>
+
+                                <option value="50">
+                                    50 Products
+                                </option>
+
+                                <option value="100">
+                                    100 Products
+                                </option>
+
+                            </select>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </div>
+        }
+
+        <!-- =====================================================
+             EMPTY PRODUCT STATE
+             ===================================================== -->
+
+        @if (!products.Any())
+        {
             <div class="products-admin-empty">
 
                 <div class="products-admin-empty-symbol">
@@ -111,15 +719,18 @@
 
                 <p>
                     Your product catalog is currently empty.
-                    Add your first product to begin building the
-                    Sengele Ministries Shop.
+                    Add your first product or import products
+                    from your Awin catalog to begin building
+                    the Sengele Ministries Shop.
                 </p>
 
                 <a asp-area="Admin"
                    asp-controller="Products"
                    asp-action="Create"
                    class="products-admin-add-btn">
+
                     Add First Product
+
                 </a>
 
             </div>
@@ -134,7 +745,8 @@
 
                 <div class="products-admin-table-scroll">
 
-                    <table class="products-admin-table">
+                    <table class="products-admin-table"
+                           id="adminProductsTable">
 
                         <thead>
 
@@ -142,6 +754,10 @@
 
                                 <th>
                                     Product
+                                </th>
+
+                                <th>
+                                    Provider
                                 </th>
 
                                 <th>
@@ -153,7 +769,7 @@
                                 </th>
 
                                 <th>
-                                    Stock
+                                    Availability
                                 </th>
 
                                 <th>
@@ -168,12 +784,69 @@
 
                         </thead>
 
+                        <tbody id="adminProductsTableBody">
 
-                        <tbody>
-
-                            @foreach (var product in Model)
+                            @foreach (var product in products)
                             {
-                                <tr>
+                                var isOwnProduct =
+                                    product.ProductType == "OwnProduct";
+
+                                var isAmazon =
+                                    product.ProductType == "AmazonAffiliate";
+
+                                var isAwin =
+                                    product.ProductType == "AwinAffiliate";
+
+                                var hasSalePrice =
+                                    product.SalePrice.HasValue &&
+                                    product.SalePrice.Value > 0 &&
+                                    product.SalePrice.Value < product.Price;
+
+                                var currency =
+                                    string.IsNullOrWhiteSpace(product.Currency)
+                                        ? "USD"
+                                        : product.Currency;
+
+                                var provider =
+                                    isOwnProduct ? "own" :
+                                    isAmazon ? "amazon" :
+                                    isAwin ? "awin" :
+                                    "unknown";
+
+                                var publicationStatus =
+                                    product.IsPublished
+                                        ? "published"
+                                        : "draft";
+
+                                var availability =
+                                    isAwin
+                                        ? product.Availability?
+                                            .Trim()
+                                            .ToLowerInvariant()
+                                            ?? "unknown"
+                                        : isAmazon
+                                            ? "external"
+                                            : isOwnProduct &&
+                                              product.StockQuantity.HasValue
+                                                ? product.StockQuantity.Value > 0
+                                                    ? "in_stock"
+                                                    : "out_of_stock"
+                                                : "unknown";
+
+                                var searchText =
+                                    $"{product.Title} " +
+                                    $"{product.Brand} " +
+                                    $"{product.Category} " +
+                                    $"{product.AdvertiserName} " +
+                                    $"{product.ExternalProductId} " +
+                                    $"{product.ProductId}";
+
+                                <tr class="admin-product-row"
+                                    data-provider="@provider"
+                                    data-status="@publicationStatus"
+                                    data-category="@product.Category"
+                                    data-availability="@availability"
+                                    data-search="@searchText">
 
                                     <!-- PRODUCT -->
 
@@ -181,69 +854,287 @@
 
                                         <div class="products-admin-product-info">
 
-                                            <div class="products-admin-product-title">
-                                                @product.Title
-                                            </div>
+                                            <div class="d-flex align-items-start gap-3">
 
-                                            @if (!string.IsNullOrWhiteSpace(product.ShortDescription))
-                                            {
-                                                <div class="products-admin-product-description">
-                                                    @product.ShortDescription
+                                                @if (!string.IsNullOrWhiteSpace(product.ImageUrl))
+                                                {
+                                                    <img src="@product.ImageUrl"
+                                                         alt="@product.Title"
+                                                         loading="lazy"
+                                                         width="64"
+                                                         height="64"
+                                                         class="rounded border admin-product-image" />
+                                                }
+                                                else
+                                                {
+                                                    <div class="admin-product-image-placeholder">
+
+                                                        No Image
+
+                                                    </div>
+                                                }
+
+                                                <div>
+
+                                                    <div class="products-admin-product-title">
+
+                                                        @product.Title
+
+                                                    </div>
+
+                                                    @if (!string.IsNullOrWhiteSpace(product.Brand))
+                                                    {
+                                                        <div class="small text-muted mb-1">
+
+                                                            @product.Brand
+
+                                                        </div>
+                                                    }
+
+                                                    @if (!string.IsNullOrWhiteSpace(product.ShortDescription))
+                                                    {
+                                                        <div class="products-admin-product-description admin-description-preview">
+
+                                                            @product.ShortDescription
+
+                                                        </div>
+                                                    }
+                                                    else
+                                                    {
+                                                        <div class="products-admin-product-description">
+
+                                                            No description
+
+                                                        </div>
+                                                    }
+
+                                                    <div class="small text-muted mt-1">
+
+                                                        ID: @product.ProductId
+
+                                                    </div>
+
                                                 </div>
-                                            }
-                                            else
-                                            {
-                                                <div class="products-admin-product-description">
-                                                    No description
-                                                </div>
-                                            }
+
+                                            </div>
 
                                         </div>
 
                                     </td>
 
+                                    <!-- PROVIDER -->
+
+                                    <td>
+
+                                        @if (isOwnProduct)
+                                        {
+                                            <span class="badge bg-success">
+
+                                                Sengele Ministries
+
+                                            </span>
+                                        }
+                                        else if (isAmazon)
+                                        {
+                                            <span class="badge bg-warning text-dark">
+
+                                                Amazon
+
+                                            </span>
+                                        }
+                                        else if (isAwin)
+                                        {
+                                            <span class="badge bg-primary">
+
+                                                Awin
+
+                                            </span>
+
+                                            @if (!string.IsNullOrWhiteSpace(product.AdvertiserName))
+                                            {
+                                                <div class="small text-muted mt-2">
+
+                                                    @product.AdvertiserName
+
+                                                </div>
+                                            }
+
+                                            @if (product.LastSyncedAt.HasValue)
+                                            {
+                                                <div class="small text-muted mt-1">
+
+                                                    Synced:
+                                                    @product.LastSyncedAt.Value.ToString("MMM dd, yyyy")
+                                                    UTC
+
+                                                </div>
+                                            }
+                                        }
+                                        else
+                                        {
+                                            <span class="badge bg-secondary">
+
+                                                Unknown Provider
+
+                                            </span>
+                                        }
+
+                                    </td>
 
                                     <!-- CATEGORY -->
 
                                     <td>
 
-                                        <span class="products-admin-category">
+                                        <span class="products-admin-category admin-category-preview"
+                                              title="@product.Category">
+
                                             @product.Category
+
                                         </span>
 
                                     </td>
-
 
                                     <!-- PRICE -->
 
                                     <td>
 
-                                        <span class="products-admin-price">
-                                            $@product.Price.ToString("0.00")
-                                        </span>
+                                        @if (isAmazon && product.Price <= 0)
+                                        {
+                                            <span class="products-admin-muted">
+
+                                                View on Amazon
+
+                                            </span>
+                                        }
+                                        else if (isAwin && hasSalePrice)
+                                        {
+                                            <div>
+
+                                                <del class="small text-muted">
+
+                                                    $@product.Price.ToString("0.00")
+
+                                                </del>
+
+                                            </div>
+
+                                            <span class="products-admin-price text-success">
+
+                                                $@(product.SalePrice.GetValueOrDefault().ToString("0.00"))
+
+                                            </span>
+
+                                            <div class="small text-muted">
+
+                                                @currency
+
+                                            </div>
+                                        }
+                                        else
+                                        {
+                                            <span class="products-admin-price">
+
+                                                $@product.Price.ToString("0.00")
+
+                                            </span>
+
+                                            @if (isAwin)
+                                            {
+                                                <div class="small text-muted">
+
+                                                    @currency
+
+                                                </div>
+                                            }
+                                        }
 
                                     </td>
 
-
-                                    <!-- STOCK -->
+                                    <!-- AVAILABILITY -->
 
                                     <td>
 
-                                        @if (product.StockQuantity.HasValue)
+                                        @if (isAwin)
                                         {
-                                            <span>
-                                                @product.StockQuantity
+                                            @if (availability == "in_stock")
+                                            {
+                                                <span class="text-success fw-semibold">
+
+                                                    In Stock
+
+                                                </span>
+                                            }
+                                            else if (availability == "out_of_stock")
+                                            {
+                                                <span class="text-danger fw-semibold">
+
+                                                    Out of Stock
+
+                                                </span>
+                                            }
+                                            else if (availability == "preorder")
+                                            {
+                                                <span class="text-warning fw-semibold">
+
+                                                    Preorder
+
+                                                </span>
+                                            }
+                                            else if (availability == "backorder")
+                                            {
+                                                <span class="text-warning fw-semibold">
+
+                                                    Backorder
+
+                                                </span>
+                                            }
+                                            else
+                                            {
+                                                <span class="products-admin-muted">
+
+                                                    Unknown
+
+                                                </span>
+                                            }
+                                        }
+                                        else if (isAmazon)
+                                        {
+                                            <span class="products-admin-muted">
+
+                                                Check Amazon
+
                                             </span>
+                                        }
+                                        else if (isOwnProduct &&
+                                                 product.StockQuantity.HasValue)
+                                        {
+                                            @if (product.StockQuantity.Value > 0)
+                                            {
+                                                <span class="text-success">
+
+                                                    @product.StockQuantity.Value in stock
+
+                                                </span>
+                                            }
+                                            else
+                                            {
+                                                <span class="text-danger">
+
+                                                    Out of Stock
+
+                                                </span>
+                                            }
                                         }
                                         else
                                         {
                                             <span class="products-admin-muted">
+
                                                 —
+
                                             </span>
                                         }
 
                                     </td>
-
 
                                     <!-- STATUS -->
 
@@ -252,18 +1143,21 @@
                                         @if (product.IsPublished)
                                         {
                                             <span class="products-admin-status products-admin-published">
+
                                                 Published
+
                                             </span>
                                         }
                                         else
                                         {
                                             <span class="products-admin-status products-admin-draft">
+
                                                 Draft
+
                                             </span>
                                         }
 
                                     </td>
-
 
                                     <!-- ACTIONS -->
 
@@ -276,7 +1170,9 @@
                                                asp-action="Edit"
                                                asp-route-id="@product.ProductId"
                                                class="products-admin-edit-btn">
+
                                                 Edit
+
                                             </a>
 
                                             <a asp-area="Admin"
@@ -284,8 +1180,25 @@
                                                asp-action="Delete"
                                                asp-route-id="@product.ProductId"
                                                class="products-admin-delete-btn">
+
                                                 Delete
+
                                             </a>
+
+                                            @if (product.IsPublished)
+                                            {
+                                                <a asp-area=""
+                                                   asp-controller="Shop"
+                                                   asp-action="Details"
+                                                   asp-route-id="@product.ProductId"
+                                                   target="_blank"
+                                                   rel="noopener noreferrer"
+                                                   class="btn btn-sm btn-outline-secondary">
+
+                                                    View
+
+                                                </a>
+                                            }
 
                                         </div>
 
@@ -300,9 +1213,69 @@
 
                 </div>
 
+                <!-- NO SEARCH RESULTS -->
+
+                <div id="noProductResults"
+                     class="text-center p-5"
+                     hidden>
+
+                    <h5 class="fw-bold">
+
+                        No matching products
+
+                    </h5>
+
+                    <p class="text-muted mb-0">
+
+                        Try another search or reset your filters.
+
+                    </p>
+
+                </div>
+
+                <!-- PAGINATION -->
+
+                <div class="admin-product-pagination">
+
+                    <div id="paginationSummary"
+                         class="small text-muted"
+                         aria-live="polite">
+
+                        Showing @products.Count products
+
+                    </div>
+
+                    <div class="d-flex align-items-center gap-2">
+
+                        <button type="button"
+                                id="previousProductsPage"
+                                class="btn btn-sm btn-outline-secondary">
+
+                            Previous
+
+                        </button>
+
+                        <span id="currentProductsPage"
+                              class="small fw-semibold">
+
+                            Page 1
+
+                        </span>
+
+                        <button type="button"
+                                id="nextProductsPage"
+                                class="btn btn-sm btn-outline-secondary">
+
+                            Next
+
+                        </button>
+
+                    </div>
+
+                </div>
+
             </div>
         }
-
 
         <!-- =====================================================
              BOTTOM ACTION
@@ -313,11 +1286,15 @@
             <div>
 
                 <p class="products-admin-small-title">
+
                     SENGELE MINISTRIES SHOP
+
                 </p>
 
                 <h3>
+
                     Continue building your collection.
+
                 </h3>
 
             </div>
@@ -326,12 +1303,633 @@
                asp-controller="Products"
                asp-action="Create"
                class="products-admin-secondary-btn">
+
                 + Add Another Product
+
             </a>
 
         </div>
 
-
     </div>
 
 </section>
+
+<!-- =========================================================
+     ADDITIONAL PRODUCT MANAGEMENT STYLES
+     ========================================================= -->
+
+<style>
+
+    .awin-import-option {
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        padding: 22px;
+        border: 1px solid #e5e7eb;
+        border-radius: 12px;
+        background: #fff;
+    }
+
+    .awin-import-information {
+        padding: 18px 20px;
+        border: 1px solid #e5e7eb;
+        border-radius: 10px;
+        background: #f8f9fa;
+        color: #495057;
+    }
+
+    .awin-import-information li {
+        margin-bottom: 5px;
+        line-height: 1.6;
+    }
+
+    .awin-import-information li:last-child {
+        margin-bottom: 0;
+    }
+
+    .admin-product-image {
+        object-fit: contain;
+        flex-shrink: 0;
+        background: #fff;
+    }
+
+    .admin-product-image-placeholder {
+        width: 64px;
+        height: 64px;
+        flex-shrink: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: #f3f4f6;
+        border: 1px solid #e5e7eb;
+        border-radius: 6px;
+        color: #6b7280;
+        font-size: 10px;
+        text-align: center;
+    }
+
+    .admin-description-preview {
+        display: -webkit-box;
+        -webkit-line-clamp: 3;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+        max-width: 340px;
+        overflow-wrap: anywhere;
+    }
+
+    .admin-category-preview {
+        display: inline-block;
+        max-width: 190px;
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
+
+    .admin-product-pagination {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 15px;
+        padding: 18px 20px;
+        border-top: 1px solid #e5e7eb;
+    }
+
+    .admin-product-row[hidden],
+    #noProductResults[hidden],
+    #awinImportProgress[hidden] {
+        display: none !important;
+    }
+
+    @@media (max-width: 767px) {
+
+        .awin-import-option {
+            padding: 16px;
+        }
+
+        .admin-product-pagination {
+            justify-content: center;
+            text-align: center;
+        }
+
+        .admin-description-preview {
+            max-width: 220px;
+        }
+
+    }
+
+</style>
+
+<!-- =========================================================
+     AWIN IMPORT BUTTON PROTECTION
+     ========================================================= -->
+
+<script>
+
+    document.addEventListener("DOMContentLoaded", function () {
+
+        const testForm =
+            document.getElementById("awinImportForm");
+
+        const fullForm =
+            document.getElementById("awinFullImportForm");
+
+        const testButton =
+            document.getElementById("awinImportButton");
+
+        const fullButton =
+            document.getElementById("awinFullImportButton");
+
+        const progress =
+            document.getElementById("awinImportProgress");
+
+        const progressTitle =
+            document.getElementById("awinImportProgressTitle");
+
+        let importRunning = false;
+
+        function startImport(event, isFullImport) {
+
+            if (importRunning) {
+
+                event.preventDefault();
+                return;
+
+            }
+
+            const message = isFullImport
+
+                ? "Import the full Awin catalog?\n\n" +
+                  "All eligible products will be processed.\n" +
+                  "Existing prices and availability may be updated.\n" +
+                  "New products will be saved as drafts.\n" +
+                  "This operation may take some time."
+
+                : "Import or update up to 5 Awin products?\n\n" +
+                  "New products will be saved as drafts.";
+
+            if (!window.confirm(message)) {
+
+                event.preventDefault();
+                return;
+
+            }
+
+            importRunning = true;
+
+            if (testButton) {
+
+                testButton.disabled = true;
+
+            }
+
+            if (fullButton) {
+
+                fullButton.disabled = true;
+
+            }
+
+            const activeButton =
+                isFullImport ? fullButton : testButton;
+
+            if (activeButton) {
+
+                activeButton.textContent =
+                    "Importing... Please wait.";
+
+            }
+
+            if (progressTitle) {
+
+                progressTitle.textContent =
+                    isFullImport
+                        ? "Importing the full Awin catalog..."
+                        : "Importing Awin test products...";
+
+            }
+
+            if (progress) {
+
+                progress.hidden = false;
+
+            }
+
+        }
+
+        if (testForm) {
+
+            testForm.addEventListener(
+                "submit",
+                function (event) {
+
+                    startImport(event, false);
+
+                }
+            );
+
+        }
+
+        if (fullForm) {
+
+            fullForm.addEventListener(
+                "submit",
+                function (event) {
+
+                    startImport(event, true);
+
+                }
+            );
+
+        }
+
+        window.addEventListener("pageshow", function () {
+
+            importRunning = false;
+
+            if (testButton) {
+
+                testButton.disabled = false;
+
+                testButton.textContent =
+                    "Import 5 Test Products";
+
+            }
+
+            if (fullButton) {
+
+                fullButton.disabled = false;
+
+                fullButton.textContent =
+                    "Import Full Awin Catalog";
+
+            }
+
+            if (progress) {
+
+                progress.hidden = true;
+
+            }
+
+        });
+
+    });
+
+</script>
+
+<!-- =========================================================
+     PRODUCT SEARCH, FILTERS AND PAGINATION
+     ========================================================= -->
+
+<script>
+
+    document.addEventListener("DOMContentLoaded", function () {
+
+        const rows = Array.from(
+            document.querySelectorAll(".admin-product-row")
+        );
+
+        if (rows.length === 0) {
+
+            return;
+
+        }
+
+        const searchInput =
+            document.getElementById("productSearch");
+
+        const providerFilter =
+            document.getElementById("providerFilter");
+
+        const statusFilter =
+            document.getElementById("statusFilter");
+
+        const categoryFilter =
+            document.getElementById("categoryFilter");
+
+        const availabilityFilter =
+            document.getElementById("availabilityFilter");
+
+        const productsPerPage =
+            document.getElementById("productsPerPage");
+
+        const resetButton =
+            document.getElementById("resetProductFilters");
+
+        const listingCount =
+            document.getElementById("productListingCount");
+
+        const noResults =
+            document.getElementById("noProductResults");
+
+        const paginationSummary =
+            document.getElementById("paginationSummary");
+
+        const pageLabel =
+            document.getElementById("currentProductsPage");
+
+        const previousButton =
+            document.getElementById("previousProductsPage");
+
+        const nextButton =
+            document.getElementById("nextProductsPage");
+
+        let currentPage = 1;
+
+        let totalPages = 1;
+
+        function normalize(value) {
+
+            return (value || "")
+                .trim()
+                .toLowerCase();
+
+        }
+
+        function applyFilters(resetPage = false) {
+
+            if (resetPage) {
+
+                currentPage = 1;
+
+            }
+
+            const search =
+                normalize(searchInput?.value);
+
+            const provider =
+                providerFilter?.value || "all";
+
+            const status =
+                statusFilter?.value || "all";
+
+            const category =
+                categoryFilter?.value || "";
+
+            const availability =
+                availabilityFilter?.value || "all";
+
+            const pageSize =
+                Number(productsPerPage?.value) || 25;
+
+            const matchingRows = rows.filter(function (row) {
+
+                const rowSearch =
+                    normalize(row.dataset.search);
+
+                const matchesSearch =
+                    search === "" ||
+                    rowSearch.includes(search);
+
+                const matchesProvider =
+                    provider === "all" ||
+                    row.dataset.provider === provider;
+
+                const matchesStatus =
+                    status === "all" ||
+                    row.dataset.status === status;
+
+                const matchesCategory =
+                    category === "" ||
+                    row.dataset.category === category;
+
+                const matchesAvailability =
+                    availability === "all" ||
+                    row.dataset.availability === availability;
+
+                return matchesSearch &&
+                    matchesProvider &&
+                    matchesStatus &&
+                    matchesCategory &&
+                    matchesAvailability;
+
+            });
+
+            totalPages = Math.max(
+                1,
+                Math.ceil(matchingRows.length / pageSize)
+            );
+
+            currentPage = Math.min(
+                currentPage,
+                totalPages
+            );
+
+            currentPage = Math.max(
+                currentPage,
+                1
+            );
+
+            const startIndex =
+                (currentPage - 1) * pageSize;
+
+            const endIndex =
+                Math.min(
+                    startIndex + pageSize,
+                    matchingRows.length
+                );
+
+            rows.forEach(function (row) {
+
+                row.hidden = true;
+
+            });
+
+            matchingRows
+                .slice(startIndex, endIndex)
+                .forEach(function (row) {
+
+                    row.hidden = false;
+
+                });
+
+            if (listingCount) {
+
+                listingCount.textContent =
+                    matchingRows.length +
+                    " of " +
+                    rows.length +
+                    " Products";
+
+            }
+
+            if (noResults) {
+
+                noResults.hidden =
+                    matchingRows.length !== 0;
+
+            }
+
+            if (paginationSummary) {
+
+                paginationSummary.textContent =
+                    matchingRows.length === 0
+
+                        ? "Showing 0 products"
+
+                        : "Showing " +
+                          (startIndex + 1) +
+                          "–" +
+                          endIndex +
+                          " of " +
+                          matchingRows.length +
+                          " products";
+
+            }
+
+            if (pageLabel) {
+
+                pageLabel.textContent =
+                    "Page " +
+                    currentPage +
+                    " of " +
+                    totalPages;
+
+            }
+
+            if (previousButton) {
+
+                previousButton.disabled =
+                    currentPage <= 1;
+
+            }
+
+            if (nextButton) {
+
+                nextButton.disabled =
+                    currentPage >= totalPages;
+
+            }
+
+        }
+
+        if (searchInput) {
+
+            searchInput.addEventListener(
+                "input",
+                function () {
+
+                    applyFilters(true);
+
+                }
+            );
+
+        }
+
+        const filters = [
+
+            providerFilter,
+            statusFilter,
+            categoryFilter,
+            availabilityFilter,
+            productsPerPage
+
+        ];
+
+        filters.forEach(function (filter) {
+
+            if (filter) {
+
+                filter.addEventListener(
+                    "change",
+                    function () {
+
+                        applyFilters(true);
+
+                    }
+                );
+
+            }
+
+        });
+
+        if (resetButton) {
+
+            resetButton.addEventListener(
+                "click",
+                function () {
+
+                    if (searchInput) {
+
+                        searchInput.value = "";
+
+                    }
+
+                    if (providerFilter) {
+
+                        providerFilter.value = "all";
+
+                    }
+
+                    if (statusFilter) {
+
+                        statusFilter.value = "all";
+
+                    }
+
+                    if (categoryFilter) {
+
+                        categoryFilter.value = "";
+
+                    }
+
+                    if (availabilityFilter) {
+
+                        availabilityFilter.value = "all";
+
+                    }
+
+                    if (productsPerPage) {
+
+                        productsPerPage.value = "25";
+
+                    }
+
+                    applyFilters(true);
+
+                }
+            );
+
+        }
+
+        if (previousButton) {
+
+            previousButton.addEventListener(
+                "click",
+                function () {
+
+                    if (currentPage > 1) {
+
+                        currentPage--;
+
+                        applyFilters();
+
+                    }
+
+                }
+            );
+
+        }
+
+        if (nextButton) {
+
+            nextButton.addEventListener(
+                "click",
+                function () {
+
+                    if (currentPage < totalPages) {
+
+                        currentPage++;
+
+                        applyFilters();
+
+                    }
+
+                }
+            );
+
+        }
+
+        applyFilters(true);
+
+    });
+
+</script>

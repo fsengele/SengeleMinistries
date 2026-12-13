@@ -1,13 +1,80 @@
-﻿@model SengeleMinistries.Models.Product
+﻿
+@using System.Collections.Generic
+@using System.Linq
+@using System.Globalization
+
+@model SengeleMinistries.Models.Product
 
 @{
     ViewData["Title"] = "Create New Product";
+
+    var categories = new Dictionary<string, string>(
+        StringComparer.OrdinalIgnoreCase)
+    {
+        { "Books", "Books & Bibles" },
+        { "Teachings", "Teachings & Resources" },
+        { "EventCollections", "Event Collections" },
+        { "Apparel", "Apparel" },
+        { "Electronics", "Electronics" },
+        { "Home & Garden", "Home & Garden" },
+        { "Furniture", "Furniture" },
+        { "Bathroom & Kitchen", "Bathroom & Kitchen" },
+        { "Hardware", "Hardware" },
+        { "Hardware & Tools", "Hardware & Tools" },
+        { "Computers & Accessories", "Computers & Accessories" },
+        { "Health & Beauty", "Health & Beauty" },
+        { "Sports & Outdoors", "Sports & Outdoors" },
+        { "Shoes & Accessories", "Shoes & Accessories" },
+        { "Office & School Supplies", "Office & School Supplies" },
+        { "Automotive", "Automotive" },
+        { "Home Appliances", "Home Appliances" },
+        { "Kitchen Appliances", "Kitchen Appliances" },
+        { "Lighting", "Lighting" },
+        { "Jewelry & Watches", "Jewelry & Watches" },
+        { "Toys & Games", "Toys & Games" },
+        { "Baby Products", "Baby Products" },
+        { "Pet Supplies", "Pet Supplies" },
+        { "Other", "Other" }
+    };
+
+    var databaseCategories =
+        ViewData["Categories"] as IEnumerable<string>
+        ?? Enumerable.Empty<string>();
+
+    foreach (var item in databaseCategories)
+    {
+        if (!string.IsNullOrWhiteSpace(item) &&
+            !categories.ContainsKey(item))
+        {
+            categories.Add(item, item);
+        }
+    }
+
+    var currentCategory =
+        ViewData.ModelState["Category"]?.AttemptedValue
+        ?? Model.Category;
+
+    if (!string.IsNullOrWhiteSpace(currentCategory) &&
+        !categories.ContainsKey(currentCategory))
+    {
+        categories.Add(currentCategory, currentCategory);
+    }
+
+    var priceValue =
+        ViewData.ModelState["Price"]?.AttemptedValue
+        ?? (Model.Price == 0
+            ? ""
+            : Model.Price.ToString(
+                "0.##",
+                CultureInfo.InvariantCulture));
 }
 
 <section class="admin-product-form-page">
+
     <div class="admin-product-form-container">
 
         <div class="admin-product-form-header">
+
             <p class="admin-eyebrow">
                 SENGELE MINISTRIES ADMIN
             </p>
@@ -17,26 +84,63 @@
             <p class="admin-form-subtitle">
                 Add a new product to the Sengele Ministries Shop.
             </p>
+
+        </div>
+
+        @* =============================================
+           AWIN IMPORT INFORMATION
+           ============================================= *@
+
+        <div class="admin-import-notice">
+
+            <span class="admin-import-badge">
+                PARTNER PRODUCTS
+            </span>
+
+            <h3>Awin Affiliate Products</h3>
+
+            <p>
+                Awin products are automatically imported
+                from the partner catalog.
+            </p>
+
+            <p>
+                Use the Import Awin Products button
+                on the Products page to import new items.
+            </p>
+
+            <a asp-area="Admin"
+               asp-controller="Products"
+               asp-action="Index"
+               class="admin-import-link">
+
+                Go to Products →
+
+            </a>
+
         </div>
 
         <div class="admin-product-card">
 
-            <form method="post">
+            <form method="post" id="createProductForm">
 
                 @Html.AntiForgeryToken()
 
-                <div asp-validation-summary="ModelOnly"
+                <div asp-validation-summary="All"
                      class="text-danger mb-3">
                 </div>
 
-                @* =========================
+                @* =====================================
                    PRODUCT TYPE
-                   ========================= *@
+                   ===================================== *@
+
                 <div class="admin-form-group">
 
                     <label asp-for="ProductType"
                            class="form-label">
+
                         Product Type
+
                     </label>
 
                     <select asp-for="ProductType"
@@ -57,19 +161,32 @@
                           class="text-danger">
                     </span>
 
+                    <p class="admin-form-note">
+
+                        Select the type of product
+                        you want to create.
+
+                    </p>
+
                 </div>
 
-                @* =========================
+                @* =====================================
                    TITLE
-                   ========================= *@
+                   ===================================== *@
+
                 <div class="admin-form-group">
 
                     <label asp-for="Title"
                            class="form-label">
+
+                        Product Title
+
                     </label>
 
                     <input asp-for="Title"
-                           class="form-control" />
+                           class="form-control"
+                           maxlength="200"
+                           placeholder="Enter product title" />
 
                     <span asp-validation-for="Title"
                           class="text-danger">
@@ -77,45 +194,35 @@
 
                 </div>
 
-                @* =========================
-                   CATEGORY
-                   ========================= *@
+                @* =====================================
+                   DYNAMIC CATEGORIES
+                   ===================================== *@
+
                 <div class="admin-form-group">
 
                     <label asp-for="Category"
                            class="form-label">
+
+                        Category
+
                     </label>
 
                     <select asp-for="Category"
-                            class="form-control">
+                            class="form-control"
+                            id="productCategory">
 
                         <option value="">
                             Select a category
                         </option>
 
-                        <option value="Books">
-                            Books &amp; Bibles
-                        </option>
+                        @foreach (var category in categories)
+                        {
+                            <option value="@category.Key">
 
-                        <option value="Teachings">
-                            Teachings &amp; Resources
-                        </option>
+                                @category.Value
 
-                        <option value="EventCollections">
-                            Event Collections
-                        </option>
-
-                        <option value="Apparel">
-                            Apparel
-                        </option>
-
-                        <option value="Electronics">
-                            Electronics
-                        </option>
-
-                        <option value="Other">
-                            Other
-                        </option>
+                            </option>
+                        }
 
                     </select>
 
@@ -123,20 +230,34 @@
                           class="text-danger">
                     </span>
 
+                    <p class="admin-form-note">
+
+                        Select the most appropriate category.
+                        Existing catalog categories are also
+                        available in this list.
+
+                    </p>
+
                 </div>
 
-                @* =========================
+                @* =====================================
                    SHORT DESCRIPTION
-                   ========================= *@
+                   ===================================== *@
+
                 <div class="admin-form-group">
 
                     <label asp-for="ShortDescription"
                            class="form-label">
+
                         Short Description
+
                     </label>
 
-                    <input asp-for="ShortDescription"
-                           class="form-control" />
+                    <textarea asp-for="ShortDescription"
+                              class="form-control"
+                              rows="3"
+                              maxlength="500"
+                              placeholder="Brief product description"></textarea>
 
                     <span asp-validation-for="ShortDescription"
                           class="text-danger">
@@ -144,19 +265,23 @@
 
                 </div>
 
-                @* =========================
+                @* =====================================
                    FULL DESCRIPTION
-                   ========================= *@
+                   ===================================== *@
+
                 <div class="admin-form-group">
 
                     <label asp-for="Description"
                            class="form-label">
+
                         Full Description
+
                     </label>
 
                     <textarea asp-for="Description"
                               class="form-control"
-                              rows="6"></textarea>
+                              rows="6"
+                              placeholder="Enter full product information"></textarea>
 
                     <span asp-validation-for="Description"
                           class="text-danger">
@@ -164,21 +289,25 @@
 
                 </div>
 
-                @* =========================
+                @* =====================================
                    AMAZON AFFILIATE LINK
-                   ========================= *@
+                   ===================================== *@
+
                 <div class="admin-form-group"
                      id="amazonLinkSection"
                      style="display:none;">
 
                     <label asp-for="AffiliateUrl"
                            class="form-label">
+
                         Amazon Affiliate Link
+
                     </label>
 
                     <input asp-for="AffiliateUrl"
                            class="form-control"
                            type="url"
+                           maxlength="2000"
                            placeholder="https://link.amazon/..." />
 
                     <span asp-validation-for="AffiliateUrl"
@@ -186,14 +315,18 @@
                     </span>
 
                     <p class="admin-form-note">
-                        Paste your Amazon Associates affiliate link here.
+
+                        Paste your Amazon Associates
+                        affiliate tracking link here.
+
                     </p>
 
                 </div>
 
-                @* =========================
-                   PRICE + STOCK
-                   ========================= *@
+                @* =====================================
+                   PRICE AND STOCK
+                   ===================================== *@
+
                 <div class="admin-form-row"
                      id="ownProductSection">
 
@@ -201,14 +334,33 @@
 
                         <label asp-for="Price"
                                class="form-label">
+
+                            Price (USD)
+
                         </label>
 
-                        <input asp-for="Price"
-                               class="form-control" />
+                        <input type="text"
+                               name="Price"
+                               id="Price"
+                               value="@priceValue"
+                               class="form-control"
+                               inputmode="decimal"
+                               autocomplete="off"
+                               maxlength="20"
+                               placeholder="Example: 25 or 25.99" />
 
                         <span asp-validation-for="Price"
                               class="text-danger">
                         </span>
+
+                        <p class="admin-form-note">
+
+                            Enter a price using a point
+                            or comma.
+
+                            Example: 25, 25.99 or 25,99.
+
+                        </p>
 
                     </div>
 
@@ -216,13 +368,16 @@
 
                         <label asp-for="StockQuantity"
                                class="form-label">
+
                             Stock Quantity
+
                         </label>
 
                         <input asp-for="StockQuantity"
                                class="form-control"
                                type="number"
-                               min="0" />
+                               min="0"
+                               placeholder="Available quantity" />
 
                         <span asp-validation-for="StockQuantity"
                               class="text-danger">
@@ -232,10 +387,18 @@
 
                 </div>
 
-                @* ==========================================
+                @* =====================================
+                   CURRENCY
+                   ===================================== *@
+
+                <input type="hidden"
+                       name="Currency"
+                       value="USD" />
+
+                @* =====================================
                    SHIPPING INFORMATION
-                   OWN PRODUCTS ONLY
-                   ========================================== *@
+                   ===================================== *@
+
                 <div id="shippingSection">
 
                     <hr class="my-4" />
@@ -248,7 +411,9 @@
 
                         <label asp-for="RequiresShipping"
                                class="form-label">
+
                             Product Delivery Type
+
                         </label>
 
                         <select asp-for="RequiresShipping"
@@ -256,11 +421,15 @@
                                 id="requiresShipping">
 
                             <option value="true">
+
                                 Physical Product - Requires Shipping
+
                             </option>
 
                             <option value="false">
+
                                 Digital Product - No Shipping
+
                             </option>
 
                         </select>
@@ -270,28 +439,36 @@
                         </span>
 
                         <p class="admin-form-note">
+
                             Choose Physical Product for items
                             that must be shipped to customers.
+
                             Choose Digital Product for items
                             delivered electronically.
+
                         </p>
 
                     </div>
 
-                    @* ======================================
-                       PHYSICAL PRODUCT MEASUREMENTS
-                       ====================================== *@
+                    @* =================================
+                       PRODUCT MEASUREMENTS
+                       ================================= *@
+
                     <div id="shippingDimensionsSection">
 
                         <h4 class="mb-3">
+
                             Product Weight and Dimensions
+
                         </h4>
 
                         <p class="admin-form-note">
+
                             Enter the product measurements.
                             These will help calculate shipping
                             costs when a shipping service
                             is configured.
+
                         </p>
 
                         <div class="admin-form-row">
@@ -300,7 +477,9 @@
 
                                 <label asp-for="WeightOz"
                                        class="form-label">
+
                                     Weight (oz)
+
                                 </label>
 
                                 <input asp-for="WeightOz"
@@ -320,7 +499,9 @@
 
                                 <label asp-for="LengthIn"
                                        class="form-label">
+
                                     Length (inches)
+
                                 </label>
 
                                 <input asp-for="LengthIn"
@@ -344,7 +525,9 @@
 
                                 <label asp-for="WidthIn"
                                        class="form-label">
+
                                     Width (inches)
+
                                 </label>
 
                                 <input asp-for="WidthIn"
@@ -364,7 +547,9 @@
 
                                 <label asp-for="HeightIn"
                                        class="form-label">
+
                                     Height (inches)
+
                                 </label>
 
                                 <input asp-for="HeightIn"
@@ -383,30 +568,68 @@
                         </div>
 
                         <p class="admin-form-note">
+
                             Measurements are optional while
                             shipping setup is being prepared.
+
                             Final package measurements may differ.
+
                         </p>
 
                     </div>
 
                 </div>
 
-                @* =========================
+                @* =====================================
+                   AMAZON SHIPPING INFORMATION
+                   ===================================== *@
+
+                <div id="amazonShippingNote"
+                     class="admin-partner-notice"
+                     style="display:none;">
+
+                    <strong>
+
+                        Partner Seller Shipping
+
+                    </strong>
+
+                    <p>
+
+                        Payment, shipping, delivery and returns
+                        are handled by Amazon or the seller,
+                        not by Sengele Ministries.
+
+                    </p>
+
+                </div>
+
+                @* =====================================
                    PRODUCT IMAGES
-                   ========================= *@
+                   ===================================== *@
+
+                <hr class="my-4" />
+
+                <h3 class="mb-3">
+
+                    Product Images
+
+                </h3>
 
                 <div class="admin-form-group">
 
                     <label asp-for="ImageUrl"
                            class="form-label">
+
                         Image 1 URL - Main Photo
+
                     </label>
 
                     <input asp-for="ImageUrl"
                            class="form-control"
                            type="text"
-                           placeholder="/images/Francis10.jpeg or https://..." />
+                           maxlength="1000"
+                           placeholder="/images/product.jpg or https://..." />
 
                     <span asp-validation-for="ImageUrl"
                           class="text-danger">
@@ -418,13 +641,16 @@
 
                     <label asp-for="ImageUrl2"
                            class="form-label">
+
                         Image 2 URL
+
                     </label>
 
                     <input asp-for="ImageUrl2"
                            class="form-control"
                            type="text"
-                           placeholder="/images/Francis11.jpeg or https://..." />
+                           maxlength="1000"
+                           placeholder="/images/product2.jpg or https://..." />
 
                     <span asp-validation-for="ImageUrl2"
                           class="text-danger">
@@ -436,13 +662,16 @@
 
                     <label asp-for="ImageUrl3"
                            class="form-label">
+
                         Image 3 URL
+
                     </label>
 
                     <input asp-for="ImageUrl3"
                            class="form-control"
                            type="text"
-                           placeholder="/images/1910.png or https://..." />
+                           maxlength="1000"
+                           placeholder="/images/product3.jpg or https://..." />
 
                     <span asp-validation-for="ImageUrl3"
                           class="text-danger">
@@ -454,70 +683,108 @@
 
                     <label asp-for="ImageUrl4"
                            class="form-label">
+
                         Image 4 URL
+
                     </label>
 
                     <input asp-for="ImageUrl4"
                            class="form-control"
                            type="text"
-                           placeholder="/images/Francis12.jpeg or https://..." />
+                           maxlength="1000"
+                           placeholder="/images/product4.jpg or https://..." />
 
                     <span asp-validation-for="ImageUrl4"
                           class="text-danger">
                     </span>
 
                     <p class="admin-form-note">
-                        Add up to 4 product images.
-                        You can use local image paths beginning with
-                        /images/ or full HTTPS image URLs.
-                        The product details page displays the images
-                        in a carousel with automatic sliding
-                        every 3 seconds and navigation arrows.
+
+                        Add up to four product images.
+
+                        You can use local image paths beginning
+                        with /images/ or full HTTPS image URLs.
+
+                        The product details page displays
+                        the images in a carousel with automatic
+                        sliding and navigation arrows.
+
                     </p>
 
                     <p class="admin-form-note"
                        id="amazonImageNote"
                        style="display:none;">
+
                         Use images you are authorized to display.
+
                         Amazon images are not automatically imported.
+
                     </p>
 
                 </div>
 
-                @* =========================
-                   PUBLISH
-                   ========================= *@
-                <div class="admin-publish-box">
+                @* =====================================
+                   PUBLICATION
+                   ===================================== *@
 
-                    <input asp-for="IsPublished"
-                           class="form-check-input" />
+                <div class="admin-publication-section">
 
-                    <label asp-for="IsPublished"
-                           class="form-check-label">
-                        Publish this product
-                    </label>
+                    <h3>
+
+                        Product Publication
+
+                    </h3>
+
+                    <div class="admin-publish-box">
+
+                        <input asp-for="IsPublished"
+                               class="form-check-input" />
+
+                        <label asp-for="IsPublished"
+                               class="form-check-label">
+
+                            Publish this product
+
+                        </label>
+
+                    </div>
+
+                    <p class="admin-form-note"
+                       id="ownProductNote">
+
+                        Published Sengele Ministries products
+                        will appear in the public Shop
+                        and can be added to the shopping cart.
+
+                    </p>
+
+                    <p class="admin-form-note"
+                       id="amazonProductNote"
+                       style="display:none;">
+
+                        Amazon affiliate products will redirect
+                        customers to Amazon for purchasing.
+
+                        As an Amazon Associate, I earn from
+                        qualifying purchases.
+
+                    </p>
+
+                    <p class="admin-form-note">
+
+                        Leave this option unchecked
+                        to save the product as a draft.
+
+                        You can publish it later.
+
+                    </p>
 
                 </div>
 
-                <p class="admin-form-note"
-                   id="ownProductNote">
-                    Published Sengele Ministries products
-                    will appear in the public Shop
-                    and can be added to the shopping cart.
-                </p>
+                @* =====================================
+                   FORM BUTTONS
+                   ===================================== *@
 
-                <p class="admin-form-note"
-                   id="amazonProductNote"
-                   style="display:none;">
-                    Amazon affiliate products will redirect
-                    customers to Amazon for purchasing.
-                    As an Amazon Associate, I earn from
-                    qualifying purchases.
-                </p>
-
-                @* =========================
-                   BUTTONS
-                   ========================= *@
                 <div class="admin-form-actions">
 
                     <input type="submit"
@@ -528,7 +795,9 @@
                        asp-controller="Products"
                        asp-action="Index"
                        class="admin-cancel-btn">
+
                         Cancel
+
                     </a>
 
                 </div>
@@ -538,7 +807,136 @@
         </div>
 
     </div>
+
 </section>
+
+<style>
+
+    /* =============================================
+       AWIN IMPORT NOTICE
+       ============================================= */
+
+    .admin-import-notice {
+        background: #f7f5ee;
+        border: 1px solid #d9c89e;
+        border-left: 5px solid #b89648;
+        border-radius: 6px;
+        padding: 1.5rem;
+        margin-bottom: 1.5rem;
+    }
+
+    .admin-import-badge {
+        display: inline-block;
+        background: #191919;
+        color: #d5b15b;
+        padding: .45rem .8rem;
+        font-size: .72rem;
+        font-weight: 800;
+        letter-spacing: .08em;
+        margin-bottom: .9rem;
+    }
+
+    .admin-import-notice h3 {
+        color: #191919;
+        font-size: 1.25rem;
+        margin-bottom: .75rem;
+    }
+
+    .admin-import-notice p {
+        color: #625e55;
+        font-size: .9rem;
+        line-height: 1.6;
+        margin-bottom: .5rem;
+    }
+
+    .admin-import-link {
+        display: inline-block;
+        color: #826526;
+        font-size: .9rem;
+        font-weight: 700;
+        text-decoration: none;
+        margin-top: .5rem;
+    }
+
+    .admin-import-link:hover {
+        color: #191919;
+        text-decoration: underline;
+    }
+
+    /* =============================================
+       PRICE INPUT
+       ============================================= */
+
+    #Price {
+        background-color: #fff;
+        color: #191919;
+    }
+
+    #Price:focus {
+        border-color: #b89648;
+        box-shadow: 0 0 0 .15rem rgba(184, 150, 72, .15);
+    }
+
+    /* =============================================
+       PARTNER SHIPPING
+       ============================================= */
+
+    .admin-partner-notice {
+        background: #f1f5f1;
+        border: 1px solid #d1dfd2;
+        border-radius: 5px;
+        padding: 1rem;
+        margin: 1.5rem 0;
+    }
+
+    .admin-partner-notice strong {
+        color: #365c3e;
+    }
+
+    .admin-partner-notice p {
+        color: #526557;
+        font-size: .85rem;
+        line-height: 1.6;
+        margin: .5rem 0 0;
+    }
+
+    /* =============================================
+       PUBLICATION
+       ============================================= */
+
+    .admin-publication-section {
+        background: #faf9f6;
+        border: 1px solid #e1dbcf;
+        padding: 1.5rem;
+        margin: 1.5rem 0;
+        border-radius: 6px;
+    }
+
+    .admin-publication-section h3 {
+        font-size: 1.2rem;
+        margin-bottom: 1rem;
+        color: #191919;
+    }
+
+    /* =============================================
+       RESPONSIVE
+       ============================================= */
+
+    @@media (max-width: 700px) {
+
+        .admin-import-notice,
+        .admin-publication-section {
+            padding: 1rem;
+        }
+
+        .admin-form-row {
+            flex-direction: column;
+            gap: .5rem;
+        }
+
+    }
+
+</style>
 
 @section Scripts {
 
@@ -548,7 +946,11 @@
     }
 
     <script>
+
         document.addEventListener("DOMContentLoaded", function () {
+
+            const form =
+                document.getElementById("createProductForm");
 
             const productType =
                 document.getElementById("productType");
@@ -568,6 +970,9 @@
             const shippingDimensionsSection =
                 document.getElementById("shippingDimensionsSection");
 
+            const amazonShippingNote =
+                document.getElementById("amazonShippingNote");
+
             const amazonImageNote =
                 document.getElementById("amazonImageNote");
 
@@ -580,36 +985,183 @@
             const affiliateInput =
                 document.getElementById("AffiliateUrl");
 
+            const priceInput =
+                document.getElementById("Price");
+
+            const stockInput =
+                document.getElementById("StockQuantity");
+
+            const dimensionInputs =
+                shippingDimensionsSection.querySelectorAll("input");
+
+            // =====================================
+            // DECIMAL PRICE FORMAT
+            // =====================================
+
+            function normalizeDecimal(value) {
+
+                return value.trim().replace(",", ".");
+
+            }
+
+            function isValidDecimal(value) {
+
+                const normalized =
+                    normalizeDecimal(value);
+
+                return /^\d+(?:\.\d{1,2})?$/.test(normalized);
+
+            }
+
+            function formatPrice() {
+
+                if (priceInput.value.trim() === "") {
+                    return;
+                }
+
+                if (!isValidDecimal(priceInput.value)) {
+                    return;
+                }
+
+                let normalized =
+                    normalizeDecimal(priceInput.value);
+
+                if (normalized.includes(".")) {
+
+                    normalized =
+                        normalized.replace(/0+$/, "");
+
+                    normalized =
+                        normalized.replace(/\.$/, "");
+
+                }
+
+                priceInput.value = normalized;
+
+            }
+
+            // =====================================
+            // PRICE VALIDATION
+            // =====================================
+
+            function validatePrice() {
+
+                priceInput.setCustomValidity("");
+
+                if (productType.value === "AmazonAffiliate") {
+
+                    return true;
+
+                }
+
+                const rawPrice =
+                    priceInput.value.trim();
+
+                if (!isValidDecimal(rawPrice)) {
+
+                    priceInput.setCustomValidity(
+                        "Enter a valid price, such as 25 or 25.99."
+                    );
+
+                    return false;
+
+                }
+
+                const price =
+                    Number(normalizeDecimal(rawPrice));
+
+                if (!Number.isFinite(price) ||
+                    price < 0 ||
+                    price > 1000000) {
+
+                    priceInput.setCustomValidity(
+                        "Price must be between 0 and 1000000."
+                    );
+
+                    return false;
+
+                }
+
+                return true;
+
+            }
+
+            // =====================================
+            // SHIPPING FIELDS
+            // =====================================
+
             function updateShippingFields() {
 
-                const isAmazon =
-                    productType.value === "AmazonAffiliate";
+                const isOwnProduct =
+                    productType.value === "OwnProduct";
 
                 const isPhysical =
                     requiresShipping.value === "true";
 
+                const showDimensions =
+                    isOwnProduct && isPhysical;
+
                 shippingDimensionsSection.style.display =
-                    !isAmazon && isPhysical
-                        ? "block"
-                        : "none";
+                    showDimensions ? "block" : "none";
+
+                dimensionInputs.forEach(function (input) {
+
+                    input.disabled = !showDimensions;
+
+                });
+
             }
+
+            // =====================================
+            // PRODUCT TYPE FIELDS
+            // =====================================
 
             function updateProductFields() {
 
                 const isAmazon =
                     productType.value === "AmazonAffiliate";
 
+                // AMAZON LINK
+
                 amazonLinkSection.style.display =
                     isAmazon ? "block" : "none";
+
+                affiliateInput.required = isAmazon;
+
+                affiliateInput.disabled = !isAmazon;
+
+                // Never erase the affiliate link
+                // when switching product types.
+
+                // PRICE AND STOCK
 
                 ownProductSection.style.display =
                     isAmazon ? "none" : "flex";
 
+                priceInput.disabled = isAmazon;
+
+                priceInput.required = !isAmazon;
+
+                priceInput.readOnly = false;
+
+                stockInput.disabled = isAmazon;
+
+                // SHIPPING
+
                 shippingSection.style.display =
                     isAmazon ? "none" : "block";
 
+                requiresShipping.disabled = isAmazon;
+
+                amazonShippingNote.style.display =
+                    isAmazon ? "block" : "none";
+
+                // IMAGE NOTES
+
                 amazonImageNote.style.display =
                     isAmazon ? "block" : "none";
+
+                // PUBLICATION NOTES
 
                 ownProductNote.style.display =
                     isAmazon ? "none" : "block";
@@ -617,14 +1169,63 @@
                 amazonProductNote.style.display =
                     isAmazon ? "block" : "none";
 
-                affiliateInput.required = isAmazon;
-
-                if (!isAmazon) {
-                    affiliateInput.value = "";
-                }
+                priceInput.setCustomValidity("");
 
                 updateShippingFields();
+
             }
+
+            // =====================================
+            // PRICE EVENTS
+            // =====================================
+
+            priceInput.addEventListener(
+                "input",
+                function () {
+
+                    priceInput.setCustomValidity("");
+
+                });
+
+            priceInput.addEventListener(
+                "blur",
+                function () {
+
+                    formatPrice();
+
+                });
+
+            // =====================================
+            // FORM SUBMISSION
+            // =====================================
+
+            form.addEventListener(
+                "submit",
+                function (event) {
+
+                    if (!validatePrice()) {
+
+                        event.preventDefault();
+
+                        form.reportValidity();
+
+                        return;
+
+                    }
+
+                    if (!priceInput.disabled) {
+
+                        formatPrice();
+
+                    }
+
+                },
+                true
+            );
+
+            // =====================================
+            // INITIALIZE
+            // =====================================
 
             productType.addEventListener(
                 "change",
@@ -635,6 +1236,10 @@
                 updateShippingFields);
 
             updateProductFields();
+
+            formatPrice();
+
         });
+
     </script>
 }

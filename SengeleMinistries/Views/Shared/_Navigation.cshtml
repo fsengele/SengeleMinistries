@@ -1,9 +1,344 @@
+
 @using Microsoft.Extensions.Localization
+@using Microsoft.EntityFrameworkCore
+@using System.Globalization
+@using SengeleMinistries.Data
+
 @inject IStringLocalizer<SharedResource> Localizer
+@inject ApplicationDbContext Db
 
-@* Premium responsive navigation for Sengele Ministries *@
+@{
+    var currentCulture =
+        CultureInfo.CurrentUICulture.TwoLetterISOLanguageName;
 
-<nav id="mainNavbar" class="navbar navbar-expand-lg fixed-top">
+    var isFrench = currentCulture == "fr";
+
+    var currentLanguage = isFrench ? "FR" : "EN";
+
+    var returnUrl =
+        Context.Request.Path +
+        Context.Request.QueryString;
+
+    // ==========================================
+    // BILINGUAL NAVIGATION
+    // ==========================================
+
+    string Translate(string key, string english, string french)
+    {
+        var localized = Localizer[key];
+
+        if (!localized.ResourceNotFound)
+        {
+            return localized.Value;
+        }
+
+        return isFrench ? french : english;
+    }
+
+    // ==========================================
+    // DEFAULT SHOP CATEGORIES
+    // ==========================================
+
+    var defaultCategories = new List<string>
+    {
+        "Books",
+        "Teachings",
+        "EventCollections",
+        "Apparel",
+        "Electronics",
+        "Home & Garden",
+        "Furniture",
+        "Bathroom & Kitchen",
+        "Hardware",
+        "Hardware & Tools",
+        "Computers & Accessories",
+        "Health & Beauty",
+        "Sports & Outdoors",
+        "Shoes & Accessories",
+        "Office & School Supplies",
+        "Automotive",
+        "Home Appliances",
+        "Kitchen Appliances",
+        "Lighting",
+        "Jewelry & Watches",
+        "Toys & Games",
+        "Baby Products",
+        "Pet Supplies",
+        "Other"
+    };
+
+    // ==========================================
+    // DYNAMIC DATABASE CATEGORIES
+    // ==========================================
+
+    var databaseCategories = await Db.Products
+        .AsNoTracking()
+        .Where(p => p.IsPublished &&
+                    p.Category != null &&
+                    p.Category != "")
+        .Select(p => p.Category)
+        .Distinct()
+        .ToListAsync();
+
+    // Combine default categories with new
+    // categories from published products.
+
+    var shopCategories = defaultCategories
+        .Concat(databaseCategories)
+        .Where(c => !string.IsNullOrWhiteSpace(c))
+        .Distinct(StringComparer.OrdinalIgnoreCase)
+        .ToList();
+
+    // ==========================================
+    // BILINGUAL CATEGORY TRANSLATIONS
+    // ==========================================
+
+    string CategoryLabel(string category)
+    {
+        if (string.IsNullOrWhiteSpace(category))
+        {
+            return isFrench ? "Autres" : "Other";
+        }
+
+        var categoryParts = category.Split(
+            '>',
+            StringSplitOptions.RemoveEmptyEntries |
+            StringSplitOptions.TrimEntries);
+
+        var shortCategory = categoryParts.Length > 0
+            ? categoryParts[categoryParts.Length - 1]
+            : category.Trim();
+
+        return shortCategory.ToLowerInvariant() switch
+        {
+            "books" =>
+                isFrench
+                    ? "Livres et Bibles"
+                    : "Books & Bibles",
+
+            "books & bibles" =>
+                isFrench
+                    ? "Livres et Bibles"
+                    : "Books & Bibles",
+
+            "teachings" =>
+                isFrench
+                    ? "Enseignements et ressources"
+                    : "Teachings & Resources",
+
+            "eventcollections" =>
+                isFrench
+                    ? "Collections événementielles"
+                    : "Event Collections",
+
+            "event collections" =>
+                isFrench
+                    ? "Collections événementielles"
+                    : "Event Collections",
+
+            "apparel" =>
+                isFrench
+                    ? "Vêtements"
+                    : "Apparel",
+
+            "apparel & accessories" =>
+                isFrench
+                    ? "Vêtements et accessoires"
+                    : "Apparel & Accessories",
+
+            "electronics" =>
+                isFrench
+                    ? "Électronique"
+                    : "Electronics",
+
+            "home & garden" =>
+                isFrench
+                    ? "Maison et jardin"
+                    : "Home & Garden",
+
+            "furniture" =>
+                isFrench
+                    ? "Mobilier"
+                    : "Furniture",
+
+            "bathroom & kitchen" =>
+                isFrench
+                    ? "Salle de bain et cuisine"
+                    : "Bathroom & Kitchen",
+
+            "bathroom" =>
+                isFrench
+                    ? "Salle de bain"
+                    : "Bathroom",
+
+            "kitchen" =>
+                isFrench
+                    ? "Cuisine"
+                    : "Kitchen",
+
+            "hardware" =>
+                isFrench
+                    ? "Quincaillerie"
+                    : "Hardware",
+
+            "hardware & tools" =>
+                isFrench
+                    ? "Quincaillerie et outils"
+                    : "Hardware & Tools",
+
+            "tools" =>
+                isFrench
+                    ? "Outils"
+                    : "Tools",
+
+            "computers & accessories" =>
+                isFrench
+                    ? "Informatique et accessoires"
+                    : "Computers & Accessories",
+
+            "health & beauty" =>
+                isFrench
+                    ? "Santé et beauté"
+                    : "Health & Beauty",
+
+            "sports & outdoors" =>
+                isFrench
+                    ? "Sports et plein air"
+                    : "Sports & Outdoors",
+
+            "shoes & accessories" =>
+                isFrench
+                    ? "Chaussures et accessoires"
+                    : "Shoes & Accessories",
+
+            "office & school supplies" =>
+                isFrench
+                    ? "Fournitures de bureau et scolaires"
+                    : "Office & School Supplies",
+
+            "automotive" =>
+                isFrench
+                    ? "Automobile"
+                    : "Automotive",
+
+            "home appliances" =>
+                isFrench
+                    ? "Électroménager"
+                    : "Home Appliances",
+
+            "kitchen appliances" =>
+                isFrench
+                    ? "Appareils de cuisine"
+                    : "Kitchen Appliances",
+
+            "lighting" =>
+                isFrench
+                    ? "Éclairage"
+                    : "Lighting",
+
+            "jewelry & watches" =>
+                isFrench
+                    ? "Bijoux et montres"
+                    : "Jewelry & Watches",
+
+            "toys & games" =>
+                isFrench
+                    ? "Jeux et jouets"
+                    : "Toys & Games",
+
+            "baby products" =>
+                isFrench
+                    ? "Produits pour bébés"
+                    : "Baby Products",
+
+            "pet supplies" =>
+                isFrench
+                    ? "Articles pour animaux"
+                    : "Pet Supplies",
+
+            "plumbing" =>
+                isFrench
+                    ? "Plomberie"
+                    : "Plumbing",
+
+            "plumbing fixtures" =>
+                isFrench
+                    ? "Équipements sanitaires"
+                    : "Plumbing Fixtures",
+
+            "toilets" =>
+                isFrench
+                    ? "Toilettes"
+                    : "Toilets",
+
+            "showers" =>
+                isFrench
+                    ? "Douches"
+                    : "Showers",
+
+            "shower doors" =>
+                isFrench
+                    ? "Portes de douche"
+                    : "Shower Doors",
+
+            "bathtubs" =>
+                isFrench
+                    ? "Baignoires"
+                    : "Bathtubs",
+
+            "sinks" =>
+                isFrench
+                    ? "Lavabos et éviers"
+                    : "Sinks",
+
+            "faucets" =>
+                isFrench
+                    ? "Robinets"
+                    : "Faucets",
+
+            "bathroom vanities" =>
+                isFrench
+                    ? "Meubles de salle de bain"
+                    : "Bathroom Vanities",
+
+            "bathroom accessories" =>
+                isFrench
+                    ? "Accessoires de salle de bain"
+                    : "Bathroom Accessories",
+
+            "other" =>
+                isFrench
+                    ? "Autres"
+                    : "Other",
+
+            _ => Translate(
+                shortCategory,
+                shortCategory,
+                shortCategory)
+        };
+    }
+
+    // ==========================================
+    // CATEGORY DISPLAY ORDER
+    // ==========================================
+
+    var orderedShopCategories = shopCategories
+        .OrderBy(c => c == "Books" ? 0 :
+                      c == "Teachings" ? 1 :
+                      c == "EventCollections" ? 2 :
+                      c == "Apparel" ? 3 :
+                      c == "Other" ? 5 : 4)
+        .ThenBy(c => CategoryLabel(c))
+        .ToList();
+}
+
+@* =====================================================
+   PREMIUM RESPONSIVE NAVIGATION
+   SENGELE MINISTRIES
+   ===================================================== *@
+
+<nav id="mainNavbar"
+     class="navbar navbar-expand-lg fixed-top">
 
     <div class="container-fluid px-3 px-lg-4">
 
@@ -16,11 +351,12 @@
            asp-controller="Home"
            asp-action="Index">
 
-        <img src="~/images/icons/icon-192.png"
-    alt="Sengele Ministries Logo"
-    style="width:45px; height:45px; object-fit:contain;" />
+            <img src="~/images/icons/icon-192.png"
+                 alt="Sengele Ministries Logo"
+                 style="width:45px; height:45px; object-fit:contain;" />
 
             <div class="brand-text ms-2 d-none d-lg-block">
+
                 <div class="brand-line brand-name">
                     SENGELE
                 </div>
@@ -28,19 +364,21 @@
                 <div class="brand-line brand-sub">
                     MINISTRIES
                 </div>
+
             </div>
 
             <div class="brand-text ms-2 d-lg-none">
+
                 <div class="brand-line brand-name-small">
                     SENGELE MINISTRIES
                 </div>
+
             </div>
 
         </a>
 
-
         @* =====================================================
-           MOBILE BUTTON
+           MOBILE NAVIGATION BUTTON
            ===================================================== *@
 
         <button class="navbar-toggler"
@@ -49,17 +387,16 @@
                 data-bs-target="#mainNav"
                 aria-controls="mainNav"
                 aria-expanded="false"
-                aria-label="Toggle navigation">
+                aria-label="@(isFrench ? "Ouvrir le menu" : "Toggle navigation")">
 
             <span class="navbar-toggler-icon"></span>
 
         </button>
 
-
-        <div class="collapse navbar-collapse" id="mainNav">
+        <div class="collapse navbar-collapse"
+             id="mainNav">
 
             <ul class="navbar-nav ms-auto align-items-lg-center">
-
 
                 @* =================================================
                    HOME
@@ -72,12 +409,14 @@
                        asp-controller="Home"
                        asp-action="Index">
 
-                        @Localizer["Home"]
+                        @Translate(
+                            "Home",
+                            "Home",
+                            "Accueil")
 
                     </a>
 
                 </li>
-
 
                 @* =================================================
                    ABOUT
@@ -90,12 +429,14 @@
                        asp-controller="About"
                        asp-action="Index">
 
-                        @Localizer["About"]
+                        @Translate(
+                            "About",
+                            "About",
+                            "À propos")
 
                     </a>
 
                 </li>
-
 
                 @* =================================================
                    MESSAGES
@@ -108,12 +449,14 @@
                        asp-controller="Messages"
                        asp-action="Index">
 
-                        @Localizer["Messages"]
+                        @Translate(
+                            "Messages",
+                            "Messages",
+                            "Messages")
 
                     </a>
 
                 </li>
-
 
                 @* =================================================
                    CONNECT DROPDOWN
@@ -128,10 +471,12 @@
                        data-bs-toggle="dropdown"
                        aria-expanded="false">
 
-                        @Localizer["Connect"]
+                        @Translate(
+                            "Connect",
+                            "Connect",
+                            "Nous rejoindre")
 
                     </a>
-
 
                     <ul class="dropdown-menu"
                         aria-labelledby="connectDropdown">
@@ -143,12 +488,14 @@
                                asp-controller="Member"
                                asp-action="Login">
 
-                                @Localizer["MyAccount"]
+                                @Translate(
+                                    "MyAccount",
+                                    "My Account",
+                                    "Mon compte")
 
                             </a>
 
                         </li>
-
 
                         <li>
 
@@ -157,12 +504,14 @@
                                asp-controller="Prayer"
                                asp-action="Index">
 
-                                @Localizer["PrayerRequest"]
+                                @Translate(
+                                    "PrayerRequest",
+                                    "Prayer Request",
+                                    "Demande de prière")
 
                             </a>
 
                         </li>
-
 
                         <li>
 
@@ -171,12 +520,14 @@
                                asp-controller="Programs"
                                asp-action="Index">
 
-                                @Localizer["Programs & Training"]
+                                @Translate(
+                                    "Programs & Training",
+                                    "Programs & Training",
+                                    "Programmes et formations")
 
                             </a>
 
                         </li>
-
 
                         <li>
 
@@ -185,12 +536,14 @@
                                asp-controller="Serve"
                                asp-action="Index">
 
-                                @Localizer["Serve With Us"]
+                                @Translate(
+                                    "Serve With Us",
+                                    "Serve With Us",
+                                    "Servir avec nous")
 
                             </a>
 
                         </li>
-
 
                         <li>
 
@@ -199,7 +552,10 @@
                                asp-controller="Contact"
                                asp-action="Index">
 
-                                @Localizer["Contact"]
+                                @Translate(
+                                    "Contact",
+                                    "Contact",
+                                    "Contact")
 
                             </a>
 
@@ -208,7 +564,6 @@
                     </ul>
 
                 </li>
-
 
                 @* =================================================
                    EVENTS
@@ -221,15 +576,17 @@
                        asp-controller="Events"
                        asp-action="Index">
 
-                        @Localizer["Event"]
+                        @Translate(
+                            "Event",
+                            "Events",
+                            "Événements")
 
                     </a>
 
                 </li>
 
-
                 @* =================================================
-                   PUBLIC SHOP
+                   DYNAMIC PUBLIC SHOP
                    ================================================= *@
 
                 <li class="nav-item dropdown">
@@ -243,77 +600,82 @@
                        data-bs-toggle="dropdown"
                        aria-expanded="false">
 
-                        @Localizer["Shop"]
+                        @Translate(
+                            "Shop",
+                            "Shop",
+                            "Boutique")
 
                     </a>
 
-
-                    <ul class="dropdown-menu"
+                    <ul class="dropdown-menu shop-navigation-dropdown"
                         aria-labelledby="shopDropdown">
 
+                        @* ALL PRODUCTS *@
+
                         <li>
 
-                            <a class="dropdown-item"
+                            <a class="dropdown-item shop-all-products-link"
                                asp-area=""
                                asp-controller="Shop"
-                               asp-action="Category"
-                               asp-route-category="Books">
+                               asp-action="Index">
 
-                                @Localizer["BooksAndBibles"]
+                                @(isFrench
+                                    ? "Tous les produits"
+                                    : "All Products")
 
                             </a>
 
                         </li>
 
-
                         <li>
 
-                            <a class="dropdown-item"
-                               asp-area=""
-                               asp-controller="Shop"
-                               asp-action="Category"
-                               asp-route-category="Teachings">
-
-                                @Localizer["TeachingsAndResources"]
-
-                            </a>
+                            <hr class="dropdown-divider" />
 
                         </li>
 
+                        @* CATEGORY HEADER *@
 
                         <li>
 
-                            <a class="dropdown-item"
-                               asp-area=""
-                               asp-controller="Shop"
-                               asp-action="Category"
-                               asp-route-category="EventCollections">
+                            <h6 class="dropdown-header shop-category-heading">
 
-                                @Localizer["EventCollections"]
+                                @(isFrench
+                                    ? "CATÉGORIES"
+                                    : "CATEGORIES")
 
-                            </a>
+                                <span class="shop-category-count">
 
-                        </li>
+                                    @orderedShopCategories.Count
 
+                                </span>
 
-                        <li>
-
-                            <a class="dropdown-item"
-                               asp-area=""
-                               asp-controller="Shop"
-                               asp-action="Category"
-                               asp-route-category="Apparel">
-
-                                @Localizer["Apparel"]
-
-                            </a>
+                            </h6>
 
                         </li>
+
+                        @* ALL DEFAULT AND DYNAMIC CATEGORIES *@
+
+                        @foreach (var category in orderedShopCategories)
+                        {
+                            <li>
+
+                                <a class="dropdown-item shop-category-link"
+                                   asp-area=""
+                                   asp-controller="Shop"
+                                   asp-action="Category"
+                                   asp-route-category="@category"
+                                   title="@CategoryLabel(category)">
+
+                                    @CategoryLabel(category)
+
+                                </a>
+
+                            </li>
+                        }
 
                     </ul>
 
                 </li>
-
 
                 @* =================================================
                    MY ACCOUNT
@@ -328,18 +690,18 @@
                        data-bs-toggle="dropdown"
                        aria-expanded="false">
 
-                        @Localizer["MyAccount"]
+                        @Translate(
+                            "MyAccount",
+                            "My Account",
+                            "Mon compte")
 
                     </a>
-
 
                     <ul class="dropdown-menu"
                         aria-labelledby="accountDropdown">
 
-
                         @if (User?.Identity?.IsAuthenticated == true)
                         {
-
                             @* =========================================
                                MEMBER DASHBOARD
                                ========================================= *@
@@ -351,12 +713,14 @@
                                    asp-controller="Member"
                                    asp-action="Dashboard">
 
-                                    Dashboard
+                                    @Translate(
+                                        "Dashboard",
+                                        "Dashboard",
+                                        "Tableau de bord")
 
                                 </a>
 
                             </li>
-
 
                             @* =========================================
                                ADMIN ONLY
@@ -366,7 +730,6 @@
                                 c.Type == "IsAdmin" &&
                                 c.Value == "true"))
                             {
-
                                 <li>
 
                                     <a class="dropdown-item"
@@ -374,12 +737,14 @@
                                        asp-controller="Dashboard"
                                        asp-action="Index">
 
-                                        Admin Dashboard
+                                        @Translate(
+                                            "AdminDashboard",
+                                            "Admin Dashboard",
+                                            "Administration")
 
                                     </a>
 
                                 </li>
-
 
                                 <li>
 
@@ -388,14 +753,15 @@
                                        asp-controller="Products"
                                        asp-action="Index">
 
-                                        @Localizer["Products"]
+                                        @Translate(
+                                            "Products",
+                                            "Products",
+                                            "Produits")
 
                                     </a>
 
                                 </li>
-
                             }
-
 
                             @* =========================================
                                SIGN OUT
@@ -407,23 +773,25 @@
                                       asp-controller="Member"
                                       asp-action="Logout"
                                       method="post"
+                                      asp-antiforgery="true"
                                       class="m-0 p-0">
 
                                     <button type="submit"
                                             class="dropdown-item">
 
-                                        Sign out
+                                        @Translate(
+                                            "SignOut",
+                                            "Sign out",
+                                            "Se déconnecter")
 
                                     </button>
 
                                 </form>
 
                             </li>
-
                         }
                         else
                         {
-
                             @* =========================================
                                USER NOT LOGGED IN
                                ========================================= *@
@@ -435,12 +803,14 @@
                                    asp-controller="Member"
                                    asp-action="Login">
 
-                                    Sign in
+                                    @Translate(
+                                        "SignIn",
+                                        "Sign in",
+                                        "Se connecter")
 
                                 </a>
 
                             </li>
-
 
                             <li>
 
@@ -449,37 +819,23 @@
                                    asp-controller="Member"
                                    asp-action="Register">
 
-                                    Create account
+                                    @Translate(
+                                        "CreateAccount",
+                                        "Create account",
+                                        "Créer un compte")
 
                                 </a>
 
                             </li>
-
                         }
 
                     </ul>
 
                 </li>
 
-
                 @* =================================================
                    LANGUAGE SELECTOR
                    ================================================= *@
-
-                @{
-                    var currentCulture =
-                        System.Globalization.CultureInfo
-                            .CurrentUICulture
-                            .TwoLetterISOLanguageName;
-
-                    var currentLanguage =
-                        currentCulture == "fr" ? "FR" : "EN";
-
-                    var returnUrl =
-                        Context.Request.Path +
-                        Context.Request.QueryString;
-                }
-
 
                 <li class="nav-item dropdown ms-lg-2">
 
@@ -497,7 +853,6 @@
                         @currentLanguage
 
                     </a>
-
 
                     <ul class="dropdown-menu dropdown-menu-end"
                         aria-labelledby="languageDropdown">
@@ -544,7 +899,6 @@
                             </form>
 
                         </li>
-
 
                         @* FRENCH *@
 
@@ -593,7 +947,6 @@
 
                 </li>
 
-
                 @* =================================================
                    DONATE
                    ================================================= *@
@@ -605,36 +958,34 @@
                        asp-controller="Home"
                        asp-action="Donate">
 
-                        Donate
+                        @Translate(
+                            "Donate",
+                            "Donate",
+                            "Faire un don")
 
                     </a>
 
                 </li>
 
-
                 @* =================================================
                    WATCH NOW
                    ================================================= *@
 
-                     
-@* =================================================
-   WATCH NOW
-   ================================================= *@
+                <li class="nav-item ms-2">
 
-<li class="nav-item ms-2">
+                    <a class="btn btn-cta btn-sm"
+                       href="https://www.youtube.com/watch?v=wTcNUOmCoJ8"
+                       target="_blank"
+                       rel="noopener noreferrer">
 
-    <a class="btn btn-cta btn-sm"
-       href="https://www.youtube.com/watch?v=wTcNUOmCoJ8"
-       target="_blank"
-       rel="noopener noreferrer">
+                        @Translate(
+                            "Watch Now",
+                            "Watch Now",
+                            "Regarder maintenant")
 
-        @Localizer["Watch Now"]
+                    </a>
 
-    </a>
-
-</li>
-
-
+                </li>
 
                 @* =================================================
                    FACEBOOK
@@ -653,7 +1004,6 @@
 
                 </li>
 
-
             </ul>
 
         </div>
@@ -663,69 +1013,291 @@
 </nav>
 
 @* =====================================================
-   DESKTOP DROPDOWNS: OPEN ON HOVER
-   Mobile and keyboard Bootstrap behavior remain intact.
+   DYNAMIC SHOP DROPDOWN STYLES
    ===================================================== *@
+
+<style>
+
+    #mainNavbar .shop-navigation-dropdown {
+        min-width: 270px;
+        max-width: min(360px, 90vw);
+        max-height: min(450px, 65vh);
+        overflow-y: auto;
+        overflow-x: hidden;
+        overscroll-behavior: contain;
+        scrollbar-width: thin;
+        scrollbar-color: #c9a24d #f1f1f1;
+        border-radius: 8px;
+        padding: 8px 0;
+    }
+
+    #mainNavbar .shop-all-products-link {
+        font-weight: 700;
+        padding-top: 12px;
+        padding-bottom: 12px;
+        white-space: normal;
+    }
+
+    #mainNavbar .shop-category-heading {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 1.2px;
+        padding-top: 10px;
+        padding-bottom: 8px;
+        color: #8a6a2f;
+    }
+
+    #mainNavbar .shop-category-count {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 26px;
+        padding: 3px 7px;
+        border-radius: 12px;
+        background: rgba(201, 162, 77, 0.15);
+        color: #8a6a2f;
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 0;
+    }
+
+    #mainNavbar .shop-category-link {
+        padding: 10px 18px;
+        white-space: normal;
+        overflow-wrap: anywhere;
+        line-height: 1.5;
+        transition: background-color 0.2s ease,
+                    color 0.2s ease;
+    }
+
+    #mainNavbar .shop-category-link:hover,
+    #mainNavbar .shop-category-link:focus,
+    #mainNavbar .shop-all-products-link:hover,
+    #mainNavbar .shop-all-products-link:focus {
+        background-color: rgba(201, 162, 77, 0.15);
+        color: #8a6a2f;
+    }
+
+    #mainNavbar .shop-navigation-dropdown::-webkit-scrollbar {
+        width: 6px;
+    }
+
+    #mainNavbar .shop-navigation-dropdown::-webkit-scrollbar-track {
+        background: #f1f1f1;
+    }
+
+    #mainNavbar .shop-navigation-dropdown::-webkit-scrollbar-thumb {
+        background: #c9a24d;
+        border-radius: 10px;
+    }
+
+    @@media (max-width: 991.98px) {
+
+        #mainNavbar .shop-navigation-dropdown {
+            min-width: 0;
+            width: 100%;
+            max-width: 100%;
+            max-height: 320px;
+            overflow-y: auto;
+        }
+
+        #mainNavbar .shop-category-link {
+            padding: 12px 18px;
+        }
+
+        #mainNavbar #mainNav {
+            max-height: calc(100dvh - 80px);
+            overflow-y: auto;
+        }
+
+    }
+
+</style>
+
+@* =====================================================
+   DESKTOP DROPDOWNS: OPEN ON HOVER
+   MOBILE AND KEYBOARD SUPPORT
+   ===================================================== *@
+
 <script>
+
     document.addEventListener("DOMContentLoaded", function () {
-        const desktopQuery = window.matchMedia("(min-width: 992px) and (hover: hover) and (pointer: fine)");
-        const dropdownItems = document.querySelectorAll("#mainNavbar .nav-item.dropdown");
+
+        const desktopQuery = window.matchMedia(
+            "(min-width: 992px) and (hover: hover) and (pointer: fine)"
+        );
+
+        const dropdownItems = document.querySelectorAll(
+            "#mainNavbar .nav-item.dropdown"
+        );
+
         const closeTimers = new WeakMap();
 
         function cancelClose(item) {
+
             const timer = closeTimers.get(item);
+
             if (timer) {
+
                 clearTimeout(timer);
+
                 closeTimers.delete(item);
+
             }
+
         }
 
         function closeDropdown(item) {
-            const toggle = item.querySelector(":scope > [data-bs-toggle='dropdown']");
-            if (!toggle || !window.bootstrap || !bootstrap.Dropdown) return;
-            bootstrap.Dropdown.getOrCreateInstance(toggle).hide();
+
+            const toggle = item.querySelector(
+                ":scope > [data-bs-toggle='dropdown']"
+            );
+
+            if (!toggle ||
+                !window.bootstrap ||
+                !bootstrap.Dropdown) {
+
+                return;
+
+            }
+
+            bootstrap.Dropdown
+                .getOrCreateInstance(toggle)
+                .hide();
+
         }
 
         dropdownItems.forEach(function (item) {
-            const toggle = item.querySelector(":scope > [data-bs-toggle='dropdown']");
-            if (!toggle) return;
 
-            item.addEventListener("mouseenter", function () {
-                if (!desktopQuery.matches || !window.bootstrap || !bootstrap.Dropdown) return;
-                cancelClose(item);
+            const toggle = item.querySelector(
+                ":scope > [data-bs-toggle='dropdown']"
+            );
 
-                // Only one desktop dropdown stays open at a time.
-                dropdownItems.forEach(function (other) {
-                    if (other !== item) {
-                        cancelClose(other);
-                        closeDropdown(other);
+            if (!toggle) {
+
+                return;
+
+            }
+
+            item.addEventListener(
+                "mouseenter",
+                function () {
+
+                    if (!desktopQuery.matches ||
+                        !window.bootstrap ||
+                        !bootstrap.Dropdown) {
+
+                        return;
+
                     }
-                });
 
-                bootstrap.Dropdown.getOrCreateInstance(toggle).show();
-            });
+                    cancelClose(item);
 
-            item.addEventListener("mouseleave", function () {
-                if (!desktopQuery.matches) return;
-                cancelClose(item);
-                closeTimers.set(item, setTimeout(function () {
-                    closeDropdown(item);
-                    closeTimers.delete(item);
-                }, 180));
-            });
+                    // Only one desktop dropdown
+                    // stays open at a time.
+
+                    dropdownItems.forEach(function (other) {
+
+                        if (other !== item) {
+
+                            cancelClose(other);
+
+                            closeDropdown(other);
+
+                        }
+
+                    });
+
+                    bootstrap.Dropdown
+                        .getOrCreateInstance(toggle)
+                        .show();
+
+                }
+            );
+
+            item.addEventListener(
+                "mouseleave",
+                function () {
+
+                    if (!desktopQuery.matches) {
+
+                        return;
+
+                    }
+
+                    cancelClose(item);
+
+                    closeTimers.set(
+                        item,
+                        setTimeout(function () {
+
+                            if (!item.contains(document.activeElement)) {
+
+                                closeDropdown(item);
+
+                            }
+
+                            closeTimers.delete(item);
+
+                        }, 180)
+                    );
+
+                }
+            );
+
+            item.addEventListener(
+                "focusout",
+                function (event) {
+
+                    if (!desktopQuery.matches) {
+
+                        return;
+
+                    }
+
+                    if (!item.contains(event.relatedTarget) &&
+                        !item.matches(":hover")) {
+
+                        cancelClose(item);
+
+                        closeDropdown(item);
+
+                    }
+
+                }
+            );
+
         });
 
         function resetOnLayoutChange() {
+
             dropdownItems.forEach(function (item) {
+
                 cancelClose(item);
+
                 closeDropdown(item);
+
             });
+
         }
 
         if (desktopQuery.addEventListener) {
-            desktopQuery.addEventListener("change", resetOnLayoutChange);
-        } else if (desktopQuery.addListener) {
-            desktopQuery.addListener(resetOnLayoutChange);
+
+            desktopQuery.addEventListener(
+                "change",
+                resetOnLayoutChange
+            );
+
         }
+        else if (desktopQuery.addListener) {
+
+            desktopQuery.addListener(resetOnLayoutChange);
+
+        }
+
     });
+
 </script>

@@ -1,14 +1,100 @@
 ﻿
+@using System.Collections.Generic
+@using System.Linq
+@using System.Globalization
+
 @model SengeleMinistries.Models.Product
 
 @{
     ViewData["Title"] = "Update Product";
+
+    var categories = new Dictionary<string, string>(
+        StringComparer.OrdinalIgnoreCase)
+    {
+        { "Books", "Books & Bibles" },
+        { "Teachings", "Teachings & Resources" },
+        { "EventCollections", "Event Collections" },
+        { "Apparel", "Apparel" },
+        { "Electronics", "Electronics" },
+        { "Home & Garden", "Home & Garden" },
+        { "Furniture", "Furniture" },
+        { "Bathroom & Kitchen", "Bathroom & Kitchen" },
+        { "Hardware", "Hardware" },
+        { "Hardware & Tools", "Hardware & Tools" },
+        { "Computers & Accessories", "Computers & Accessories" },
+        { "Health & Beauty", "Health & Beauty" },
+        { "Sports & Outdoors", "Sports & Outdoors" },
+        { "Shoes & Accessories", "Shoes & Accessories" },
+        { "Office & School Supplies", "Office & School Supplies" },
+        { "Automotive", "Automotive" },
+        { "Home Appliances", "Home Appliances" },
+        { "Kitchen Appliances", "Kitchen Appliances" },
+        { "Lighting", "Lighting" },
+        { "Jewelry & Watches", "Jewelry & Watches" },
+        { "Toys & Games", "Toys & Games" },
+        { "Baby Products", "Baby Products" },
+        { "Pet Supplies", "Pet Supplies" },
+        { "Other", "Other" }
+    };
+
+    var databaseCategories =
+        ViewData["Categories"] as IEnumerable<string>
+        ?? Enumerable.Empty<string>();
+
+    foreach (var item in databaseCategories)
+    {
+        if (!string.IsNullOrWhiteSpace(item) &&
+            !categories.ContainsKey(item))
+        {
+            categories.Add(item, item);
+        }
+    }
+
+    var currentCategory =
+        ViewData.ModelState["Category"]?.AttemptedValue
+        ?? Model.Category;
+
+    if (!string.IsNullOrWhiteSpace(currentCategory) &&
+        !categories.ContainsKey(currentCategory))
+    {
+        categories.Add(currentCategory, currentCategory);
+    }
+
+    var isImportedAwin =
+        Model.ProductType == "AwinAffiliate" ||
+        string.Equals(
+            Model.AffiliateProvider,
+            "Awin",
+            StringComparison.OrdinalIgnoreCase);
+
+    var knownProductTypes = new[]
+    {
+        "OwnProduct",
+        "AmazonAffiliate",
+        "AwinAffiliate"
+    };
+
+    var priceValue =
+        ViewData.ModelState["Price"]?.AttemptedValue
+        ?? Model.Price.ToString(
+            "0.##",
+            CultureInfo.InvariantCulture);
+
+    var salePriceValue =
+        ViewData.ModelState["SalePrice"]?.AttemptedValue
+        ?? (Model.SalePrice.HasValue
+            ? Model.SalePrice.Value.ToString(
+                "0.##",
+                CultureInfo.InvariantCulture)
+            : "");
 }
 
 <section class="admin-product-form-page">
+
     <div class="admin-product-form-container">
 
         <div class="admin-product-form-header">
+
             <p class="admin-eyebrow">
                 SENGELE MINISTRIES ADMIN
             </p>
@@ -18,23 +104,75 @@
             <p class="admin-form-subtitle">
                 Update the product information below.
             </p>
+
         </div>
+
+        @* =============================================
+           AWIN IMPORT INFORMATION
+           ============================================= *@
+
+        @if (isImportedAwin)
+        {
+            <div class="admin-awin-banner">
+
+                <span class="admin-awin-badge">
+                    AWIN PARTNER PRODUCT
+                </span>
+
+                <h3>Automatically Imported Product</h3>
+
+                <p>
+                    This product was imported from the
+                    Awin affiliate network.
+                </p>
+
+                @if (!string.IsNullOrWhiteSpace(Model.AdvertiserName))
+                {
+                    <p>
+                        <strong>Partner seller:</strong>
+                        @Model.AdvertiserName
+                    </p>
+                }
+
+                @if (Model.LastSyncedAt.HasValue)
+                {
+                    <p>
+                        <strong>Last synchronization:</strong>
+                        @Model.LastSyncedAt.Value.ToString("MMM dd, yyyy HH:mm")
+                        UTC
+                    </p>
+                }
+
+                <p class="admin-awin-banner-note">
+                    You can manually update product information,
+                    prices, availability, images and categories.
+                </p>
+
+                <p class="admin-awin-banner-note">
+                    Prices and availability should match the
+                    partner seller's current offer.
+                    Future imports may overwrite manual changes.
+                </p>
+
+            </div>
+        }
 
         <div class="admin-product-card">
 
-            <form method="post">
+            <form method="post" id="editProductForm">
 
                 @Html.AntiForgeryToken()
 
                 <input asp-for="ProductId" type="hidden" />
 
-                <div asp-validation-summary="ModelOnly"
+                <div asp-validation-summary="All"
                      class="text-danger mb-3">
                 </div>
 
-                @* =========================
+                @* =====================================
                    PRODUCT TYPE
-                   ========================= *@
+                   ===================================== *@
+
                 <div class="admin-form-group">
 
                     <label asp-for="ProductType"
@@ -42,19 +180,47 @@
                         Product Type
                     </label>
 
-                    <select asp-for="ProductType"
-                            class="form-control"
-                            id="productType">
+                    @if (isImportedAwin)
+                    {
+                        <select asp-for="ProductType"
+                                class="form-control"
+                                id="productType">
 
-                        <option value="OwnProduct">
-                            Sengele Ministries Product
-                        </option>
+                            <option value="AwinAffiliate">
+                                Awin Affiliate Product
+                            </option>
 
-                        <option value="AmazonAffiliate">
-                            Amazon Affiliate Product
-                        </option>
+                        </select>
 
-                    </select>
+                        <p class="admin-form-note">
+                            This product belongs to the Awin
+                            affiliate catalog.
+                        </p>
+                    }
+                    else
+                    {
+                        <select asp-for="ProductType"
+                                class="form-control"
+                                id="productType">
+
+                            <option value="OwnProduct">
+                                Sengele Ministries Product
+                            </option>
+
+                            <option value="AmazonAffiliate">
+                                Amazon Affiliate Product
+                            </option>
+
+                            @if (!string.IsNullOrWhiteSpace(Model.ProductType) &&
+                                 !knownProductTypes.Contains(Model.ProductType))
+                            {
+                                <option value="@Model.ProductType">
+                                    @Model.ProductType - Legacy Product Type
+                                </option>
+                            }
+
+                        </select>
+                    }
 
                     <span asp-validation-for="ProductType"
                           class="text-danger">
@@ -62,17 +228,20 @@
 
                 </div>
 
-                @* =========================
+                @* =====================================
                    TITLE
-                   ========================= *@
+                   ===================================== *@
+
                 <div class="admin-form-group">
 
                     <label asp-for="Title"
                            class="form-label">
+                        Product Title
                     </label>
 
                     <input asp-for="Title"
-                           class="form-control" />
+                           class="form-control"
+                           maxlength="200" />
 
                     <span asp-validation-for="Title"
                           class="text-danger">
@@ -80,45 +249,31 @@
 
                 </div>
 
-                @* =========================
+                @* =====================================
                    CATEGORY
-                   ========================= *@
+                   ===================================== *@
+
                 <div class="admin-form-group">
 
                     <label asp-for="Category"
                            class="form-label">
+                        Category
                     </label>
 
                     <select asp-for="Category"
-                            class="form-control">
+                            class="form-control"
+                            id="productCategory">
 
                         <option value="">
                             Select a category
                         </option>
 
-                        <option value="Books">
-                            Books &amp; Bibles
-                        </option>
-
-                        <option value="Teachings">
-                            Teachings &amp; Resources
-                        </option>
-
-                        <option value="EventCollections">
-                            Event Collections
-                        </option>
-
-                        <option value="Apparel">
-                            Apparel
-                        </option>
-
-                        <option value="Electronics">
-                            Electronics
-                        </option>
-
-                        <option value="Other">
-                            Other
-                        </option>
+                        @foreach (var category in categories)
+                        {
+                            <option value="@category.Key">
+                                @category.Value
+                            </option>
+                        }
 
                     </select>
 
@@ -126,11 +281,25 @@
                           class="text-danger">
                     </span>
 
+                    @if (isImportedAwin)
+                    {
+                        <p class="admin-form-note">
+                            Current category:
+                            <strong>@Model.Category</strong>
+                        </p>
+
+                        <p class="admin-form-note">
+                            You can select a different category
+                            for this product.
+                        </p>
+                    }
+
                 </div>
 
-                @* =========================
+                @* =====================================
                    SHORT DESCRIPTION
-                   ========================= *@
+                   ===================================== *@
+
                 <div class="admin-form-group">
 
                     <label asp-for="ShortDescription"
@@ -138,8 +307,10 @@
                         Short Description
                     </label>
 
-                    <input asp-for="ShortDescription"
-                           class="form-control" />
+                    <textarea asp-for="ShortDescription"
+                              class="form-control"
+                              rows="3"
+                              maxlength="500"></textarea>
 
                     <span asp-validation-for="ShortDescription"
                           class="text-danger">
@@ -147,9 +318,10 @@
 
                 </div>
 
-                @* =========================
+                @* =====================================
                    FULL DESCRIPTION
-                   ========================= *@
+                   ===================================== *@
+
                 <div class="admin-form-group">
 
                     <label asp-for="Description"
@@ -167,55 +339,83 @@
 
                 </div>
 
-                @* =========================
-                   AMAZON AFFILIATE LINK
-                   ========================= *@
+                @* =====================================
+                   AFFILIATE LINK
+                   ===================================== *@
+
                 <div class="admin-form-group"
-                     id="amazonLinkSection"
+                     id="affiliateLinkSection"
                      style="display:none;">
 
                     <label asp-for="AffiliateUrl"
-                           class="form-label">
-                        Amazon Affiliate Link
+                           class="form-label"
+                           id="affiliateLinkLabel">
+                        Affiliate Link
                     </label>
 
                     <input asp-for="AffiliateUrl"
                            class="form-control"
                            type="url"
-                           placeholder="https://link.amazon/..." />
+                           maxlength="2000"
+                           placeholder="https://..." />
 
                     <span asp-validation-for="AffiliateUrl"
                           class="text-danger">
                     </span>
 
-                    <p class="admin-form-note">
-                        Paste your Amazon Associates affiliate link here.
+                    <p class="admin-form-note"
+                       id="affiliateLinkNote">
                     </p>
+
+                    @if (isImportedAwin)
+                    {
+                        <p class="admin-form-note">
+                            You can update this link.
+                            Make sure the new link contains
+                            your affiliate tracking information.
+                        </p>
+                    }
 
                 </div>
 
-                @* =========================
-                   PRICE + STOCK
-                   ========================= *@
-                <div class="admin-form-row"
-                     id="ownProductSection">
+                @* =====================================
+                   PRICE AND STOCK
+                   ===================================== *@
 
-                    <div class="admin-form-group">
+                <div class="admin-form-row"
+                     id="priceStockSection">
+
+                    <div class="admin-form-group"
+                         id="priceSection">
 
                         <label asp-for="Price"
                                class="form-label">
+                            Price
                         </label>
 
-                        <input asp-for="Price"
-                               class="form-control" />
+                        <input type="text"
+                               name="Price"
+                               id="Price"
+                               value="@priceValue"
+                               class="form-control"
+                               inputmode="decimal"
+                               autocomplete="off"
+                               maxlength="20"
+                               placeholder="Example: 569 or 569.99" />
 
                         <span asp-validation-for="Price"
                               class="text-danger">
                         </span>
 
+                        <p class="admin-form-note">
+                            Enter a price using a point or comma.
+                            Example: 569, 569.99 or 569,99.
+                        </p>
+
                     </div>
 
-                    <div class="admin-form-group">
+                    <div class="admin-form-group"
+                         id="stockSection">
 
                         <label asp-for="StockQuantity"
                                class="form-label">
@@ -235,9 +435,232 @@
 
                 </div>
 
-                @* ==========================================
+                @* =====================================
+                   AWIN PRODUCT INFORMATION
+                   ===================================== *@
+
+                <div id="awinProductSection"
+                     class="admin-awin-information"
+                     style="display:none;">
+
+                    <h3>Partner Product Information</h3>
+
+                    <p class="admin-form-note">
+                        You can manually update the product
+                        information received from Awin.
+                    </p>
+
+                    <div class="admin-form-row">
+
+                        <div class="admin-form-group">
+
+                            <label asp-for="SalePrice"
+                                   class="form-label">
+                                Sale Price
+                            </label>
+
+                            <input type="text"
+                                   name="SalePrice"
+                                   id="SalePrice"
+                                   value="@salePriceValue"
+                                   class="form-control"
+                                   inputmode="decimal"
+                                   autocomplete="off"
+                                   maxlength="20"
+                                   placeholder="Optional promotional price" />
+
+                            <span asp-validation-for="SalePrice"
+                                  class="text-danger">
+                            </span>
+
+                            <p class="admin-form-note">
+                                Leave empty if there is no promotion.
+                            </p>
+
+                        </div>
+
+                        <div class="admin-form-group">
+
+                            <label asp-for="Currency"
+                                   class="form-label">
+                                Currency
+                            </label>
+
+                            <select asp-for="Currency"
+                                    class="form-control">
+
+                                <option value="USD">
+                                    USD - US Dollar
+                                </option>
+
+                            </select>
+
+                            <span asp-validation-for="Currency"
+                                  class="text-danger">
+                            </span>
+
+                            <p class="admin-form-note">
+                                USD is currently supported.
+                            </p>
+
+                        </div>
+
+                    </div>
+
+                    <div class="admin-form-row">
+
+                        <div class="admin-form-group">
+
+                            <label asp-for="Brand"
+                                   class="form-label">
+                                Brand
+                            </label>
+
+                            <input asp-for="Brand"
+                                   class="form-control"
+                                   maxlength="200"
+                                   placeholder="Product brand" />
+
+                            <span asp-validation-for="Brand"
+                                  class="text-danger">
+                            </span>
+
+                        </div>
+
+                        <div class="admin-form-group">
+
+                            <label asp-for="Availability"
+                                   class="form-label">
+                                Availability
+                            </label>
+
+                            <select asp-for="Availability"
+                                    class="form-control">
+
+                                <option value="">
+                                    Select availability
+                                </option>
+
+                                <option value="in_stock">
+                                    In Stock
+                                </option>
+
+                                <option value="out_of_stock">
+                                    Out of Stock
+                                </option>
+
+                                <option value="preorder">
+                                    Preorder
+                                </option>
+
+                                <option value="backorder">
+                                    Backorder
+                                </option>
+
+                            </select>
+
+                            <span asp-validation-for="Availability"
+                                  class="text-danger">
+                            </span>
+
+                        </div>
+
+                    </div>
+
+                    @* =================================
+                       TECHNICAL IMPORT INFORMATION
+                       ================================= *@
+
+                    <hr class="my-4" />
+
+                    <h4>Import Information</h4>
+
+                    <p class="admin-form-note">
+                        These identifiers are managed by
+                        the synchronization service.
+                    </p>
+
+                    <div class="admin-form-row">
+
+                        <div class="admin-form-group">
+
+                            <label class="form-label">
+                                Affiliate Provider
+                            </label>
+
+                            <input type="text"
+                                   class="form-control"
+                                   value="@(Model.AffiliateProvider ?? "Awin")"
+                                   readonly />
+
+                        </div>
+
+                        <div class="admin-form-group">
+
+                            <label class="form-label">
+                                External Product ID
+                            </label>
+
+                            <input type="text"
+                                   class="form-control"
+                                   value="@Model.ExternalProductId"
+                                   readonly />
+
+                        </div>
+
+                    </div>
+
+                    <div class="admin-form-row">
+
+                        <div class="admin-form-group">
+
+                            <label class="form-label">
+                                Advertiser ID
+                            </label>
+
+                            <input type="text"
+                                   class="form-control"
+                                   value="@Model.AdvertiserId"
+                                   readonly />
+
+                        </div>
+
+                        <div class="admin-form-group">
+
+                            <label class="form-label">
+                                Advertiser Name
+                            </label>
+
+                            <input type="text"
+                                   class="form-control"
+                                   value="@Model.AdvertiserName"
+                                   readonly />
+
+                        </div>
+
+                    </div>
+
+                    <div class="admin-form-group">
+
+                        <label class="form-label">
+                            Last Synchronization
+                        </label>
+
+                        <input type="text"
+                               class="form-control"
+                               value="@(Model.LastSyncedAt.HasValue
+                                   ? Model.LastSyncedAt.Value.ToString("yyyy-MM-dd HH:mm") + " UTC"
+                                   : "Not synchronized yet")"
+                               readonly />
+
+                    </div>
+
+                </div>
+
+                @* =====================================
                    SHIPPING INFORMATION
-                   ========================================== *@
+                   ===================================== *@
+
                 <div id="shippingSection">
 
                     <hr class="my-4" />
@@ -389,9 +812,47 @@
 
                 </div>
 
-                @* =========================
+                @* =====================================
+                   PARTNER SHIPPING
+                   ===================================== *@
+
+                <div id="affiliateShippingNote"
+                     class="admin-partner-notice"
+                     style="display:none;">
+
+                    <strong>
+                        Partner Seller Shipping
+                    </strong>
+
+                    <p>
+                        Payment, shipping, delivery and returns
+                        are handled by the partner seller,
+                        not by Sengele Ministries.
+                    </p>
+
+                </div>
+
+                @* =====================================
+                   IMAGE PREVIEW
+                   ===================================== *@
+
+                @if (!string.IsNullOrWhiteSpace(Model.ImageUrl))
+                {
+                    <div class="admin-image-preview">
+
+                        <h3>Current Product Image</h3>
+
+                        <img src="@Model.ImageUrl"
+                             alt="@Model.Title"
+                             loading="lazy" />
+
+                    </div>
+                }
+
+                @* =====================================
                    PRODUCT IMAGES
-                   ========================= *@
+                   ===================================== *@
+
                 <div class="admin-form-group">
 
                     <label asp-for="ImageUrl"
@@ -471,46 +932,100 @@
                     <p class="admin-form-note"
                        id="amazonImageNote"
                        style="display:none;">
+
                         Use images you are authorized to display.
                         Amazon images are not automatically imported.
+
+                    </p>
+
+                    <p class="admin-form-note"
+                       id="awinImageNote"
+                       style="display:none;">
+
+                        Awin product images are imported automatically.
+                        You can update them manually using
+                        authorized product images.
+
                     </p>
 
                 </div>
 
-                @* =========================
-                   PUBLISH
-                   ========================= *@
-                <div class="admin-publish-box">
+                @* =====================================
+                   PUBLICATION
+                   ===================================== *@
 
-                    <input asp-for="IsPublished"
-                           class="form-check-input" />
+                <div class="admin-publication-section">
 
-                    <label asp-for="IsPublished"
-                           class="form-check-label">
-                        Publish this product
-                    </label>
+                    <h3>Product Publication</h3>
+
+                    @if (Model.IsPublished)
+                    {
+                        <span class="admin-publication-status published">
+                            PUBLISHED
+                        </span>
+                    }
+                    else
+                    {
+                        <span class="admin-publication-status draft">
+                            DRAFT
+                        </span>
+                    }
+
+                    <div class="admin-publish-box">
+
+                        <input asp-for="IsPublished"
+                               class="form-check-input" />
+
+                        <label asp-for="IsPublished"
+                               class="form-check-label">
+                            Publish this product
+                        </label>
+
+                    </div>
+
+                    <p class="admin-form-note"
+                       id="ownProductNote">
+
+                        Published Sengele Ministries products
+                        appear in the public Shop
+                        and can be added to the shopping cart.
+
+                    </p>
+
+                    <p class="admin-form-note"
+                       id="amazonProductNote"
+                       style="display:none;">
+
+                        Amazon affiliate products redirect
+                        customers to Amazon for purchasing.
+                        As an Amazon Associate, I earn from
+                        qualifying purchases.
+
+                    </p>
+
+                    <p class="admin-form-note"
+                       id="awinProductNote"
+                       style="display:none;">
+
+                        Published Awin products appear
+                        in the public Shop under their category.
+
+                        Customers are redirected to the
+                        partner seller using the affiliate link.
+
+                    </p>
+
+                    <p class="admin-form-note">
+                        Uncheck this option to hide
+                        the product from the public Shop.
+                    </p>
 
                 </div>
 
-                <p class="admin-form-note"
-                   id="ownProductNote">
-                    Published Sengele Ministries products
-                    appear in the public Shop
-                    and can be added to the shopping cart.
-                </p>
+                @* =====================================
+                   FORM ACTIONS
+                   ===================================== *@
 
-                <p class="admin-form-note"
-                   id="amazonProductNote"
-                   style="display:none;">
-                    Amazon affiliate products will redirect
-                    customers to Amazon for purchasing.
-                    As an Amazon Associate, I earn from
-                    qualifying purchases.
-                </p>
-
-                @* =========================
-                   BUTTONS
-                   ========================= *@
                 <div class="admin-form-actions">
 
                     <input type="submit"
@@ -531,7 +1046,217 @@
         </div>
 
     </div>
+
 </section>
+
+<style>
+
+    /* =============================================
+       AWIN IMPORT BANNER
+       ============================================= */
+
+    .admin-awin-banner {
+        background: #f7f5ee;
+        border: 1px solid #d9c89e;
+        border-left: 5px solid #b89648;
+        padding: 1.5rem;
+        margin-bottom: 1.5rem;
+        border-radius: 6px;
+    }
+
+    .admin-awin-badge {
+        display: inline-block;
+        background: #191919;
+        color: #d5b15b;
+        padding: .45rem .8rem;
+        font-size: .72rem;
+        font-weight: 800;
+        letter-spacing: .08em;
+        margin-bottom: .9rem;
+    }
+
+    .admin-awin-banner h3 {
+        color: #191919;
+        font-size: 1.25rem;
+        margin-bottom: .75rem;
+    }
+
+    .admin-awin-banner p {
+        color: #625e55;
+        font-size: .9rem;
+        line-height: 1.6;
+        margin-bottom: .5rem;
+        overflow-wrap: anywhere;
+    }
+
+    .admin-awin-banner-note {
+        font-size: .8rem !important;
+        margin-top: .8rem;
+    }
+
+    /* =============================================
+       AWIN PRODUCT INFORMATION
+       ============================================= */
+
+    .admin-awin-information {
+        background: #faf9f6;
+        border: 1px solid #e1dbcf;
+        border-radius: 6px;
+        padding: 1.5rem;
+        margin: 1.5rem 0;
+    }
+
+    .admin-awin-information h3 {
+        color: #191919;
+        font-size: 1.2rem;
+        margin-bottom: .7rem;
+    }
+
+    .admin-awin-information h4 {
+        color: #191919;
+        font-size: 1rem;
+        margin-bottom: .7rem;
+    }
+
+    .admin-awin-information input[readonly] {
+        background: #f0eee8;
+        color: #625e55;
+        cursor: default;
+    }
+
+    #Price,
+    #SalePrice,
+    #Brand,
+    #Availability {
+        background-color: #fff;
+        color: #191919;
+    }
+
+    #Price:focus,
+    #SalePrice:focus,
+    #Brand:focus,
+    #Availability:focus {
+        border-color: #b89648;
+        box-shadow: 0 0 0 .15rem rgba(184, 150, 72, .15);
+    }
+
+    /* =============================================
+       PARTNER SHIPPING
+       ============================================= */
+
+    .admin-partner-notice {
+        background: #f1f5f1;
+        border: 1px solid #d1dfd2;
+        border-radius: 5px;
+        padding: 1rem;
+        margin: 1.5rem 0;
+    }
+
+    .admin-partner-notice strong {
+        color: #365c3e;
+    }
+
+    .admin-partner-notice p {
+        color: #526557;
+        font-size: .85rem;
+        line-height: 1.6;
+        margin: .5rem 0 0;
+    }
+
+    /* =============================================
+       IMAGE PREVIEW
+       ============================================= */
+
+    .admin-image-preview {
+        background: #faf9f6;
+        border: 1px solid #e1dbcf;
+        padding: 1.2rem;
+        margin: 1.5rem 0;
+        text-align: center;
+        border-radius: 6px;
+    }
+
+    .admin-image-preview h3 {
+        font-size: 1rem;
+        margin-bottom: 1rem;
+        color: #191919;
+    }
+
+    .admin-image-preview img {
+        display: block;
+        width: 100%;
+        max-width: 300px;
+        max-height: 280px;
+        object-fit: contain;
+        margin: 0 auto;
+        background: #fff;
+        padding: .5rem;
+        border: 1px solid #e1dbcf;
+    }
+
+    /* =============================================
+       PUBLICATION
+       ============================================= */
+
+    .admin-publication-section {
+        background: #faf9f6;
+        border: 1px solid #e1dbcf;
+        padding: 1.5rem;
+        margin: 1.5rem 0;
+        border-radius: 6px;
+    }
+
+    .admin-publication-section h3 {
+        font-size: 1.2rem;
+        margin-bottom: .8rem;
+        color: #191919;
+    }
+
+    .admin-publication-status {
+        display: inline-block;
+        padding: .4rem .75rem;
+        font-size: .7rem;
+        font-weight: 800;
+        letter-spacing: .08em;
+        border-radius: 3px;
+        margin-bottom: 1rem;
+    }
+
+    .admin-publication-status.published {
+        background: #e0eee2;
+        color: #365c3e;
+    }
+
+    .admin-publication-status.draft {
+        background: #eee7d7;
+        color: #826526;
+    }
+
+    /* =============================================
+       RESPONSIVE
+       ============================================= */
+
+    @@media (max-width: 700px) {
+
+        .admin-awin-banner,
+        .admin-awin-information,
+        .admin-publication-section {
+            padding: 1rem;
+        }
+
+        .admin-awin-information .admin-form-row {
+            display: flex;
+            flex-direction: column;
+            gap: .5rem;
+        }
+
+        .admin-image-preview img {
+            max-width: 100%;
+        }
+
+    }
+
+</style>
 
 @section Scripts {
 
@@ -541,16 +1266,44 @@
     }
 
     <script>
+
         document.addEventListener("DOMContentLoaded", function () {
+
+            const form =
+                document.getElementById("editProductForm");
 
             const productType =
                 document.getElementById("productType");
 
-            const amazonLinkSection =
-                document.getElementById("amazonLinkSection");
+            const affiliateLinkSection =
+                document.getElementById("affiliateLinkSection");
 
-            const ownProductSection =
-                document.getElementById("ownProductSection");
+            const affiliateLinkLabel =
+                document.getElementById("affiliateLinkLabel");
+
+            const affiliateLinkNote =
+                document.getElementById("affiliateLinkNote");
+
+            const affiliateInput =
+                document.getElementById("AffiliateUrl");
+
+            const priceStockSection =
+                document.getElementById("priceStockSection");
+
+            const stockSection =
+                document.getElementById("stockSection");
+
+            const stockInput =
+                document.getElementById("StockQuantity");
+
+            const priceInput =
+                document.getElementById("Price");
+
+            const salePriceInput =
+                document.getElementById("SalePrice");
+
+            const awinProductSection =
+                document.getElementById("awinProductSection");
 
             const shippingSection =
                 document.getElementById("shippingSection");
@@ -561,8 +1314,14 @@
             const shippingDimensionsSection =
                 document.getElementById("shippingDimensionsSection");
 
+            const affiliateShippingNote =
+                document.getElementById("affiliateShippingNote");
+
             const amazonImageNote =
                 document.getElementById("amazonImageNote");
+
+            const awinImageNote =
+                document.getElementById("awinImageNote");
 
             const ownProductNote =
                 document.getElementById("ownProductNote");
@@ -570,54 +1329,371 @@
             const amazonProductNote =
                 document.getElementById("amazonProductNote");
 
-            const affiliateInput =
-                document.getElementById("AffiliateUrl");
+            const awinProductNote =
+                document.getElementById("awinProductNote");
+
+            const dimensionInputs =
+                shippingDimensionsSection.querySelectorAll("input");
+
+            const awinInputs =
+                awinProductSection.querySelectorAll(
+                    "input[name], select[name]"
+                );
+
+            // =====================================
+            // DECIMAL PRICE FORMAT
+            // =====================================
+
+            function normalizeDecimal(value) {
+
+                return value.trim().replace(",", ".");
+
+            }
+
+            function isValidDecimal(value) {
+
+                const normalized =
+                    normalizeDecimal(value);
+
+                return /^\d+(?:\.\d{1,2})?$/.test(normalized);
+
+            }
+
+            function formatPrice(input) {
+
+                if (!input || input.value.trim() === "") {
+                    return;
+                }
+
+                if (!isValidDecimal(input.value)) {
+                    return;
+                }
+
+                let normalized =
+                    normalizeDecimal(input.value);
+
+                if (normalized.includes(".")) {
+
+                    normalized =
+                        normalized.replace(/0+$/, "");
+
+                    normalized =
+                        normalized.replace(/\.$/, "");
+
+                }
+
+                input.value = normalized;
+
+            }
+
+            // =====================================
+            // PRICE VALIDATION
+            // =====================================
+
+            function validatePriceFields() {
+
+                priceInput.setCustomValidity("");
+                salePriceInput.setCustomValidity("");
+
+                if (productType.value === "AmazonAffiliate") {
+                    return true;
+                }
+
+                const rawPrice =
+                    priceInput.value.trim();
+
+                if (!isValidDecimal(rawPrice)) {
+
+                    priceInput.setCustomValidity(
+                        "Enter a valid price, such as 569 or 569.99."
+                    );
+
+                    return false;
+
+                }
+
+                const price =
+                    Number(normalizeDecimal(rawPrice));
+
+                if (!Number.isFinite(price) ||
+                    price < 0 ||
+                    price > 1000000) {
+
+                    priceInput.setCustomValidity(
+                        "Price must be between 0 and 1000000."
+                    );
+
+                    return false;
+
+                }
+
+                if (productType.value === "AwinAffiliate" &&
+                    price <= 0) {
+
+                    priceInput.setCustomValidity(
+                        "Awin product price must be greater than zero."
+                    );
+
+                    return false;
+
+                }
+
+                if (!salePriceInput.disabled &&
+                    salePriceInput.value.trim() !== "") {
+
+                    if (!isValidDecimal(salePriceInput.value)) {
+
+                        salePriceInput.setCustomValidity(
+                            "Enter a valid sale price."
+                        );
+
+                        return false;
+
+                    }
+
+                    const salePrice =
+                        Number(
+                            normalizeDecimal(
+                                salePriceInput.value
+                            )
+                        );
+
+                    if (!Number.isFinite(salePrice) ||
+                        salePrice <= 0 ||
+                        salePrice >= price) {
+
+                        salePriceInput.setCustomValidity(
+                            "Sale price must be positive and lower than the regular price."
+                        );
+
+                        return false;
+
+                    }
+
+                }
+
+                return true;
+
+            }
+
+            // =====================================
+            // SHIPPING FIELDS
+            // =====================================
 
             function updateShippingFields() {
 
-                const isAmazon =
-                    productType.value === "AmazonAffiliate";
+                const isOwnProduct =
+                    productType.value === "OwnProduct";
 
                 const isPhysical =
                     requiresShipping.value === "true";
 
+                const showDimensions =
+                    isOwnProduct && isPhysical;
+
                 shippingDimensionsSection.style.display =
-                    !isAmazon && isPhysical
-                        ? "block"
-                        : "none";
+                    showDimensions ? "block" : "none";
+
+                dimensionInputs.forEach(function (input) {
+
+                    input.disabled = !showDimensions;
+
+                });
+
             }
+
+            // =====================================
+            // PRODUCT TYPE FIELDS
+            // =====================================
 
             function updateProductFields() {
 
                 const isAmazon =
                     productType.value === "AmazonAffiliate";
 
-                amazonLinkSection.style.display =
-                    isAmazon ? "block" : "none";
+                const isAwin =
+                    productType.value === "AwinAffiliate";
 
-                ownProductSection.style.display =
+                const isOwnProduct =
+                    productType.value === "OwnProduct";
+
+                const isAffiliate =
+                    isAmazon || isAwin;
+
+                // AFFILIATE LINK
+
+                affiliateLinkSection.style.display =
+                    isAffiliate ? "block" : "none";
+
+                affiliateInput.required = isAffiliate;
+
+                affiliateInput.disabled = !isAffiliate;
+
+                if (isAmazon) {
+
+                    affiliateLinkLabel.textContent =
+                        "Amazon Affiliate Link";
+
+                    affiliateLinkNote.textContent =
+                        "Enter your Amazon Associates tracking link.";
+
+                    affiliateInput.placeholder =
+                        "https://link.amazon/...";
+
+                }
+                else if (isAwin) {
+
+                    affiliateLinkLabel.textContent =
+                        "Awin Affiliate Tracking Link";
+
+                    affiliateLinkNote.textContent =
+                        "Enter a valid Awin affiliate tracking link.";
+
+                    affiliateInput.placeholder =
+                        "https://www.awin1.com/...";
+
+                }
+
+                // PRICE AND STOCK
+
+                priceStockSection.style.display =
                     isAmazon ? "none" : "flex";
 
+                stockSection.style.display =
+                    isAffiliate ? "none" : "block";
+
+                stockInput.disabled = isAffiliate;
+
+                // Price is editable for Awin
+                // and Sengele Ministries products.
+
+                priceInput.readOnly = false;
+
+                priceInput.disabled = isAmazon;
+
+                priceInput.required = !isAmazon;
+
+                // AWIN PRODUCT INFORMATION
+
+                awinProductSection.style.display =
+                    isAwin ? "block" : "none";
+
+                awinInputs.forEach(function (input) {
+
+                    input.disabled = !isAwin;
+
+                });
+
+                // SHIPPING
+
                 shippingSection.style.display =
-                    isAmazon ? "none" : "block";
+                    isAffiliate ? "none" : "block";
+
+                affiliateShippingNote.style.display =
+                    isAffiliate ? "block" : "none";
+
+                requiresShipping.disabled = isAffiliate;
+
+                // IMAGE NOTES
 
                 amazonImageNote.style.display =
                     isAmazon ? "block" : "none";
 
+                awinImageNote.style.display =
+                    isAwin ? "block" : "none";
+
+                // PUBLICATION NOTES
+
                 ownProductNote.style.display =
-                    isAmazon ? "none" : "block";
+                    isOwnProduct ? "block" : "none";
 
                 amazonProductNote.style.display =
                     isAmazon ? "block" : "none";
 
-                affiliateInput.required = isAmazon;
+                awinProductNote.style.display =
+                    isAwin ? "block" : "none";
 
-                if (!isAmazon) {
-                    affiliateInput.value = "";
-                }
+                priceInput.setCustomValidity("");
+                salePriceInput.setCustomValidity("");
 
                 updateShippingFields();
+
             }
+
+            // =====================================
+            // PRICE INPUT EVENTS
+            // =====================================
+
+            priceInput.addEventListener(
+                "input",
+                function () {
+
+                    priceInput.setCustomValidity("");
+                    salePriceInput.setCustomValidity("");
+
+                });
+
+            salePriceInput.addEventListener(
+                "input",
+                function () {
+
+                    salePriceInput.setCustomValidity("");
+
+                });
+
+            priceInput.addEventListener(
+                "blur",
+                function () {
+
+                    formatPrice(priceInput);
+
+                });
+
+            salePriceInput.addEventListener(
+                "blur",
+                function () {
+
+                    formatPrice(salePriceInput);
+
+                });
+
+            // =====================================
+            // FORM SUBMISSION
+            // =====================================
+
+            form.addEventListener(
+                "submit",
+                function (event) {
+
+                    if (!validatePriceFields()) {
+
+                        event.preventDefault();
+
+                        form.reportValidity();
+
+                        return;
+
+                    }
+
+                    if (!priceInput.disabled) {
+
+                        formatPrice(priceInput);
+
+                    }
+
+                    if (!salePriceInput.disabled) {
+
+                        formatPrice(salePriceInput);
+
+                    }
+
+                },
+                true
+            );
+
+            // =====================================
+            // INITIALIZE FORM
+            // =====================================
 
             productType.addEventListener(
                 "change",
@@ -628,6 +1704,12 @@
                 updateShippingFields);
 
             updateProductFields();
+
+            formatPrice(priceInput);
+
+            formatPrice(salePriceInput);
+
         });
+
     </script>
 }

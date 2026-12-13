@@ -1,10 +1,32 @@
+
 @using Microsoft.Extensions.Localization
+@using System.Globalization
+@using System.Collections.Generic
+@using System.Linq
+
 @inject IStringLocalizer<SharedResource> Localizer
 
 @model IEnumerable<SengeleMinistries.Models.Product>
 
 @{
-    ViewData["Title"] = Localizer["Shop"];
+    var isFrench =
+        CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "fr";
+
+    string T(string english, string french)
+    {
+        return isFrench ? french : english;
+    }
+
+    ViewData["Title"] = Localizer["Shop"].Value;
+
+    var products = Model?.ToList()
+        ?? new List<SengeleMinistries.Models.Product>();
+
+    var hasAwinProducts = products.Any(p =>
+        p.ProductType == "AwinAffiliate");
+
+    var categories = ViewData["Categories"] as IEnumerable<string>
+        ?? Enumerable.Empty<string>();
 }
 
 @* =========================================================
@@ -24,13 +46,16 @@
         </h1>
 
         <p class="shop-hero-text">
-            @Localizer["ShopHeroText"]
+
+            @T(
+                "Explore our collections, ministry resources and carefully selected products from our trusted partners.",
+                "Explorez nos collections, les ressources du ministère et les produits sélectionnés auprès de nos partenaires.")
+
         </p>
 
     </div>
 
 </section>
-
 
 @* =========================================================
    SHOP CONTENT
@@ -40,104 +65,280 @@
 
     <div class="container-wide">
 
-
-        @* =====================================================
-           CATEGORY NAVIGATION
-           ===================================================== *@
+        @* CATEGORY HEADER *@
 
         <div class="shop-category-header">
 
             <div>
+
                 <p class="shop-small-title">
+
                     @Localizer["ExploreCollection"]
+
                 </p>
 
                 <h2>
-                    @Localizer["ShopOurResources"]
+
+                    @T(
+                        "Explore Our Shop",
+                        "Explorez notre boutique")
+
                 </h2>
+
             </div>
 
-            <p class="shop-product-count">
-                @(Model?.Count() ?? 0) @Localizer["Products"]
+            <p class="shop-product-count"
+               id="shopProductCount"
+               aria-live="polite">
+
+                @products.Count
+
+                @(products.Count == 1
+                    ? T("product", "produit")
+                    : T("products", "produits"))
+
             </p>
 
         </div>
 
+        @* =====================================================
+           DYNAMIC CATEGORY NAVIGATION
+           ===================================================== *@
 
-        <div class="shop-category-buttons">
+        <nav class="shop-category-buttons"
+             aria-label="@T("Shop categories", "Catégories de la boutique")">
 
             <a asp-controller="Shop"
                asp-action="Index"
-               class="shop-category-btn active">
+               class="shop-category-btn active"
+               aria-current="page">
 
                 @Localizer["AllProducts"]
 
             </a>
 
-            <a asp-controller="Shop"
-               asp-action="Category"
-               asp-route-category="Books"
-               class="shop-category-btn">
+            @foreach (var category in categories)
+            {
+                <a asp-controller="Shop"
+                   asp-action="Category"
+                   asp-route-category="@category"
+                   title="@FormatCategory(category)"
+                   class="shop-category-btn">
 
-                @Localizer["BooksAndBibles"]
+                    @FormatCategory(category)
 
-            </a>
+                </a>
+            }
 
-            <a asp-controller="Shop"
-               asp-action="Category"
-               asp-route-category="Teachings"
-               class="shop-category-btn">
+        </nav>
 
-                @Localizer["TeachingsAndResources"]
+        @* =====================================================
+           SHOP PROVIDER FILTERS
+           ===================================================== *@
 
-            </a>
+        <div class="shop-provider-section">
 
-            <a asp-controller="Shop"
-               asp-action="Category"
-               asp-route-category="EventCollections"
-               class="shop-category-btn">
+            <p class="shop-small-title">
 
-                @Localizer["EventCollections"]
+                @T(
+                    "OUR COLLECTIONS AND PARTNERS",
+                    "NOS COLLECTIONS ET PARTENAIRES")
 
-            </a>
+            </p>
 
-            <a asp-controller="Shop"
-               asp-action="Category"
-               asp-route-category="Apparel"
-               class="shop-category-btn">
+            <div class="shop-provider-buttons">
 
-                @Localizer["Apparel"]
+                <button type="button"
+                        class="shop-provider-btn active"
+                        data-provider-filter="all"
+                        aria-pressed="true">
 
-            </a>
+                    @T(
+                        "All Products",
+                        "Tous les produits")
+
+                </button>
+
+                <button type="button"
+                        class="shop-provider-btn"
+                        data-provider-filter="ministry"
+                        aria-pressed="false">
+
+                    Sengele Ministries
+
+                </button>
+
+                <button type="button"
+                        class="shop-provider-btn"
+                        data-provider-filter="amazon"
+                        aria-pressed="false">
+
+                    Amazon
+
+                </button>
+
+                @if (hasAwinProducts)
+                {
+                    <button type="button"
+                            class="shop-provider-btn"
+                            data-provider-filter="awin"
+                            aria-pressed="false">
+
+                        @T(
+                            "Partner Stores",
+                            "Boutiques partenaires")
+
+                    </button>
+                }
+
+            </div>
 
         </div>
 
+        @* =====================================================
+           PRODUCT SEARCH
+           ===================================================== *@
+
+        @if (products.Any())
+        {
+            <div class="shop-search-section">
+
+                <label for="shopSearch"
+                       class="shop-small-title">
+
+                    @T(
+                        "FIND A PRODUCT",
+                        "RECHERCHER UN PRODUIT")
+
+                </label>
+
+                <div class="shop-search-wrapper">
+
+                    <input type="search"
+                           id="shopSearch"
+                           class="shop-search-input"
+                           placeholder="@T("Search products, brands, categories...", "Rechercher des produits, marques, catégories...")"
+                           autocomplete="off" />
+
+                    <button type="button"
+                            id="shopClearSearch"
+                            class="shop-clear-search">
+
+                        @T(
+                            "Clear",
+                            "Effacer")
+
+                    </button>
+
+                </div>
+
+            </div>
+        }
 
         @* =====================================================
            PRODUCTS
            ===================================================== *@
 
-        @if (Model != null && Model.Any())
+        @if (products.Any())
         {
-            <div class="shop-product-grid">
+            <div class="shop-product-grid"
+                 id="shopProductGrid">
 
-                @foreach (var p in Model)
+                @foreach (var p in products)
                 {
-                    @* Amazon products redirect to Amazon; own products use our cart. *@
-                    var isAmazon = p.ProductType == "AmazonAffiliate";
-                    var hasAffiliateLink = Uri.TryCreate(p.AffiliateUrl, UriKind.Absolute, out var affiliateUri)
-                        && (affiliateUri.Scheme == Uri.UriSchemeHttps || affiliateUri.Scheme == Uri.UriSchemeHttp)
-                        && (affiliateUri.Host.Equals("amazon.com", StringComparison.OrdinalIgnoreCase)
-                            || affiliateUri.Host.EndsWith(".amazon.com", StringComparison.OrdinalIgnoreCase)
-                            || affiliateUri.Host.Equals("amzn.to", StringComparison.OrdinalIgnoreCase)
-                            || affiliateUri.Host.Equals("link.amazon", StringComparison.OrdinalIgnoreCase));
+                    var isAmazon =
+                        p.ProductType == "AmazonAffiliate";
 
-                    <article class="shop-product-card">
+                    var isAwin =
+                        p.ProductType == "AwinAffiliate";
 
+                    var isOwnProduct =
+                        p.ProductType == "OwnProduct";
 
-                        @* =========================================
+                    var provider = isAmazon
+                        ? "amazon"
+                        : isAwin
+                            ? "awin"
+                            : isOwnProduct
+                                ? "ministry"
+                                : "unknown";
+
+                    var hasAmazonLink =
+                        IsValidAmazonLink(p.AffiliateUrl);
+
+                    var hasAwinLink =
+                        IsValidAwinLink(p.AffiliateUrl);
+
+                    var isAwinAvailable =
+                        string.Equals(
+                            p.Availability,
+                            "in_stock",
+                            StringComparison.OrdinalIgnoreCase);
+
+                    var isAwinOutOfStock =
+                        string.Equals(
+                            p.Availability,
+                            "out_of_stock",
+                            StringComparison.OrdinalIgnoreCase);
+
+                    var isAwinPreorder =
+                        string.Equals(
+                            p.Availability,
+                            "preorder",
+                            StringComparison.OrdinalIgnoreCase);
+
+                    var isAwinBackorder =
+                        string.Equals(
+                            p.Availability,
+                            "backorder",
+                            StringComparison.OrdinalIgnoreCase);
+
+                    var isOwnProductAvailable =
+                        !p.StockQuantity.HasValue ||
+                        p.StockQuantity.Value > 0;
+
+                    var hasSalePrice =
+                        isAwin &&
+                        p.SalePrice.HasValue &&
+                        p.SalePrice.Value > 0 &&
+                        p.SalePrice.Value < p.Price;
+
+                    var currency =
+                        string.IsNullOrWhiteSpace(p.Currency)
+                            ? "USD"
+                            : p.Currency;
+
+                    var canBuyAwin =
+                        hasAwinLink &&
+                        isAwinAvailable &&
+                        p.Price > 0;
+
+                    var productImage = new[]
+                    {
+                        p.ImageUrl,
+                        p.ImageUrl2,
+                        p.ImageUrl3,
+                        p.ImageUrl4
+                    }
+                    .FirstOrDefault(image =>
+                        !string.IsNullOrWhiteSpace(image));
+
+                    var searchText = string.Join(
+                        " ",
+                        p.Title,
+                        p.Category,
+                        FormatCategory(p.Category),
+                        p.Brand,
+                        p.ShortDescription,
+                        p.AdvertiserName);
+
+                    <article class="shop-product-card"
+                             data-provider="@provider"
+                             data-search="@searchText">
+
+                        @* =====================================
                            PRODUCT IMAGE
-                           ========================================= *@
+                           ===================================== *@
 
                         <a asp-controller="Shop"
                            asp-action="Details"
@@ -146,10 +347,12 @@
 
                             <div class="shop-product-image-wrapper">
 
-                                @if (!string.IsNullOrWhiteSpace(p.ImageUrl))
+                                @if (!string.IsNullOrWhiteSpace(productImage))
                                 {
-                                    <img src="@p.ImageUrl"
+                                    <img src="@productImage"
                                          alt="@p.Title"
+                                         loading="lazy"
+                                         decoding="async"
                                          class="shop-product-image" />
                                 }
                                 else
@@ -167,21 +370,70 @@
                                     </div>
                                 }
 
+                                @* PROVIDER LABELS *@
 
-                                @* STOCK BADGE *@
-
-                                @if (!isAmazon && p.StockQuantity.HasValue &&
-                                     p.StockQuantity.Value <= 0)
+                                @if (isAmazon)
                                 {
-                                    <span class="shop-stock-badge sold-out">
-                                        @Localizer["SoldOut"]
+                                    <span class="shop-provider-label amazon">
+
+                                        Amazon
+
                                     </span>
                                 }
-                                else if (!isAmazon && p.StockQuantity.HasValue &&
+                                else if (isAwin)
+                                {
+                                    <span class="shop-provider-label awin">
+
+                                        @T(
+                                            "Partner Store",
+                                            "Partenaire")
+
+                                    </span>
+                                }
+
+                                @* STOCK AND SALE LABELS *@
+
+                                @if (isOwnProduct &&
+                                     !isOwnProductAvailable)
+                                {
+                                    <span class="shop-stock-badge sold-out">
+
+                                        @T(
+                                            "SOLD OUT",
+                                            "RUPTURE DE STOCK")
+
+                                    </span>
+                                }
+                                else if (isOwnProduct &&
+                                         p.StockQuantity.HasValue &&
                                          p.StockQuantity.Value <= 5)
                                 {
                                     <span class="shop-stock-badge low-stock">
-                                        @Localizer["OnlyLeft", p.StockQuantity.Value]
+
+                                        @T(
+                                            $"Only {p.StockQuantity.Value} left",
+                                            $"Plus que {p.StockQuantity.Value} en stock")
+
+                                    </span>
+                                }
+                                else if (isAwin && isAwinOutOfStock)
+                                {
+                                    <span class="shop-stock-badge sold-out">
+
+                                        @T(
+                                            "SOLD OUT",
+                                            "RUPTURE DE STOCK")
+
+                                    </span>
+                                }
+                                else if (hasSalePrice && isAwinAvailable)
+                                {
+                                    <span class="shop-stock-badge low-stock">
+
+                                        @T(
+                                            "SALE",
+                                            "PROMOTION")
+
                                     </span>
                                 }
 
@@ -189,17 +441,24 @@
 
                         </a>
 
-
-                        @* =========================================
+                        @* =====================================
                            PRODUCT INFORMATION
-                           ========================================= *@
+                           ===================================== *@
 
                         <div class="shop-product-content">
 
-                            <p class="shop-product-category">
-                                @FormatCategory(p.Category)
-                            </p>
+                            <p class="shop-product-category"
+                               title="@FormatCategory(p.Category)">
 
+                                <a asp-controller="Shop"
+                                   asp-action="Category"
+                                   asp-route-category="@p.Category">
+
+                                    @FormatCategory(p.Category)
+
+                                </a>
+
+                            </p>
 
                             <h3 class="shop-product-title">
 
@@ -213,51 +472,279 @@
 
                             </h3>
 
+                            @* PRODUCT BRAND *@
+
+                            @if (!string.IsNullOrWhiteSpace(p.Brand))
+                            {
+                                <p class="shop-product-brand">
+
+                                    @p.Brand
+
+                                </p>
+                            }
+
+                            @* PRODUCT DESCRIPTION *@
 
                             @if (!string.IsNullOrWhiteSpace(p.ShortDescription))
                             {
                                 <p class="shop-product-description">
+
                                     @p.ShortDescription
+
+                                </p>
+                            }
+                            else if (!string.IsNullOrWhiteSpace(p.Description))
+                            {
+                                <p class="shop-product-description">
+
+                                    @p.Description
+
                                 </p>
                             }
                             else
                             {
                                 <p class="shop-product-description">
-                                    @Localizer["DiscoverResource"]
+
+                                    @T(
+                                        "Discover more information on the product page.",
+                                        "Découvrez plus d’informations sur la page du produit.")
+
                                 </p>
                             }
 
+                            @* =================================
+                               AMAZON PRODUCT PRICE
+                               ================================= *@
 
                             @if (isAmazon)
                             {
                                 <div class="shop-product-price-row">
-                                    <span class="shop-product-availability">Available on Amazon</span>
+
+                                    <span class="shop-product-availability">
+
+                                        @T(
+                                            "Check price on Amazon",
+                                            "Voir le prix sur Amazon")
+
+                                    </span>
+
                                 </div>
-                                <p class="shop-affiliate-disclosure">As an Amazon Associate, we earn from qualifying purchases.</p>
+
+                                <p class="shop-affiliate-disclosure">
+
+                                    @T(
+                                        "As an Amazon Associate, we earn from qualifying purchases.",
+                                        "En tant que Partenaire Amazon, nous réalisons un bénéfice sur les achats remplissant les conditions requises.")
+
+                                </p>
                             }
-                            else
+
+                            @* =================================
+                               AWIN PRODUCT PRICE
+                               ================================= *@
+
+                            else if (isAwin)
                             {
                                 <div class="shop-product-price-row">
-                                    <span class="shop-product-price">$@p.Price.ToString("0.00")</span>
-                                    @if (!p.StockQuantity.HasValue)
+
+                                    <div class="shop-price-group">
+
+                                        @if (hasSalePrice)
+                                        {
+                                            <del class="shop-original-price">
+
+                                                @p.Price.ToString("0.00")
+
+                                                @currency
+
+                                            </del>
+
+                                            <span class="shop-product-price shop-sale-price">
+
+                                                @p.SalePrice.GetValueOrDefault().ToString("0.00")
+
+                                                @currency
+
+                                            </span>
+                                        }
+                                        else if (p.Price > 0)
+                                        {
+                                            <span class="shop-product-price">
+
+                                                @p.Price.ToString("0.00")
+
+                                                @currency
+
+                                            </span>
+                                        }
+                                        else
+                                        {
+                                            <span class="shop-product-unavailable">
+
+                                                @T(
+                                                    "Check price with seller",
+                                                    "Prix à vérifier chez le vendeur")
+
+                                            </span>
+                                        }
+
+                                    </div>
+
+                                    @if (isAwinAvailable)
                                     {
-                                        <span class="shop-product-availability">@Localizer["Available"]</span>
+                                        <span class="shop-product-availability">
+
+                                            @T(
+                                                "In stock",
+                                                "En stock")
+
+                                        </span>
                                     }
-                                    else if (p.StockQuantity.Value > 0)
+                                    else if (isAwinOutOfStock)
                                     {
-                                        <span class="shop-product-availability">@Localizer["InStock"]</span>
+                                        <span class="shop-product-unavailable">
+
+                                            @T(
+                                                "Out of stock",
+                                                "Rupture de stock")
+
+                                        </span>
+                                    }
+                                    else if (isAwinPreorder)
+                                    {
+                                        <span class="shop-product-pending">
+
+                                            @T(
+                                                "Preorder",
+                                                "Précommande")
+
+                                        </span>
+                                    }
+                                    else if (isAwinBackorder)
+                                    {
+                                        <span class="shop-product-pending">
+
+                                            @T(
+                                                "Awaiting restock",
+                                                "En attente de réapprovisionnement")
+
+                                        </span>
                                     }
                                     else
                                     {
-                                        <span class="shop-product-unavailable">@Localizer["OutOfStock"]</span>
+                                        <span class="shop-product-unavailable">
+
+                                            @T(
+                                                "Availability not confirmed",
+                                                "Disponibilité non confirmée")
+
+                                        </span>
                                     }
+
+                                </div>
+
+                                @if (!string.IsNullOrWhiteSpace(p.AdvertiserName))
+                                {
+                                    <p class="shop-partner-name">
+
+                                        @T(
+                                            "Partner seller:",
+                                            "Vendeur partenaire :")
+
+                                        @p.AdvertiserName
+
+                                    </p>
+                                }
+
+                                <p class="shop-affiliate-disclosure">
+
+                                    @T(
+                                        "We may earn a commission from qualifying purchases made through this link.",
+                                        "Nous pouvons recevoir une commission sur les achats admissibles effectués via ce lien.")
+
+                                </p>
+
+                                <p class="shop-price-notice">
+
+                                    @T(
+                                        "Confirm price and availability with the seller.",
+                                        "Prix et disponibilité à confirmer chez le vendeur.")
+
+                                </p>
+                            }
+
+                            @* =================================
+                               OWN PRODUCT PRICE
+                               ================================= *@
+
+                            else if (isOwnProduct)
+                            {
+                                <div class="shop-product-price-row">
+
+                                    <span class="shop-product-price">
+
+                                        @p.Price.ToString("0.00")
+
+                                        @currency
+
+                                    </span>
+
+                                    @if (!isOwnProductAvailable)
+                                    {
+                                        <span class="shop-product-unavailable">
+
+                                            @T(
+                                                "Out of stock",
+                                                "Rupture de stock")
+
+                                        </span>
+                                    }
+                                    else if (p.StockQuantity.HasValue)
+                                    {
+                                        <span class="shop-product-availability">
+
+                                            @T(
+                                                "In stock",
+                                                "En stock")
+
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        <span class="shop-product-pending">
+
+                                            @T(
+                                                "Stock not confirmed",
+                                                "Stock non confirmé")
+
+                                        </span>
+                                    }
+
                                 </div>
                             }
 
+                            @* =================================
+                               UNSUPPORTED PRODUCT TYPE
+                               ================================= *@
 
-                            @* =========================================
-                               ACTIONS
-                               ========================================= *@
+                            else
+                            {
+                                <div class="shop-product-price-row">
+
+                                    <span class="shop-product-unavailable">
+
+                                        @T(
+                                            "Purchase unavailable",
+                                            "Achat indisponible")
+
+                                    </span>
+
+                                </div>
+                            }
+
+                            @* =================================
+                               PRODUCT ACTIONS
+                               ================================= *@
 
                             <div class="shop-product-actions">
 
@@ -270,33 +757,114 @@
 
                                 </a>
 
+                                @* AMAZON ACTION *@
 
                                 @if (isAmazon)
                                 {
-                                    @if (hasAffiliateLink)
+                                    @if (hasAmazonLink)
                                     {
                                         <a href="@p.AffiliateUrl"
                                            target="_blank"
                                            rel="sponsored noopener noreferrer"
-                                           class="shop-add-btn shop-amazon-btn">Buy on Amazon</a>
+                                           class="shop-add-btn shop-amazon-btn">
+
+                                            @T(
+                                                "Buy on Amazon",
+                                                "Acheter sur Amazon")
+
+                                        </a>
                                     }
                                     else
                                     {
-                                        <button type="button" class="shop-add-btn disabled" disabled>Link unavailable</button>
+                                        <button type="button"
+                                                class="shop-add-btn disabled"
+                                                disabled>
+
+                                            @T(
+                                                "Link unavailable",
+                                                "Lien indisponible")
+
+                                        </button>
                                     }
                                 }
-                                else if (!p.StockQuantity.HasValue || p.StockQuantity.Value > 0)
+
+                                @* AWIN ACTION *@
+
+                                else if (isAwin)
                                 {
-                                    <form asp-controller="Cart" asp-action="AddToCart" method="post" class="shop-cart-form">
+                                    @if (canBuyAwin)
+                                    {
+                                        <a href="@p.AffiliateUrl"
+                                           target="_blank"
+                                           rel="sponsored noopener noreferrer"
+                                           class="shop-add-btn shop-awin-btn">
+
+                                            @T(
+                                                "Buy Now",
+                                                "Acheter maintenant")
+
+                                        </a>
+                                    }
+                                    else
+                                    {
+                                        <button type="button"
+                                                class="shop-add-btn disabled"
+                                                disabled>
+
+                                            @T(
+                                                "Unavailable",
+                                                "Indisponible")
+
+                                        </button>
+                                    }
+                                }
+
+                                @* OWN PRODUCT ACTION *@
+
+                                else if (isOwnProduct &&
+                                         isOwnProductAvailable)
+                                {
+                                    <form asp-controller="Cart"
+                                          asp-action="AddToCart"
+                                          method="post"
+                                          class="shop-cart-form">
+
                                         @Html.AntiForgeryToken()
-                                        <input type="hidden" name="productId" value="@p.ProductId" />
-                                        <input type="hidden" name="quantity" value="1" />
-                                        <button type="submit" class="shop-add-btn">@Localizer["AddToCart"]</button>
+
+                                        <input type="hidden"
+                                               name="productId"
+                                               value="@p.ProductId" />
+
+                                        <input type="hidden"
+                                               name="quantity"
+                                               value="1" />
+
+                                        <button type="submit"
+                                                class="shop-add-btn">
+
+                                            @T(
+                                                "Add to Cart",
+                                                "Ajouter au panier")
+
+                                        </button>
+
                                     </form>
                                 }
                                 else
                                 {
-                                    <button type="button" class="shop-add-btn disabled" disabled>@Localizer["SoldOut"]</button>
+                                    <button type="button"
+                                            class="shop-add-btn disabled"
+                                            disabled>
+
+                                        @(isOwnProduct
+                                            ? T(
+                                                "Sold Out",
+                                                "Rupture de stock")
+                                            : T(
+                                                "Unavailable",
+                                                "Indisponible"))
+
+                                    </button>
                                 }
 
                             </div>
@@ -307,9 +875,89 @@
                 }
 
             </div>
+
+            @* =================================================
+               FILTER EMPTY STATE
+               ================================================= *@
+
+            <div class="shop-empty-state"
+                 id="shopFilterEmpty"
+                 hidden>
+
+                <div class="shop-empty-mark">
+                    SM
+                </div>
+
+                <h2>
+
+                    @T(
+                        "No products found",
+                        "Aucun produit trouvé")
+
+                </h2>
+
+                <p>
+
+                    @T(
+                        "Try another search or explore our other collections.",
+                        "Essayez une autre recherche ou explorez nos autres collections.")
+
+                </p>
+
+                <button type="button"
+                        id="shopResetFilters"
+                        class="shop-reset-button">
+
+                    @T(
+                        "View All Products",
+                        "Voir tous les produits")
+
+                </button>
+
+            </div>
+
+            @* =================================================
+               PRODUCT PAGINATION
+               ================================================= *@
+
+            <nav class="shop-pagination"
+                 id="shopPagination"
+                 aria-label="@T("Product pages", "Pages de produits")"
+                 hidden>
+
+                <button type="button"
+                        id="shopPreviousPage"
+                        class="shop-pagination-btn">
+
+                    @T(
+                        "Previous",
+                        "Précédent")
+
+                </button>
+
+                <span id="shopPageInformation"
+                      class="shop-page-information"
+                      aria-live="polite">
+                </span>
+
+                <button type="button"
+                        id="shopNextPage"
+                        class="shop-pagination-btn">
+
+                    @T(
+                        "Next",
+                        "Suivant")
+
+                </button>
+
+            </nav>
         }
         else
         {
+            @* =================================================
+               EMPTY SHOP
+               ================================================= *@
+
             <div class="shop-empty-state">
 
                 <div class="shop-empty-mark">
@@ -317,11 +965,19 @@
                 </div>
 
                 <h2>
-                    @Localizer["ShopBeingPrepared"]
+
+                    @T(
+                        "Our Shop Is Being Prepared",
+                        "Notre boutique est en préparation")
+
                 </h2>
 
                 <p>
-                    @Localizer["NoProductsAvailable"]
+
+                    @T(
+                        "New products and collections will be available soon. Thank you for visiting Sengele Ministries.",
+                        "De nouveaux produits et collections seront bientôt disponibles. Merci de votre visite chez Sengele Ministries.")
+
                 </p>
 
             </div>
@@ -331,37 +987,226 @@
 
 </section>
 
+@* =========================================================
+   SHOP HELPER FUNCTIONS
+   ========================================================= *@
 
 @functions {
 
-    public string FormatCategory(string category)
+    // =====================================================
+    // FORMAT CATEGORY
+    // =====================================================
+
+    private string FormatCategory(string? category)
     {
-        return category switch
+        var fr =
+            CultureInfo.CurrentUICulture
+                .TwoLetterISOLanguageName == "fr";
+
+        var parts = (category ?? "").Split(
+            '>',
+            StringSplitOptions.RemoveEmptyEntries |
+            StringSplitOptions.TrimEntries);
+
+        var name = parts.Length > 0
+            ? parts[parts.Length - 1]
+            : "Other";
+
+        return name.ToLowerInvariant() switch
         {
-            "Books" =>
-                Localizer["BooksAndBibles"].Value,
+            "books" or "books & bibles" =>
+                fr ? "Livres et Bibles" : "Books & Bibles",
 
-            "Teachings" =>
-                Localizer["TeachingsAndResources"].Value,
+            "teachings" or "teachings & resources" =>
+                fr ? "Enseignements et ressources" : "Teachings & Resources",
 
-            "EventCollections" =>
-                Localizer["EventCollections"].Value,
+            "eventcollections" or "event collections" =>
+                fr ? "Collections événementielles" : "Event Collections",
 
-            "Apparel" =>
-                Localizer["Apparel"].Value,
+            "apparel" =>
+                fr ? "Vêtements" : "Apparel",
 
-            _ => category
+            "apparel & accessories" =>
+                fr ? "Vêtements et accessoires" : "Apparel & Accessories",
+
+            "electronics" =>
+                fr ? "Électronique" : "Electronics",
+
+            "home & garden" =>
+                fr ? "Maison et jardin" : "Home & Garden",
+
+            "furniture" =>
+                fr ? "Mobilier" : "Furniture",
+
+            "bathroom & kitchen" =>
+                fr ? "Salle de bain et cuisine" : "Bathroom & Kitchen",
+
+            "hardware" =>
+                fr ? "Quincaillerie" : "Hardware",
+
+            "hardware & tools" =>
+                fr ? "Quincaillerie et outils" : "Hardware & Tools",
+
+            "computers & accessories" =>
+                fr ? "Informatique et accessoires" : "Computers & Accessories",
+
+            "health & beauty" =>
+                fr ? "Santé et beauté" : "Health & Beauty",
+
+            "sports & outdoors" =>
+                fr ? "Sports et plein air" : "Sports & Outdoors",
+
+            "shoes & accessories" =>
+                fr ? "Chaussures et accessoires" : "Shoes & Accessories",
+
+            "office & school supplies" =>
+                fr ? "Fournitures de bureau et scolaires" : "Office & School Supplies",
+
+            "automotive" =>
+                fr ? "Automobile" : "Automotive",
+
+            "home appliances" =>
+                fr ? "Électroménager" : "Home Appliances",
+
+            "kitchen appliances" =>
+                fr ? "Appareils de cuisine" : "Kitchen Appliances",
+
+            "lighting" =>
+                fr ? "Éclairage" : "Lighting",
+
+            "jewelry & watches" =>
+                fr ? "Bijoux et montres" : "Jewelry & Watches",
+
+            "toys & games" =>
+                fr ? "Jeux et jouets" : "Toys & Games",
+
+            "baby products" =>
+                fr ? "Produits pour bébés" : "Baby Products",
+
+            "pet supplies" =>
+                fr ? "Articles pour animaux" : "Pet Supplies",
+
+            "bathroom" =>
+                fr ? "Salle de bain" : "Bathroom",
+
+            "kitchen" =>
+                fr ? "Cuisine" : "Kitchen",
+
+            "tools" =>
+                fr ? "Outils" : "Tools",
+
+            "plumbing" =>
+                fr ? "Plomberie" : "Plumbing",
+
+            "plumbing fixtures" =>
+                fr ? "Équipements sanitaires" : "Plumbing Fixtures",
+
+            "toilets" =>
+                fr ? "Toilettes" : "Toilets",
+
+            "showers" =>
+                fr ? "Douches" : "Showers",
+
+            "shower doors" =>
+                fr ? "Portes de douche" : "Shower Doors",
+
+            "bathtubs" =>
+                fr ? "Baignoires" : "Bathtubs",
+
+            "sinks" =>
+                fr ? "Lavabos et éviers" : "Sinks",
+
+            "faucets" =>
+                fr ? "Robinets" : "Faucets",
+
+            "bathroom vanities" =>
+                fr ? "Meubles de salle de bain" : "Bathroom Vanities",
+
+            "bathroom accessories" =>
+                fr ? "Accessoires de salle de bain" : "Bathroom Accessories",
+
+            "other" =>
+                fr ? "Autres" : "Other",
+
+            _ => name
         };
     }
 
-}
+    // =====================================================
+    // VALIDATE AMAZON AFFILIATE LINK
+    // =====================================================
 
+    private bool IsValidAmazonLink(string? value)
+    {
+        if (!Uri.TryCreate(
+            value,
+            UriKind.Absolute,
+            out var uri))
+        {
+            return false;
+        }
+
+        if (uri.Scheme != Uri.UriSchemeHttps ||
+            !string.IsNullOrEmpty(uri.UserInfo))
+        {
+            return false;
+        }
+
+        var host = uri.Host.ToLowerInvariant();
+
+        return host == "amazon.com" ||
+               host.EndsWith(
+                   ".amazon.com",
+                   StringComparison.Ordinal) ||
+
+               host == "amazon.ca" ||
+               host.EndsWith(
+                   ".amazon.ca",
+                   StringComparison.Ordinal) ||
+
+               host == "amazon.co.uk" ||
+               host.EndsWith(
+                   ".amazon.co.uk",
+                   StringComparison.Ordinal) ||
+
+               host == "amzn.to" ||
+               host == "link.amazon";
+    }
+
+    // =====================================================
+    // VALIDATE AWIN AFFILIATE LINK
+    // =====================================================
+
+    private bool IsValidAwinLink(string? value)
+    {
+        if (!Uri.TryCreate(
+            value,
+            UriKind.Absolute,
+            out var uri))
+        {
+            return false;
+        }
+
+        if (uri.Scheme != Uri.UriSchemeHttps ||
+            !string.IsNullOrEmpty(uri.UserInfo))
+        {
+            return false;
+        }
+
+        var host = uri.Host.ToLowerInvariant();
+
+        return host == "awin1.com" ||
+               host.EndsWith(
+                   ".awin1.com",
+                   StringComparison.Ordinal);
+    }
+}
 
 <style>
 
-    /* =========================================================
-           SHOP HERO
-           ========================================================= */
+    /* =====================================================
+       SHOP HERO
+       ===================================================== */
 
     .shop-page-hero {
         background: #f1eee6;
@@ -394,10 +1239,9 @@
         margin: 0 auto;
     }
 
-
-    /* =========================================================
-           SHOP
-           ========================================================= */
+    /* =====================================================
+       SHOP CONTENT
+       ===================================================== */
 
     .shop-page {
         background: #faf9f6;
@@ -406,7 +1250,7 @@
 
     .shop-category-header {
         display: flex;
-        align-items: end;
+        align-items: flex-end;
         justify-content: space-between;
         gap: 2rem;
         margin-bottom: 1.5rem;
@@ -428,27 +1272,29 @@
     }
 
     .shop-product-count {
-        color: #89847a;
+        color: #777269;
+        font-weight: 600;
         margin: 0;
         white-space: nowrap;
     }
 
-
-    /* =========================================================
-           CATEGORY BUTTONS
-           ========================================================= */
+    /* =====================================================
+       DYNAMIC CATEGORY BUTTONS
+       ===================================================== */
 
     .shop-category-buttons {
         display: flex;
         flex-wrap: wrap;
         gap: .65rem;
         padding-bottom: 2rem;
-        margin-bottom: 2.5rem;
+        margin-bottom: 2rem;
         border-bottom: 1px solid #e4dfd5;
     }
 
     .shop-category-btn {
-        display: inline-block;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
         text-decoration: none;
         color: #272727;
         background: transparent;
@@ -457,48 +1303,132 @@
         font-size: .78rem;
         font-weight: 700;
         letter-spacing: .04em;
+        overflow-wrap: anywhere;
         transition: all .2s ease;
     }
 
-        .shop-category-btn:hover,
-        .shop-category-btn.active {
-            color: #fff;
-            background: #191919;
-            border-color: #191919;
-        }
+    .shop-category-btn:hover,
+    .shop-category-btn.active {
+        background: #191919;
+        border-color: #191919;
+        color: #fff;
+    }
 
+    /* =====================================================
+       PROVIDER FILTERS
+       ===================================================== */
 
-    /* =========================================================
-           PRODUCT GRID
-           ========================================================= */
+    .shop-provider-section {
+        margin-bottom: 2rem;
+    }
+
+    .shop-provider-buttons {
+        display: flex;
+        flex-wrap: wrap;
+        gap: .7rem;
+        margin-top: .9rem;
+    }
+
+    .shop-provider-btn {
+        background: #fff;
+        color: #191919;
+        border: 1px solid #d7d0c3;
+        padding: .8rem 1.2rem;
+        font-size: .8rem;
+        font-weight: 700;
+        cursor: pointer;
+        transition: all .2s ease;
+    }
+
+    .shop-provider-btn:hover,
+    .shop-provider-btn.active {
+        background: #191919;
+        border-color: #191919;
+        color: #d0aa50;
+    }
+
+    /* =====================================================
+       PRODUCT SEARCH
+       ===================================================== */
+
+    .shop-search-section {
+        margin-bottom: 2rem;
+    }
+
+    .shop-search-section label {
+        display: block;
+    }
+
+    .shop-search-wrapper {
+        display: flex;
+        gap: .6rem;
+        margin-top: .8rem;
+    }
+
+    .shop-search-input {
+        width: 100%;
+        min-width: 0;
+        min-height: 48px;
+        padding: .8rem 1rem;
+        border: 1px solid #d7d0c3;
+        background: #fff;
+        color: #191919;
+        font-size: .9rem;
+    }
+
+    .shop-search-input:focus {
+        outline: 2px solid #a7832f;
+        outline-offset: 1px;
+    }
+
+    .shop-clear-search {
+        padding: .8rem 1.2rem;
+        background: #fff;
+        color: #191919;
+        border: 1px solid #d7d0c3;
+        font-size: .8rem;
+        font-weight: 700;
+        cursor: pointer;
+    }
+
+    .shop-clear-search:hover {
+        background: #191919;
+        color: #fff;
+    }
+
+    /* =====================================================
+       PRODUCT GRID
+       ===================================================== */
 
     .shop-product-grid {
         display: grid;
         grid-template-columns: repeat(3, minmax(0, 1fr));
-        gap: 2rem;
+        gap: 1.5rem;
     }
-
-
-    /* =========================================================
-           PRODUCT CARD
-           ========================================================= */
 
     .shop-product-card {
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
         background: #fff;
-        border: 1px solid #e5e0d6;
+        border: 1px solid #e4ded2;
         overflow: hidden;
-        transition: transform .2s ease, box-shadow .2s ease;
+        transition: box-shadow .25s ease,
+                    transform .25s ease;
     }
 
-        .shop-product-card:hover {
-            transform: translateY(-4px);
-            box-shadow: 0 15px 35px rgba(0, 0, 0, .08);
-        }
+    .shop-product-card:hover {
+        box-shadow: 0 12px 28px rgba(0,0,0,.08);
+        transform: translateY(-3px);
+    }
 
+    .shop-page [hidden] {
+        display: none !important;
+    }
 
-    /* =========================================================
-           IMAGE
-           ========================================================= */
+    /* =====================================================
+       PRODUCT IMAGES
+       ===================================================== */
 
     .shop-product-image-link {
         display: block;
@@ -507,29 +1437,22 @@
 
     .shop-product-image-wrapper {
         position: relative;
-        width: 100%;
-        aspect-ratio: 1 / 1;
-        background: #f1efe9;
+        height: 280px;
+        background: #f4f2ed;
         overflow: hidden;
     }
 
     .shop-product-image {
         width: 100%;
         height: 100%;
-        display: block;
         object-fit: contain;
         padding: 1rem;
-        transition: transform .35s ease;
+        transition: transform .3s ease;
     }
 
     .shop-product-card:hover .shop-product-image {
-        transform: scale(1.035);
+        transform: scale(1.025);
     }
-
-
-    /* =========================================================
-           PLACEHOLDER
-           ========================================================= */
 
     .shop-product-placeholder {
         width: 100%;
@@ -538,192 +1461,321 @@
         flex-direction: column;
         align-items: center;
         justify-content: center;
-        gap: .7rem;
-        color: #777167;
-        background: linear-gradient(145deg, #f5f3ed, #ebe7dd);
-        text-transform: uppercase;
-        letter-spacing: .12em;
-        font-size: .7rem;
+        gap: .8rem;
+        background: #f1eee6;
+        color: #777269;
+        font-size: .8rem;
     }
 
     .placeholder-mark {
-        width: 65px;
-        height: 65px;
         display: flex;
         align-items: center;
         justify-content: center;
+        width: 75px;
+        height: 75px;
         background: #191919;
-        color: #d5b15b;
-        font-size: 1.2rem;
+        color: #d0aa50;
+        font-size: 1.5rem;
         font-weight: 800;
-        letter-spacing: .05em;
     }
 
+    /* =====================================================
+       PROVIDER AND STOCK LABELS
+       ===================================================== */
 
-    /* =========================================================
-           STOCK BADGES
-           ========================================================= */
+    .shop-provider-label {
+        position: absolute;
+        top: 1rem;
+        right: 1rem;
+        padding: .5rem .75rem;
+        font-size: .65rem;
+        font-weight: 800;
+        text-transform: uppercase;
+        letter-spacing: .05em;
+        z-index: 2;
+    }
+
+    .shop-provider-label.amazon {
+        background: #191919;
+        color: #fff;
+    }
+
+    .shop-provider-label.awin {
+        background: #191919;
+        color: #d0aa50;
+    }
 
     .shop-stock-badge {
         position: absolute;
-        top: 1rem;
         left: 1rem;
-        padding: .45rem .65rem;
-        font-size: .66rem;
+        bottom: 1rem;
+        padding: .5rem .75rem;
+        font-size: .7rem;
         font-weight: 800;
-        letter-spacing: .08em;
+        z-index: 2;
     }
 
-        .shop-stock-badge.low-stock {
-            background: #d0aa50;
-            color: #171717;
-        }
+    .shop-stock-badge.sold-out {
+        background: #842929;
+        color: #fff;
+    }
 
-        .shop-stock-badge.sold-out {
-            background: #191919;
-            color: #fff;
-        }
+    .shop-stock-badge.low-stock {
+        background: #d0aa50;
+        color: #191919;
+    }
 
-
-    /* =========================================================
-           PRODUCT CONTENT
-           ========================================================= */
+    /* =====================================================
+       PRODUCT INFORMATION
+       ===================================================== */
 
     .shop-product-content {
+        display: flex;
+        flex-direction: column;
+        flex: 1;
+        min-width: 0;
         padding: 1.5rem;
     }
 
     .shop-product-category {
         color: #a7832f;
+        font-size: .7rem;
+        font-weight: 700;
+        letter-spacing: .08em;
         text-transform: uppercase;
-        font-size: .68rem;
-        font-weight: 800;
-        letter-spacing: .13em;
-        margin-bottom: .65rem;
+        margin-bottom: .6rem;
+        overflow-wrap: anywhere;
+    }
+
+    .shop-product-category a {
+        color: inherit;
+        text-decoration: none;
+    }
+
+    .shop-product-category a:hover {
+        text-decoration: underline;
     }
 
     .shop-product-title {
-        font-size: 1.2rem;
-        line-height: 1.35;
+        color: #191919;
+        font-size: 1.15rem;
+        font-weight: 750;
+        line-height: 1.45;
         margin-bottom: .7rem;
+        overflow-wrap: anywhere;
     }
 
-        .shop-product-title a {
-            color: #191919;
-            text-decoration: none;
-        }
+    .shop-product-title a {
+        color: inherit;
+        text-decoration: none;
+    }
 
-            .shop-product-title a:hover {
-                color: #a7832f;
-            }
+    .shop-product-title a:hover {
+        color: #a7832f;
+    }
+
+    .shop-product-brand {
+        color: #777269;
+        font-size: .8rem;
+        font-weight: 600;
+        margin-bottom: .7rem;
+        overflow-wrap: anywhere;
+    }
 
     .shop-product-description {
-        color: #777269;
-        line-height: 1.6;
-        font-size: .9rem;
-        min-height: 45px;
-        margin-bottom: 1.3rem;
+        color: #6f6b63;
+        font-size: .85rem;
+        line-height: 1.7;
+        margin-bottom: 1.2rem;
+        display: -webkit-box;
+        -webkit-line-clamp: 3;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+        overflow-wrap: anywhere;
     }
 
-
-    /* =========================================================
-           PRICE
-           ========================================================= */
+    /* =====================================================
+       PRODUCT PRICES
+       ===================================================== */
 
     .shop-product-price-row {
         display: flex;
+        flex-wrap: wrap;
         align-items: center;
         justify-content: space-between;
-        gap: 1rem;
-        padding-top: 1rem;
-        border-top: 1px solid #eeeae2;
-        margin-bottom: 1.25rem;
+        gap: .6rem;
+        margin-top: auto;
+        margin-bottom: .8rem;
+        padding-top: .8rem;
+    }
+
+    .shop-price-group {
+        display: flex;
+        align-items: baseline;
+        flex-wrap: wrap;
+        gap: .5rem;
     }
 
     .shop-product-price {
-        color: #171717;
-        font-size: 1.3rem;
+        color: #191919;
+        font-size: 1.15rem;
         font-weight: 800;
+        overflow-wrap: anywhere;
+    }
+
+    .shop-original-price {
+        color: #89847a;
+        font-size: .85rem;
+    }
+
+    .shop-sale-price {
+        color: #a12c2c;
+    }
+
+    .shop-product-currency {
+        color: #777269;
+        font-size: .7rem;
+        font-weight: 600;
     }
 
     .shop-product-availability {
-        color: #52735b;
-        font-size: .72rem;
+        color: #326348;
+        font-size: .75rem;
         font-weight: 700;
     }
-
-        .shop-product-availability::before {
-            content: "✓ ";
-        }
 
     .shop-product-unavailable {
-        color: #a04a4a;
-        font-size: .72rem;
+        color: #9b3333;
+        font-size: .75rem;
         font-weight: 700;
     }
 
+    .shop-product-pending {
+        color: #806321;
+        font-size: .75rem;
+        font-weight: 700;
+    }
 
-    /* =========================================================
-           ACTION BUTTONS
-           ========================================================= */
+    /* =====================================================
+       PARTNER INFORMATION
+       ===================================================== */
+
+    .shop-partner-name {
+        color: #777269;
+        font-size: .75rem;
+        line-height: 1.5;
+        margin-bottom: .6rem;
+        overflow-wrap: anywhere;
+    }
+
+    .shop-affiliate-disclosure {
+        color: #777269;
+        font-size: .75rem;
+        line-height: 1.6;
+        margin-bottom: .65rem;
+    }
+
+    .shop-price-notice {
+        color: #777269;
+        font-size: .7rem;
+        line-height: 1.5;
+        margin-bottom: 1rem;
+    }
+
+    /* =====================================================
+       PRODUCT ACTIONS
+       ===================================================== */
 
     .shop-product-actions {
         display: grid;
-        grid-template-columns: 1fr 1fr;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
         gap: .6rem;
+        margin-top: 1rem;
     }
 
     .shop-cart-form {
+        display: flex;
+        width: 100%;
         margin: 0;
     }
 
     .shop-view-btn,
     .shop-add-btn {
-        min-height: 44px;
-        display: flex;
+        display: inline-flex;
         align-items: center;
         justify-content: center;
         width: 100%;
+        min-height: 48px;
+        padding: .75rem .65rem;
+        text-align: center;
         text-decoration: none;
-        font-size: .7rem;
-        font-weight: 800;
-        letter-spacing: .055em;
-        padding: .7rem .5rem;
+        font-size: .75rem;
+        font-weight: 750;
+        line-height: 1.4;
+        border: 1px solid transparent;
+        cursor: pointer;
         transition: all .2s ease;
     }
 
     .shop-view-btn {
-        color: #191919;
         background: #fff;
-        border: 1px solid #191919;
+        border-color: #191919;
+        color: #191919;
     }
 
-        .shop-view-btn:hover {
-            background: #f1eee7;
-            color: #191919;
-        }
+    .shop-view-btn:hover {
+        background: #f1eee6;
+        color: #191919;
+        border-color: #a7832f;
+    }
 
     .shop-add-btn {
-        color: #fff;
         background: #191919;
-        border: 1px solid #191919;
+        color: #fff;
+        border-color: #191919;
     }
 
-        .shop-add-btn:hover {
-            color: #191919;
-            background: #d0aa50;
-            border-color: #d0aa50;
-        }
+    .shop-add-btn:hover {
+        background: #a7832f;
+        border-color: #a7832f;
+        color: #fff;
+    }
 
-        .shop-add-btn.disabled {
-            opacity: .4;
-            cursor: not-allowed;
-        }
+    .shop-amazon-btn {
+        background: #191919;
+        color: #fff;
+    }
 
+    .shop-amazon-btn:hover {
+        background: #d0aa50;
+        border-color: #d0aa50;
+        color: #191919;
+    }
 
-    /* =========================================================
-           EMPTY SHOP
-           ========================================================= */
+    .shop-awin-btn {
+        background: #d0aa50;
+        border-color: #d0aa50;
+        color: #191919;
+    }
+
+    .shop-awin-btn:hover {
+        background: #191919;
+        border-color: #191919;
+        color: #fff;
+    }
+
+    .shop-add-btn.disabled,
+    .shop-add-btn:disabled {
+        background: #e9e6df;
+        color: #777269;
+        border-color: #e0dcd3;
+        cursor: not-allowed;
+        opacity: 1;
+    }
+
+    /* =====================================================
+       EMPTY STATE
+       ===================================================== */
 
     .shop-empty-state {
         background: #fff;
@@ -753,25 +1805,104 @@
         color: #777269;
         max-width: 500px;
         margin: 0 auto;
+        line-height: 1.8;
     }
 
+    .shop-reset-button {
+        margin-top: 1.5rem;
+        padding: .85rem 1.4rem;
+        background: #191919;
+        color: #fff;
+        border: 1px solid #191919;
+        font-size: .8rem;
+        font-weight: 700;
+        cursor: pointer;
+    }
 
-    /* =========================================================
-           RESPONSIVE
-           ========================================================= */
+    .shop-reset-button:hover {
+        background: #d0aa50;
+        border-color: #d0aa50;
+        color: #191919;
+    }
+
+    /* =====================================================
+       PRODUCT PAGINATION
+       ===================================================== */
+
+    .shop-pagination {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 1rem;
+        margin-top: 3rem;
+    }
+
+    .shop-pagination-btn {
+        background: #191919;
+        color: #fff;
+        border: 1px solid #191919;
+        min-height: 44px;
+        padding: .75rem 1.2rem;
+        font-size: .8rem;
+        font-weight: 700;
+        cursor: pointer;
+    }
+
+    .shop-pagination-btn:hover:not(:disabled) {
+        background: #d0aa50;
+        border-color: #d0aa50;
+        color: #191919;
+    }
+
+    .shop-pagination-btn:disabled {
+        background: #e9e6df;
+        border-color: #e0dcd3;
+        color: #777269;
+        cursor: not-allowed;
+    }
+
+    .shop-page-information {
+        color: #777269;
+        font-size: .85rem;
+        font-weight: 600;
+    }
+
+    /* =====================================================
+       ACCESSIBILITY
+       ===================================================== */
+
+    .shop-page button:focus-visible,
+    .shop-page a:focus-visible {
+        outline: 2px solid #a7832f;
+        outline-offset: 3px;
+    }
+
+    /* =====================================================
+       RESPONSIVE DESIGN
+       ===================================================== */
 
     @@media (max-width: 1000px) {
 
         .shop-product-grid {
             grid-template-columns: repeat(2, minmax(0, 1fr));
         }
-    }
 
+        .shop-product-image-wrapper {
+            height: 260px;
+        }
+
+    }
 
     @@media (max-width: 700px) {
 
         .shop-page-hero {
             padding-top: 7rem;
+            padding-bottom: 3rem;
+        }
+
+        .shop-page {
+            padding: 2.5rem 1rem 4rem;
         }
 
         .shop-category-header {
@@ -780,13 +1911,527 @@
             gap: .5rem;
         }
 
+        .shop-category-buttons {
+            flex-wrap: nowrap;
+            overflow-x: auto;
+            gap: .5rem;
+            padding-bottom: 1rem;
+            scrollbar-width: thin;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        .shop-category-btn {
+            flex-shrink: 0;
+            white-space: nowrap;
+            font-size: .72rem;
+            padding: .7rem .8rem;
+        }
+
         .shop-product-grid {
-            grid-template-columns: 1fr;
+            grid-template-columns: minmax(0, 1fr);
         }
 
         .shop-product-actions {
             grid-template-columns: 1fr;
         }
+
+        .shop-provider-buttons {
+            gap: .5rem;
+        }
+
+        .shop-provider-btn {
+            flex: 1 1 auto;
+            text-align: center;
+        }
+
+        .shop-product-image-wrapper {
+            height: 270px;
+        }
+
+        .shop-product-content {
+            padding: 1.2rem;
+        }
+
+        .shop-search-wrapper {
+            gap: .4rem;
+        }
+
+        .shop-clear-search {
+            padding: .7rem .8rem;
+        }
+
+        .shop-pagination {
+            gap: .6rem;
+        }
+
+        .shop-pagination-btn {
+            padding: .65rem .9rem;
+        }
+
+        .shop-empty-state {
+            padding: 3rem 1rem;
+        }
+
+    }
+
+    @@media (prefers-reduced-motion: reduce) {
+
+        .shop-product-card,
+        .shop-product-image,
+        .shop-category-btn,
+        .shop-provider-btn,
+        .shop-view-btn,
+        .shop-add-btn {
+            transition: none;
+        }
+
+        .shop-product-card:hover,
+        .shop-product-card:hover .shop-product-image {
+            transform: none;
+        }
+
     }
 
 </style>
+
+@* =========================================================
+   SHOP SEARCH, FILTERS AND PAGINATION
+   ========================================================= *@
+
+<script>
+
+    document.addEventListener("DOMContentLoaded", function () {
+
+        const grid = document.getElementById(
+            "shopProductGrid"
+        );
+
+        if (!grid) {
+            return;
+        }
+
+        const buttons = document.querySelectorAll(
+            ".shop-page [data-provider-filter]"
+        );
+
+        const cards = Array.from(
+            grid.querySelectorAll(".shop-product-card")
+        );
+
+        const productCount = document.getElementById(
+            "shopProductCount"
+        );
+
+        const emptyState = document.getElementById(
+            "shopFilterEmpty"
+        );
+
+        const searchInput = document.getElementById(
+            "shopSearch"
+        );
+
+        const clearSearch = document.getElementById(
+            "shopClearSearch"
+        );
+
+        const resetFilters = document.getElementById(
+            "shopResetFilters"
+        );
+
+        const pagination = document.getElementById(
+            "shopPagination"
+        );
+
+        const previousPage = document.getElementById(
+            "shopPreviousPage"
+        );
+
+        const nextPage = document.getElementById(
+            "shopNextPage"
+        );
+
+        const pageInformation = document.getElementById(
+            "shopPageInformation"
+        );
+
+        const isFrench = @(isFrench ? "true" : "false");
+
+        // Number of products displayed on each page.
+
+        const pageSize = 24;
+
+        let currentPage = 1;
+
+        let selectedProvider = "all";
+
+        let totalPages = 1;
+
+        // =================================================
+        // NORMALIZE SEARCH TEXT
+        // Supports French accents.
+        // =================================================
+
+        function normalizeText(value) {
+
+            return (value || "")
+                .toLowerCase()
+                .normalize("NFD")
+                .replace(/[\u0300-\u036f]/g, "")
+                .trim();
+
+        }
+
+        // =================================================
+        // UPDATE PROVIDER BUTTONS
+        // =================================================
+
+        function updateProviderButtons() {
+
+            buttons.forEach(function (button) {
+
+                const isActive =
+                    button.dataset.providerFilter ===
+                    selectedProvider;
+
+                button.classList.toggle(
+                    "active",
+                    isActive
+                );
+
+                button.setAttribute(
+                    "aria-pressed",
+                    isActive ? "true" : "false"
+                );
+
+            });
+
+        }
+
+        // =================================================
+        // APPLY SEARCH AND PROVIDER FILTERS
+        // =================================================
+
+        function renderProducts() {
+
+            const searchValue = normalizeText(
+                searchInput ? searchInput.value : ""
+            );
+
+            const searchTerms = searchValue
+                .split(/\s+/)
+                .filter(Boolean);
+
+            const matchingCards = cards.filter(
+                function (card) {
+
+                    const provider =
+                        card.dataset.provider;
+
+                    const productText = normalizeText(
+                        card.dataset.search
+                    );
+
+                    const matchesProvider =
+                        selectedProvider === "all" ||
+                        provider === selectedProvider;
+
+                    const matchesSearch =
+                        searchTerms.every(function (term) {
+
+                            return productText.includes(term);
+
+                        });
+
+                    return matchesProvider &&
+                           matchesSearch;
+
+                }
+            );
+
+            const visibleCount =
+                matchingCards.length;
+
+            totalPages = Math.max(
+                1,
+                Math.ceil(visibleCount / pageSize)
+            );
+
+            currentPage = Math.max(
+                1,
+                Math.min(currentPage, totalPages)
+            );
+
+            const startIndex =
+                (currentPage - 1) * pageSize;
+
+            const endIndex =
+                startIndex + pageSize;
+
+            // Hide all products first.
+
+            cards.forEach(function (card) {
+
+                card.hidden = true;
+
+            });
+
+            // Display only products on the current page.
+
+            matchingCards
+                .slice(startIndex, endIndex)
+                .forEach(function (card) {
+
+                    card.hidden = false;
+
+                });
+
+            // Update product count.
+
+            if (productCount) {
+
+                const label = isFrench
+                    ? visibleCount === 1
+                        ? "produit"
+                        : "produits"
+                    : visibleCount === 1
+                        ? "product"
+                        : "products";
+
+                productCount.textContent =
+                    visibleCount + " " + label;
+
+            }
+
+            // Display empty search state.
+
+            if (emptyState) {
+
+                emptyState.hidden =
+                    visibleCount !== 0;
+
+            }
+
+            // Update pagination.
+
+            if (pagination) {
+
+                pagination.hidden =
+                    totalPages <= 1 ||
+                    visibleCount === 0;
+
+            }
+
+            if (previousPage) {
+
+                previousPage.disabled =
+                    currentPage <= 1;
+
+            }
+
+            if (nextPage) {
+
+                nextPage.disabled =
+                    currentPage >= totalPages;
+
+            }
+
+            if (pageInformation) {
+
+                pageInformation.textContent =
+                    "Page " +
+                    currentPage +
+                    (isFrench ? " sur " : " of ") +
+                    totalPages;
+
+            }
+
+        }
+
+        // =================================================
+        // PROVIDER BUTTON EVENTS
+        // =================================================
+
+        buttons.forEach(function (button) {
+
+            button.addEventListener(
+                "click",
+                function () {
+
+                    selectedProvider =
+                        button.dataset.providerFilter ||
+                        "all";
+
+                    currentPage = 1;
+
+                    updateProviderButtons();
+
+                    renderProducts();
+
+                }
+            );
+
+        });
+
+        // =================================================
+        // SEARCH EVENT
+        // =================================================
+
+        if (searchInput) {
+
+            searchInput.addEventListener(
+                "input",
+                function () {
+
+                    currentPage = 1;
+
+                    renderProducts();
+
+                }
+            );
+
+        }
+
+        // =================================================
+        // CLEAR SEARCH
+        // =================================================
+
+        if (clearSearch) {
+
+            clearSearch.addEventListener(
+                "click",
+                function () {
+
+                    if (searchInput) {
+
+                        searchInput.value = "";
+
+                        searchInput.focus();
+
+                    }
+
+                    currentPage = 1;
+
+                    renderProducts();
+
+                }
+            );
+
+        }
+
+        // =================================================
+        // RESET ALL FILTERS
+        // =================================================
+
+        if (resetFilters) {
+
+            resetFilters.addEventListener(
+                "click",
+                function () {
+
+                    selectedProvider = "all";
+
+                    currentPage = 1;
+
+                    if (searchInput) {
+
+                        searchInput.value = "";
+
+                    }
+
+                    updateProviderButtons();
+
+                    renderProducts();
+
+                }
+            );
+
+        }
+
+        // =================================================
+        // SCROLL TO PRODUCT GRID
+        // =================================================
+
+        function scrollToProducts() {
+
+            const reducedMotion =
+                window.matchMedia(
+                    "(prefers-reduced-motion: reduce)"
+                ).matches;
+
+            const position =
+                grid.getBoundingClientRect().top +
+                window.scrollY - 100;
+
+            window.scrollTo({
+
+                top: Math.max(0, position),
+
+                behavior: reducedMotion
+                    ? "auto"
+                    : "smooth"
+
+            });
+
+        }
+
+        // =================================================
+        // PREVIOUS PAGE
+        // =================================================
+
+        if (previousPage) {
+
+            previousPage.addEventListener(
+                "click",
+                function () {
+
+                    if (currentPage > 1) {
+
+                        currentPage--;
+
+                        renderProducts();
+
+                        scrollToProducts();
+
+                    }
+
+                }
+            );
+
+        }
+
+        // =================================================
+        // NEXT PAGE
+        // =================================================
+
+        if (nextPage) {
+
+            nextPage.addEventListener(
+                "click",
+                function () {
+
+                    if (currentPage < totalPages) {
+
+                        currentPage++;
+
+                        renderProducts();
+
+                        scrollToProducts();
+
+                    }
+
+                }
+            );
+
+        }
+
+        // =================================================
+        // INITIALIZE SHOP
+        // =================================================
+
+        updateProviderButtons();
+
+        renderProducts();
+
+    });
+
+</script>

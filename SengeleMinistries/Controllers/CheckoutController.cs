@@ -159,6 +159,41 @@ namespace SengeleMinistries.Controllers
             }
 
             // ======================================
+            // REMOVE AFFILIATE AND INVALID PRODUCTS
+            // ======================================
+
+            var cartProductIds = databaseCartItems
+                .Select(c => c.ProductId)
+                .Distinct()
+                .ToList();
+
+            var allowedProductIds = await _context.Products
+                .Where(p =>
+                    cartProductIds.Contains(p.ProductId) &&
+                    p.IsPublished &&
+                    p.ProductType == "OwnProduct")
+                .Select(p => p.ProductId)
+                .ToListAsync();
+
+            var invalidCartItems = databaseCartItems
+                .Where(c =>
+                    !allowedProductIds.Contains(c.ProductId))
+                .ToList();
+
+            if (invalidCartItems.Count > 0)
+            {
+                _context.ShoppingCartItems
+                    .RemoveRange(invalidCartItems);
+
+                await _context.SaveChangesAsync();
+
+                TempData["CartError"] =
+                    "Affiliate or unavailable products were removed from your cart. Please review your cart before continuing.";
+
+                return RedirectToAction("Index", "Cart");
+            }
+
+            // ======================================
             // ALWAYS TRUST DATABASE PRICES
             // ======================================
             decimal subtotal = 0m;
@@ -182,23 +217,29 @@ namespace SengeleMinistries.Controllers
                 }
 
                 // ==================================
-                // AMAZON AFFILIATE PROTECTION
+                // AFFILIATE PRODUCT PROTECTION
                 // ==================================
-                if (product.ProductType == "AmazonAffiliate")
+
+                // Only Sengele Ministries own products
+                // can be purchased through this checkout.
+                if (product.ProductType != "OwnProduct")
                 {
+                    string errorMessage =
+                        product.ProductType switch
+                        {
+                            "AmazonAffiliate" =>
+                                $"{product.Title} must be purchased on Amazon.",
+
+                            "AwinAffiliate" =>
+                                $"{product.Title} must be purchased on our partner's website.",
+
+                            _ =>
+                                $"{product.Title} cannot be purchased through this checkout."
+                        };
+
                     ModelState.AddModelError(
                         string.Empty,
-                        $"{product.Title} cannot be purchased through this checkout. Please buy it on Amazon.");
-
-                    continue;
-                }
-
-                if (!string.IsNullOrWhiteSpace(product.ProductType) &&
-                    product.ProductType != "OwnProduct")
-                {
-                    ModelState.AddModelError(
-                        string.Empty,
-                        $"{product.Title} has an unsupported product type.");
+                        errorMessage);
 
                     continue;
                 }
@@ -499,11 +540,11 @@ namespace SengeleMinistries.Controllers
                 var product = products.FirstOrDefault(p =>
                     p.ProductId == databaseItem.ProductId);
 
+                // Only published own products
+                // are allowed through checkout.
                 if (product == null ||
                     !product.IsPublished ||
-                    product.ProductType == "AmazonAffiliate" ||
-                    (!string.IsNullOrWhiteSpace(product.ProductType) &&
-                     product.ProductType != "OwnProduct") ||
+                    product.ProductType != "OwnProduct" ||
                     product.RequiresShipping ||
                     product.Price <= 0 ||
                     decimal.Round(product.Price, 2) != product.Price ||
