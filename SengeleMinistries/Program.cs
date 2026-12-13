@@ -1,4 +1,3 @@
-
 using Microsoft.AspNetCore.Localization;
 using Microsoft.EntityFrameworkCore;
 using SengeleMinistries.Data;
@@ -12,10 +11,10 @@ var builder = WebApplication.CreateBuilder(args);
 
 // =========================================================
 // STRIPE PAYMENT CONFIGURATION
-// Used for Donations and Online Shop
-// Secret key is stored in User Secrets (local development)
 // =========================================================
-var stripeSecretKey = builder.Configuration["Stripe:SecretKey"];
+
+var stripeSecretKey =
+    builder.Configuration["Stripe:SecretKey"];
 
 if (!string.IsNullOrWhiteSpace(stripeSecretKey))
 {
@@ -26,6 +25,7 @@ if (!string.IsNullOrWhiteSpace(stripeSecretKey))
 // =========================================================
 // MVC + LOCALIZATION
 // =========================================================
+
 builder.Services.AddLocalization(options =>
 {
     options.ResourcesPath = "Resources";
@@ -40,6 +40,7 @@ builder.Services
 // =========================================================
 // SHOPPING CART SESSION
 // =========================================================
+
 builder.Services.AddDistributedMemoryCache();
 
 builder.Services.AddSession(options =>
@@ -47,6 +48,7 @@ builder.Services.AddSession(options =>
     options.IdleTimeout = TimeSpan.FromMinutes(30);
 
     options.Cookie.HttpOnly = true;
+
     options.Cookie.IsEssential = true;
 
     options.Cookie.Name = ".SengeleMinistries.Cart";
@@ -54,13 +56,30 @@ builder.Services.AddSession(options =>
 
 
 // =========================================================
-// DATABASE - SQL SERVER LOCALDB
+// DATABASE - LOCALDB / AZURE SQL SERVER
 // =========================================================
-var connectionString =
-    builder.Configuration.GetConnectionString("DefaultConnection") ??
-    "Server=(localdb)\\MSSQLLocalDB;Database=SengeleMinistries;Trusted_Connection=True;MultipleActiveResultSets=true;TrustServerCertificate=True";
 
-builder.Services.AddDbContext<SengeleMinistries.Data.ApplicationDbContext>(
+var connectionString =
+    builder.Configuration.GetConnectionString(
+        "DefaultConnection");
+
+if (string.IsNullOrWhiteSpace(connectionString))
+{
+    if (!builder.Environment.IsDevelopment())
+    {
+        throw new InvalidOperationException(
+            "DefaultConnection is not configured.");
+    }
+
+    connectionString =
+        "Server=(localdb)\\MSSQLLocalDB;" +
+        "Database=SengeleMinistries;" +
+        "Trusted_Connection=True;" +
+        "MultipleActiveResultSets=true;" +
+        "TrustServerCertificate=True";
+}
+
+builder.Services.AddDbContext<ApplicationDbContext>(
     options =>
         options.UseSqlServer(connectionString)
 );
@@ -69,20 +88,52 @@ builder.Services.AddDbContext<SengeleMinistries.Data.ApplicationDbContext>(
 // =========================================================
 // EMAIL
 // =========================================================
+
 builder.Services.Configure<EmailSettings>(
     builder.Configuration.GetSection("EmailSettings"));
 
-builder.Services.AddTransient<IEmailSender, MailKitEmailSender>();
+builder.Services.AddTransient<
+    IEmailSender,
+    MailKitEmailSender>();
+
+
+// =========================================================
+// AWIN AFFILIATE PRODUCT SERVICE
+// Protect private feed URL from default HTTP logging.
+// =========================================================
+
+builder.Services
+    .AddHttpClient<AwinProductService>(client =>
+    {
+        client.Timeout = TimeSpan.FromMinutes(2);
+    })
+    .RemoveAllLoggers();
+
+
+// =========================================================
+// AWIN AUTOMATIC PRODUCT SYNCHRONIZATION
+// =========================================================
+
+builder.Services.AddHostedService<
+    AwinSynchronizationService>();
+
+
+// =========================================================
+// AZURE STORAGE
+// =========================================================
 
 builder.Services.Configure<AzureStorageSettings>(
     builder.Configuration.GetSection("AzureStorage"));
 
-builder.Services.AddSingleton<IProfileImageStorage, AzureBlobProfileImageStorage>();
+builder.Services.AddSingleton<
+    IProfileImageStorage,
+    AzureBlobProfileImageStorage>();
 
 
 // =========================================================
 // AUTHENTICATION
 // =========================================================
+
 builder.Services
     .AddAuthentication(
         Microsoft.AspNetCore.Authentication.Cookies
@@ -90,6 +141,7 @@ builder.Services
     .AddCookie(options =>
     {
         options.LoginPath = "/Member/Login";
+
         options.LogoutPath = "/Member/Logout";
 
         options.Cookie.HttpOnly = true;
@@ -102,6 +154,7 @@ builder.Services
 // =========================================================
 // AUTHORIZATION
 // =========================================================
+
 builder.Services.AddAuthorization(options =>
 {
     options.AddPolicy(
@@ -117,9 +170,11 @@ var app = builder.Build();
 // =========================================================
 // HTTP PIPELINE
 // =========================================================
+
 if (!app.Environment.IsDevelopment())
 {
     app.UseExceptionHandler("/Home/Error");
+
     app.UseHsts();
 }
 
@@ -133,6 +188,7 @@ app.UseRouting();
 // English = default
 // French = second language
 // =========================================================
+
 var supportedCultures = new[]
 {
     new CultureInfo("en"),
@@ -164,12 +220,14 @@ app.UseRequestLocalization(localizationOptions);
 // =========================================================
 // SHOPPING CART SESSION
 // =========================================================
+
 app.UseSession();
 
 
 // =========================================================
 // AUTHENTICATION / AUTHORIZATION
 // =========================================================
+
 app.UseAuthentication();
 
 app.UseAuthorization();
@@ -178,12 +236,14 @@ app.UseAuthorization();
 // =========================================================
 // STATIC FILES
 // =========================================================
+
 app.MapStaticAssets();
 
 
 // =========================================================
 // ADMIN AREA ROUTE
 // =========================================================
+
 app.MapControllerRoute(
     name: "areas",
     pattern:
@@ -193,6 +253,7 @@ app.MapControllerRoute(
 // =========================================================
 // DEFAULT WEBSITE ROUTE
 // =========================================================
+
 app.MapControllerRoute(
     name: "default",
     pattern:
@@ -203,9 +264,12 @@ app.MapControllerRoute(
 // =========================================================
 // AUTOMATIC DATABASE MIGRATIONS
 // =========================================================
+
 using (var scope = app.Services.CreateScope())
 {
-    var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+    var db = scope.ServiceProvider
+        .GetRequiredService<ApplicationDbContext>();
+
     db.Database.Migrate();
 }
 
