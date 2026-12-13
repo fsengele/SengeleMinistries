@@ -1,239 +1,265 @@
+@using System.Globalization
+
 @{
-	ViewData["Title"] = "About";
+    var isFrench = CultureInfo.CurrentUICulture
+        .TwoLetterISOLanguageName == "fr";
+
+    ViewData["Title"] = isFrench ? "À propos" : "About";
 }
 
-<!DOCTYPE html>
-<html lang="fr">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>
+    /* HERO */
+    .about-hero {
+        background: #111111;
+        color: white;
+        padding: 65px 20px 55px;
+        text-align: center;
+    }
 
-    <title>À propos | Sengele Ministries</title>
+        .about-hero .eyebrow {
+            color: #c8a85b;
+            font-size: 1rem;
+            font-weight: 700;
+            letter-spacing: 5px;
+            text-transform: uppercase;
+            margin-bottom: 30px;
+        }
 
-    <style>
-            * {
-                box-sizing: border-box;
-                margin: 0;
-                padding: 0;
+    /* YOUTUBE VIDEO */
+    .about-video-container {
+        width: 100%;
+        max-width: 1000px;
+        margin: 0 auto;
+    }
+
+    .about-video-wrapper {
+        position: relative;
+        width: 100%;
+        aspect-ratio: 16 / 9;
+        background: #000;
+        overflow: hidden;
+        border-radius: 12px;
+        border: 1px solid rgba(200, 168, 91, 0.35);
+        box-shadow: 0 15px 45px rgba(0, 0, 0, 0.45);
+    }
+
+        .about-video-wrapper iframe {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            border: 0;
+        }
+
+    .gold-line {
+        width: 60px;
+        height: 2px;
+        background: #c8a85b;
+        margin: 30px auto 0;
+    }
+
+    /* MAIN CONTENT */
+    .about-content {
+        background: #f7f5ef;
+        color: #1b1b1b;
+        font-family: Arial, Helvetica, sans-serif;
+        line-height: 1.7;
+    }
+
+    .vision-container {
+        max-width: 1100px;
+        margin: auto;
+        padding: 90px 25px;
+    }
+
+    .vision-section {
+        display: grid;
+        grid-template-columns: 90px 1fr;
+        gap: 35px;
+        padding: 55px 0;
+        border-bottom: 1px solid #d9d4c8;
+        opacity: 1;
+        transform: none;
+        transition: opacity 0.8s ease, transform 0.8s ease;
+    }
+
+        .vision-section.animate-pending {
+            opacity: 0;
+            transform: translateY(30px);
+        }
+
+        .vision-section.visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .vision-section .number {
+            color: #c8a85b;
+            font-size: 1.1rem;
+            font-weight: 700;
+            letter-spacing: 2px;
+        }
+
+        .vision-section .section-label {
+            color: #9a7b38;
+            text-transform: uppercase;
+            letter-spacing: 3px;
+            font-size: 0.75rem;
+            font-weight: 700;
+            margin-bottom: 12px;
+        }
+
+        .vision-section h2 {
+            font-size: clamp(1.8rem, 4vw, 3rem);
+            line-height: 1.15;
+            margin-bottom: 22px;
+        }
+
+        .vision-section p {
+            max-width: 760px;
+            font-size: 1.05rem;
+            color: #444;
+            margin-bottom: 22px;
+        }
+
+        .vision-section strong {
+            color: #111;
+        }
+
+        /* BIBLE VERSES */
+        .vision-section .verse {
+            margin-top: 30px;
+            padding-left: 25px;
+            border-left: 2px solid #c8a85b;
+            max-width: 700px;
+        }
+
+            .vision-section .verse p {
+                font-family: Georgia, "Times New Roman", serif;
+                font-style: italic;
+                font-size: 1.08rem;
+                color: #252525;
+                margin-bottom: 7px;
             }
 
-            body {
-                font-family: Arial, Helvetica, sans-serif;
-                background: #f7f5ef;
-                color: #1b1b1b;
-                line-height: 1.7;
-            }
-
-            /* HERO */
-            .about-hero {
-                background: #111111;
-                color: white;
-                padding: 100px 20px 90px;
-                text-align: center;
-            }
-
-                .about-hero .eyebrow {
-                    color: #c8a85b;
-                    font-size: 0.8rem;
-                    font-weight: 700;
-                    letter-spacing: 4px;
-                    text-transform: uppercase;
-                    margin-bottom: 18px;
-                }
-
-                .about-hero h1 {
-                    font-size: clamp(2.5rem, 6vw, 5rem);
-                    line-height: 1;
-                    margin-bottom: 25px;
-                    font-weight: 800;
-                }
-
-                .about-hero p {
-                    max-width: 650px;
-                    margin: auto;
-                    color: #d5d5d5;
-                    font-size: 1.05rem;
-                }
-
-            .gold-line {
-                width: 60px;
-                height: 2px;
-                background: #c8a85b;
-                margin: 30px auto 0;
-            }
-
-            /* MAIN CONTENT */
-            .vision-container {
-                max-width: 1100px;
-                margin: auto;
-                padding: 90px 25px;
-            }
-
-            .vision-section {
-                display: grid;
-                grid-template-columns: 90px 1fr;
-                gap: 35px;
-                padding: 55px 0;
-                border-bottom: 1px solid #d9d4c8;
-                opacity: 0;
-                transform: translateY(30px);
-                transition: opacity 0.8s ease, transform 0.8s ease;
-            }
-
-                .vision-section.visible {
-                    opacity: 1;
-                    transform: translateY(0);
-                }
-
-            .number {
-                color: #c8a85b;
-                font-size: 1.1rem;
-                font-weight: 700;
-                letter-spacing: 2px;
-            }
-
-            .section-label {
+            .vision-section .verse span {
                 color: #9a7b38;
-                text-transform: uppercase;
-                letter-spacing: 3px;
-                font-size: 0.75rem;
+                font-size: 0.8rem;
                 font-weight: 700;
-                margin-bottom: 12px;
+                letter-spacing: 1px;
+                text-transform: uppercase;
             }
 
-            .vision-section h2 {
-                font-size: clamp(1.8rem, 4vw, 3rem);
-                line-height: 1.15;
+    /* FINAL STATEMENT */
+    .final-message {
+        background: #111;
+        color: white;
+        text-align: center;
+        padding: 90px 25px;
+    }
+
+        .final-message .small-title {
+            color: #c8a85b;
+            letter-spacing: 4px;
+            font-size: 0.75rem;
+            font-weight: 700;
+            margin-bottom: 20px;
+        }
+
+        .final-message h2 {
+            max-width: 850px;
+            margin: auto;
+            font-family: Georgia, "Times New Roman", serif;
+            font-size: clamp(2rem, 5vw, 4rem);
+            line-height: 1.2;
+            font-weight: 400;
+        }
+
+        .final-message strong {
+            color: #d6b766;
+        }
+
+    /* MOBILE */
+    @@media (max-width: 700px) {
+
+        .about-hero {
+            padding: 45px 15px 40px;
+        }
+
+            .about-hero .eyebrow {
+                font-size: 0.85rem;
+                letter-spacing: 3px;
                 margin-bottom: 22px;
             }
 
-            .vision-section p {
-                max-width: 760px;
-                font-size: 1.05rem;
-                color: #444;
-                margin-bottom: 22px;
+        .about-video-wrapper {
+            border-radius: 7px;
+        }
+
+        .vision-container {
+            padding: 45px 22px;
+        }
+
+        .vision-section {
+            grid-template-columns: 1fr;
+            gap: 12px;
+            padding: 45px 0;
+        }
+
+            .vision-section .number {
+                margin-bottom: 5px;
             }
 
-            .vision-section strong {
-                color: #111;
-            }
+        .final-message {
+            padding: 70px 22px;
+        }
+    }
 
-            /* VERSES */
-            .verse {
-                margin-top: 30px;
-                padding-left: 25px;
-                border-left: 2px solid #c8a85b;
-                max-width: 700px;
-            }
+    /* ACCESSIBILITY */
+    @@media (prefers-reduced-motion: reduce) {
 
-                .verse p {
-                    font-family: Georgia, "Times New Roman", serif;
-                    font-style: italic;
-                    font-size: 1.08rem;
-                    color: #252525;
-                    margin-bottom: 7px;
-                }
+        .vision-section,
+        .vision-section.animate-pending {
+            opacity: 1;
+            transform: none;
+            transition: none;
+        }
+    }
+</style>
 
-                .verse span {
-                    color: #9a7b38;
-                    font-size: 0.8rem;
-                    font-weight: 700;
-                    letter-spacing: 1px;
-                    text-transform: uppercase;
-                }
+<div class="about-content">
 
-            /* FINAL STATEMENT */
-            .final-message {
-                background: #111;
-                color: white;
-                text-align: center;
-                padding: 90px 25px;
-            }
-
-                .final-message .small-title {
-                    color: #c8a85b;
-                    letter-spacing: 4px;
-                    font-size: 0.75rem;
-                    font-weight: 700;
-                    margin-bottom: 20px;
-                }
-
-                .final-message h2 {
-                    max-width: 850px;
-                    margin: auto;
-                    font-family: Georgia, "Times New Roman", serif;
-                    font-size: clamp(2rem, 5vw, 4rem);
-                    line-height: 1.2;
-                    font-weight: 400;
-                }
-
-                .final-message strong {
-                    color: #d6b766;
-                }
-
-            /* MOBILE */
-             (max-width: 700px) {
-                .about-hero {
-                    padding: 75px 20px 65px;
-                }
-
-                .vision-container {
-                    padding: 45px 22px;
-                }
-
-                .vision-section {
-                    grid-template-columns: 1fr;
-                    gap: 12px;
-                    padding: 45px 0;
-                }
-
-                .number {
-                    margin-bottom: 5px;
-                }
-
-                .final-message {
-                    padding: 70px 22px;
-                }
-            }
-
-            /* Accessibility */
-             (prefers-reduced-motion: reduce) {
-                .vision-section {
-                    opacity: 1;
-                    transform: none;
-                    transition: none;
-                }
-            }
-    </style>
-</head>
-
-<body>
-
-    <!-- HERO -->
+    <!-- HERO WITH YOUTUBE VIDEO -->
     <section class="about-hero">
 
         <div class="eyebrow">
             Sengele Ministries
         </div>
 
-        <h1>
-            UNE VISION.<br>
-            UNE ESPÉRANCE.
-        </h1>
+        <div class="about-video-container">
 
-        <p>
-            Une vision née dans la prière pour rappeler à ceux
-            qui traversent la tempête que leur histoire
-            n'est pas terminée.
-        </p>
+            <div class="about-video-wrapper">
+
+                <iframe src="https://www.youtube.com/embed/fqACZNYE1Vw?rel=0"
+                        title="@(isFrench
+                        ? "La vision de Sengele Ministries"
+                        : "The Vision of Sengele Ministries")"
+                        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                        referrerpolicy="strict-origin-when-cross-origin"
+                        allowfullscreen>
+                </iframe>
+
+            </div>
+
+        </div>
 
         <div class="gold-line"></div>
 
     </section>
 
-
     <!-- THREE POINTS -->
-    <main class="vision-container">
+    <div class="vision-container">
 
         <!-- POINT 1 -->
         <section class="vision-section">
@@ -242,44 +268,87 @@
 
             <div>
 
-                <div class="section-label">
-                    Notre histoire
-                </div>
+                @if (isFrench)
+                {
+                    <div class="section-label">
+                        Notre histoire
+                    </div>
 
-                <h2>
-                    Sengele Ministries existe pour...
-                </h2>
+                    <h2>
+                        Sengele Ministries existe pour...
+                    </h2>
 
-                <p>
-                    Sengele Ministries est né d'une vision reçue dans la prière :
-                    <strong>
-                        la colombe revenant vers l'arche de Noé avec une
-                        feuille d'olivier.
-                    </strong>
-                    Après la tempête, ce signe annonçait que
-                    <strong>la vie était encore possible.</strong>
-                </p>
-
-                <p>
-                    C'est le message que Dieu a placé dans notre cœur :
-                    malgré la maladie, l'échec, le rejet ou l'abandon,
-                    <strong>
-                        votre histoire n'est pas terminée.
-                        Il y a encore de l'espérance.
-                    </strong>
-                </p>
-
-                <div class="verse">
                     <p>
-                        « Afin de vous donner un avenir et de l'espérance. »
+                        Sengele Ministries est né d'une vision reçue
+                        dans la prière :
+                        <strong>
+                            la colombe revenant vers l'arche de Noé
+                            avec une feuille d'olivier.
+                        </strong>
+                        Après la tempête, ce signe annonçait que
+                        <strong>la vie était encore possible.</strong>
                     </p>
-                    <span>Jérémie 29:11</span>
-                </div>
+
+                    <p>
+                        C'est le message que Dieu a placé dans notre
+                        cœur : malgré la maladie, l'échec, le rejet
+                        ou l'abandon,
+                        <strong>
+                            votre histoire n'est pas terminée.
+                            Il y a encore de l'espérance.
+                        </strong>
+                    </p>
+
+                    <div class="verse">
+                        <p>
+                            « Afin de vous donner un avenir
+                            et de l'espérance. »
+                        </p>
+                        <span>Jérémie 29:11</span>
+                    </div>
+                }
+                else
+                {
+                    <div class="section-label">
+                        Our Story
+                    </div>
+
+                    <h2>
+                        Sengele Ministries exists to...
+                    </h2>
+
+                    <p>
+                        Sengele Ministries was born from a vision
+                        received in prayer:
+                        <strong>
+                            the dove returning to Noah's ark
+                            with an olive leaf.
+                        </strong>
+                        After the storm, this sign announced that
+                        <strong>life was still possible.</strong>
+                    </p>
+
+                    <p>
+                        This is the message God placed in our hearts:
+                        despite sickness, failure, rejection,
+                        or abandonment,
+                        <strong>
+                            your story is not over.
+                            There is still hope.
+                        </strong>
+                    </p>
+
+                    <div class="verse">
+                        <p>
+                            "To give you a future and a hope."
+                        </p>
+                        <span>Jeremiah 29:11</span>
+                    </div>
+                }
 
             </div>
 
         </section>
-
 
         <!-- POINT 2 -->
         <section class="vision-section">
@@ -288,41 +357,82 @@
 
             <div>
 
-                <div class="section-label">
-                    Notre mission
-                </div>
+                @if (isFrench)
+                {
+                    <div class="section-label">
+                        Notre mission
+                    </div>
 
-                <h2>
-                    Porter un message d'espérance.
-                </h2>
+                    <h2>
+                        Porter un message d'espérance.
+                    </h2>
 
-                <p>
-                    Notre mission est de porter cette
-                    <strong>feuille d'olivier</strong>
-                    à ceux qui traversent leurs propres tempêtes
-                    et de leur annoncer :
-                    <strong>la vie continue encore.</strong>
-                </p>
-
-                <p>
-                    Par la prière et la Parole de Dieu,
-                    nous voulons conduire les personnes à retrouver
-                    l'espérance, à se relever et à croire qu'avec Dieu,
-                    <strong>un nouveau commencement est toujours possible.</strong>
-                </p>
-
-                <div class="verse">
                     <p>
-                        « Réjouissez-vous en espérance. Soyez patients
-                        dans l'affliction. Persévérez dans la prière. »
+                        Notre mission est de porter cette
+                        <strong>feuille d'olivier</strong>
+                        à ceux qui traversent leurs propres tempêtes
+                        et de leur annoncer :
+                        <strong>la vie continue encore.</strong>
                     </p>
-                    <span>Romains 12:12</span>
-                </div>
+
+                    <p>
+                        Par la prière et la Parole de Dieu,
+                        nous voulons conduire les personnes
+                        à retrouver l'espérance, à se relever
+                        et à croire qu'avec Dieu,
+                        <strong>
+                            un nouveau commencement est toujours possible.
+                        </strong>
+                    </p>
+
+                    <div class="verse">
+                        <p>
+                            « Réjouissez-vous en espérance.
+                            Soyez patients dans l'affliction.
+                            Persévérez dans la prière. »
+                        </p>
+                        <span>Romains 12:12</span>
+                    </div>
+                }
+                else
+                {
+                    <div class="section-label">
+                        Our Mission
+                    </div>
+
+                    <h2>
+                        Carrying a message of hope.
+                    </h2>
+
+                    <p>
+                        Our mission is to carry this
+                        <strong>olive leaf</strong>
+                        to those going through their own storms
+                        and remind them:
+                        <strong>life still goes on.</strong>
+                    </p>
+
+                    <p>
+                        Through prayer and the Word of God,
+                        we want to help people find hope again,
+                        rise up, and believe that with God,
+                        <strong>
+                            a new beginning is always possible.
+                        </strong>
+                    </p>
+
+                    <div class="verse">
+                        <p>
+                            "Rejoicing in hope; patient in tribulation;
+                            continuing instant in prayer."
+                        </p>
+                        <span>Romans 12:12</span>
+                    </div>
+                }
 
             </div>
 
         </section>
-
 
         <!-- POINT 3 -->
         <section class="vision-section">
@@ -331,95 +441,164 @@
 
             <div>
 
-                <div class="section-label">
-                    Ce que nous croyons
-                </div>
+                @if (isFrench)
+                {
+                    <div class="section-label">
+                        Ce que nous croyons
+                    </div>
 
-                <h2>
-                    La prière est notre source.
-                </h2>
+                    <h2>
+                        La prière est notre source.
+                    </h2>
 
-                <p>
-                    Nous croyons que
-                    <strong>
-                        la prière est la source d'une vie qui demeure
-                        dans l'espérance.
-                    </strong>
-                </p>
-
-                <p>
-                    Nous croyons également que le visible n'est pas
-                    toute la réalité et que
-                    <strong>
-                        le monde physique trouve sa véritable force
-                        dans le monde spirituel.
-                    </strong>
-                    C'est pourquoi nous choisissons de prier,
-                    d'intercéder et de marcher par la foi,
-                    même lorsque nos yeux ne voient encore rien.
-                </p>
-
-                <div class="verse">
                     <p>
-                        « Car nous marchons par la foi et non par la vue. »
+                        Nous croyons que
+                        <strong>
+                            la prière est la source d'une vie
+                            qui demeure dans l'espérance.
+                        </strong>
                     </p>
-                    <span>2 Corinthiens 5:7</span>
-                </div>
+
+                    <p>
+                        Nous croyons également que le visible
+                        n'est pas toute la réalité et que
+                        <strong>
+                            le monde physique trouve sa véritable
+                            force dans le monde spirituel.
+                        </strong>
+                        C'est pourquoi nous choisissons de prier,
+                        d'intercéder et de marcher par la foi,
+                        même lorsque nos yeux ne voient encore rien.
+                    </p>
+
+                    <div class="verse">
+                        <p>
+                            « Car nous marchons par la foi
+                            et non par la vue. »
+                        </p>
+                        <span>2 Corinthiens 5:7</span>
+                    </div>
+                }
+                else
+                {
+                    <div class="section-label">
+                        What We Believe
+                    </div>
+
+                    <h2>
+                        Prayer is our source.
+                    </h2>
+
+                    <p>
+                        We believe that
+                        <strong>
+                            prayer is the source of a life
+                            that remains in hope.
+                        </strong>
+                    </p>
+
+                    <p>
+                        We also believe that what we see
+                        is not the whole reality and that
+                        <strong>
+                            the physical world finds its true
+                            strength in the spiritual world.
+                        </strong>
+                        That is why we choose to pray,
+                        intercede, and walk by faith,
+                        even when our eyes cannot yet see anything.
+                    </p>
+
+                    <div class="verse">
+                        <p>
+                            "For we walk by faith, not by sight."
+                        </p>
+                        <span>2 Corinthians 5:7</span>
+                    </div>
+                }
 
             </div>
 
         </section>
 
-    </main>
-
+    </div>
 
     <!-- FINAL MESSAGE -->
     <section class="final-message">
 
-        <div class="small-title">
-            HOPE • PRAYER • THE WORD
-        </div>
+        @if (isFrench)
+        {
+            <div class="small-title">
+                ESPÉRANCE • PRIÈRE • LA PAROLE
+            </div>
 
-        <h2>
-            Après la tempête,<br>
-            <strong>il y a encore une espérance.</strong>
-        </h2>
+            <h2>
+                Après la tempête,<br />
+                <strong>il y a encore une espérance.</strong>
+            </h2>
+        }
+        else
+        {
+            <div class="small-title">
+                HOPE • PRAYER • THE WORD
+            </div>
+
+            <h2>
+                After the storm,<br />
+                <strong>there is still hope.</strong>
+            </h2>
+        }
 
     </section>
 
+</div>
 
-    <script>
-            document.addEventListener("DOMContentLoaded", function () {
+<script>
+    document.addEventListener("DOMContentLoaded", function() {
 
-                const sections = document.querySelectorAll(".vision-section");
+        const sections = document.querySelectorAll(
+            ".about-content .vision-section"
+        );
 
-                if (!("IntersectionObserver" in window)) {
-                    sections.forEach(section => {
-                        section.classList.add("visible");
-                    });
-                    return;
-                }
+        const reducedMotion = window.matchMedia(
+            "(prefers-reduced-motion: reduce)"
+        ).matches;
 
-                const observer = new IntersectionObserver(
-                    function (entries) {
-                        entries.forEach(function (entry) {
-                            if (entry.isIntersecting) {
-                                entry.target.classList.add("visible");
-                                observer.unobserve(entry.target);
-                            }
-                        });
-                    },
-                    {
-                        threshold: 0.15
+        if (!("IntersectionObserver" in window) || reducedMotion) {
+            return;
+        }
+
+        const observer = new IntersectionObserver(
+            function(entries) {
+
+                entries.forEach(function(entry) {
+
+                    if (entry.isIntersecting) {
+
+                        entry.target.classList.remove(
+                            "animate-pending"
+                        );
+
+                        entry.target.classList.add("visible");
+
+                        observer.unobserve(entry.target);
                     }
-                );
 
-                sections.forEach(function (section) {
-                    observer.observe(section);
                 });
 
-            });
-    </script>
+            },
+            {
+                threshold: 0.15
+            }
+        );
 
-</body>
-</html>
+        sections.forEach(function(section) {
+
+            section.classList.add("animate-pending");
+
+            observer.observe(section);
+
+        });
+
+    });
+</script>
