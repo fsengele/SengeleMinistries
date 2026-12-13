@@ -1,4 +1,3 @@
-
 using System;
 using System.ComponentModel.DataAnnotations;
 
@@ -26,6 +25,16 @@ namespace SengeleMinistries.Models
         [DataType(DataType.Currency)]
         public decimal Price { get; set; }
 
+        [Range(0, 1000000)]
+        [DataType(DataType.Currency)]
+        public decimal? SalePrice { get; set; }
+
+        [StringLength(3)]
+        public string Currency { get; set; } = "USD";
+
+        [StringLength(200)]
+        public string? Brand { get; set; }
+
         // ==========================================
         // PRODUCT IMAGES
         // ==========================================
@@ -52,6 +61,9 @@ namespace SengeleMinistries.Models
 
         public int? StockQuantity { get; set; }
 
+        [StringLength(50)]
+        public string? Availability { get; set; }
+
         // ==========================================
         // PRODUCT TYPE
         // ==========================================
@@ -63,6 +75,24 @@ namespace SengeleMinistries.Models
         [StringLength(2000)]
         [Url]
         public string? AffiliateUrl { get; set; }
+
+        // ==========================================
+        // AFFILIATE NETWORK
+        // ==========================================
+
+        [StringLength(50)]
+        public string? AffiliateProvider { get; set; }
+
+        [StringLength(200)]
+        public string? ExternalProductId { get; set; }
+
+        [StringLength(100)]
+        public string? AdvertiserId { get; set; }
+
+        [StringLength(200)]
+        public string? AdvertiserName { get; set; }
+
+        public DateTime? LastSyncedAt { get; set; }
 
         // ==========================================
         // SHIPPING INFORMATION
@@ -80,11 +110,9 @@ namespace SengeleMinistries.Models
         [Range(0.01, 10000)]
         public decimal? LengthIn { get; set; }
 
-        // Product width in inches
         [Range(0.01, 10000)]
         public decimal? WidthIn { get; set; }
 
-        // Product height in inches
         [Range(0.01, 10000)]
         public decimal? HeightIn { get; set; }
 
