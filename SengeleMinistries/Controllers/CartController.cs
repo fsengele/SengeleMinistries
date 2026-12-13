@@ -65,11 +65,27 @@ namespace SengeleMinistries.Controllers
                 return NotFound();
             }
 
-            // Affiliate products are purchased on Amazon, not in this cart.
-            if (product.ProductType == "AmazonAffiliate")
+            // Only Sengele Ministries own products
+            // can be purchased through the local cart.
+            if (product.ProductType != "OwnProduct")
             {
-                TempData["CartError"] = "This product must be purchased on Amazon.";
-                return RedirectToAction("Details", "Shop", new { id = productId });
+                TempData["CartError"] =
+                    product.ProductType switch
+                    {
+                        "AmazonAffiliate" =>
+                            "This product must be purchased on Amazon.",
+
+                        "AwinAffiliate" =>
+                            "This product must be purchased on our partner's website.",
+
+                        _ =>
+                            "This product cannot be purchased through our shopping cart."
+                    };
+
+                return RedirectToAction(
+                    "Details",
+                    "Shop",
+                    new { id = productId });
             }
 
             // Product out of stock
@@ -201,12 +217,17 @@ namespace SengeleMinistries.Controllers
                 return RedirectToAction(nameof(Index));
             }
 
-            // Remove an item if it has since become an Amazon affiliate product.
-            if (product.ProductType == "AmazonAffiliate")
+            // Remove affiliate or unsupported product types
+            // from the local shopping cart.
+            if (product.ProductType != "OwnProduct")
             {
                 _context.ShoppingCartItems.Remove(cartItem);
+
                 await _context.SaveChangesAsync();
-                TempData["CartError"] = "Amazon products cannot be kept in this cart.";
+
+                TempData["CartError"] =
+                    "This product cannot be kept in our shopping cart.";
+
                 return RedirectToAction(nameof(Index));
             }
 
@@ -407,9 +428,11 @@ namespace SengeleMinistries.Controllers
                         p.ProductId ==
                         databaseItem.ProductId);
 
-                // Do not display affiliate or unpublished products in the local cart.
-                if (product == null || !product.IsPublished ||
-                    product.ProductType == "AmazonAffiliate")
+                // Only published own products
+                // can appear in the local shopping cart.
+                if (product == null ||
+                    !product.IsPublished ||
+                    product.ProductType != "OwnProduct")
                 {
                     continue;
                 }
