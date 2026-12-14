@@ -34,7 +34,27 @@
 	</url>
 
 	<url>
+		<loc>https://www.sengeleministries.com/Home/Donate</loc>
+	</url>
+
+	<url>
 		<loc>https://www.sengeleministries.com/Shop</loc>
+	</url>
+
+	<url>
+		<loc>https://www.sengeleministries.com/Shop/Category?category=Books</loc>
+	</url>
+
+	<url>
+		<loc>https://www.sengeleministries.com/Shop/Category?category=Teachings</loc>
+	</url>
+
+	<url>
+		<loc>https://www.sengeleministries.com/Shop/Category?category=EventCollections</loc>
+	</url>
+
+	<url>
+		<loc>https://www.sengeleministries.com/Shop/Category?category=Apparel</loc>
 	</url>
 
 </urlset>
