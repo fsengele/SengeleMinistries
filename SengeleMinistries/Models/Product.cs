@@ -36,6 +36,14 @@ namespace SengeleMinistries.Models
         public string? Brand { get; set; }
 
         // ==========================================
+        // PRODUCT AUDIENCE
+        // ==========================================
+
+        // Men, Women, Kids, Unisex, Unknown
+        [StringLength(30)]
+        public string? Audience { get; set; }
+
+        // ==========================================
         // PRODUCT IMAGES
         // ==========================================
 
@@ -85,6 +93,10 @@ namespace SengeleMinistries.Models
 
         [StringLength(200)]
         public string? ExternalProductId { get; set; }
+
+        // Parent identifier used to group product variants.
+        [StringLength(200)]
+        public string? ExternalParentProductId { get; set; }
 
         [StringLength(100)]
         public string? AdvertiserId { get; set; }

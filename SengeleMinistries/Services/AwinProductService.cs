@@ -1,11 +1,13 @@
-﻿
-using CsvHelper;
+﻿using CsvHelper;
 using CsvHelper.Configuration;
 using Microsoft.EntityFrameworkCore;
 using SengeleMinistries.Data;
 using SengeleMinistries.Models;
 using System.Globalization;
 using System.IO.Compression;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.RegularExpressions;
 
 namespace SengeleMinistries.Services
 {
@@ -15,24 +17,111 @@ namespace SengeleMinistries.Services
         private readonly HttpClient _httpClient;
         private readonly IConfiguration _configuration;
         private readonly ILogger<AwinProductService> _logger;
+        private readonly IndexNowService _indexNowService;
 
-        private static readonly SemaphoreSlim ImportLock =
-            new SemaphoreSlim(1, 1);
+        private static readonly SemaphoreSlim ImportLock = new(1, 1);
+
+        private const long MaxDownloadBytes = 100L * 1024 * 1024;
+        private const long MaxCsvBytes = 256L * 1024 * 1024;
+        private const int BatchSize = 500;
 
         public AwinProductService(
             ApplicationDbContext context,
             HttpClient httpClient,
             IConfiguration configuration,
-            ILogger<AwinProductService> logger)
+            ILogger<AwinProductService> logger,
+            IndexNowService indexNowService)
         {
             _context = context;
             _httpClient = httpClient;
             _configuration = configuration;
             _logger = logger;
+            _indexNowService = indexNowService;
+        }
+
+        private async Task SaveAndNotifyIndexNowAsync(
+            CancellationToken cancellationToken)
+        {
+            _context.ChangeTracker.DetectChanges();
+
+            var changedUrls = _context.ChangeTracker
+                .Entries<Product>()
+                .Where(entry =>
+                    entry.State == EntityState.Modified &&
+                    entry.Entity.IsPublished &&
+                    entry.Properties.Any(property =>
+                        property.IsModified &&
+                        property.Metadata.Name != nameof(Product.UpdatedAt) &&
+                        property.Metadata.Name != nameof(Product.LastSyncedAt)))
+                .Select(entry =>
+                    $"https://www.sengeleministries.com/Shop/Details/{entry.Entity.ProductId}")
+                .Distinct()
+                .ToList();
+
+            await _context.SaveChangesAsync(cancellationToken);
+
+            if (changedUrls.Count == 0)
+            {
+                return;
+            }
+
+            try
+            {
+                await _indexNowService.SubmitUrlsAsync(
+                    changedUrls, cancellationToken);
+            }
+            catch (OperationCanceledException)
+                when (cancellationToken.IsCancellationRequested)
+            {
+                throw;
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(
+                    "[AWIN] IndexNow notification failed: {ErrorType}",
+                    ex.GetType().Name);
+            }
         }
 
         // ==========================================
-        // FULL CATALOG IMPORT
+        // CONFIGURED PARTNERS
+        // ==========================================
+
+        private Dictionary<string, string> GetConfiguredFeeds()
+        {
+            var feeds = new Dictionary<string, string>(
+                StringComparer.OrdinalIgnoreCase);
+
+            var originalFeed = _configuration["Awin:FeedUrl"];
+
+            if (!string.IsNullOrWhiteSpace(originalFeed))
+            {
+                feeds["SimpleProject"] = originalFeed.Trim();
+            }
+
+            foreach (var feed in _configuration
+                .GetSection("Awin:Feeds")
+                .GetChildren())
+            {
+                if (!string.IsNullOrWhiteSpace(feed.Value))
+                {
+                    feeds[feed.Key] = feed.Value.Trim();
+                }
+            }
+
+            return feeds;
+        }
+
+        public List<string> GetConfiguredPartners()
+        {
+            return GetConfiguredFeeds()
+                .Keys
+                .OrderBy(x => x)
+                .ToList();
+        }
+
+        // ==========================================
+        // PUBLIC IMPORT METHODS
         // ==========================================
 
         public Task<int> ImportFullCatalogAsync(
@@ -43,138 +132,238 @@ namespace SengeleMinistries.Services
                 cancellationToken);
         }
 
-        // ==========================================
-        // DOWNLOAD AND IMPORT AWIN PRODUCT FEED
-        // ==========================================
-
-        public async Task<int> ImportProductsAsync(
+        public Task<int> ImportProductsAsync(
             int maxProducts = 5,
             CancellationToken cancellationToken = default)
         {
-            string stage = "Configuration";
+            return ImportSelectedProductsAsync(
+                "All",
+                "All",
+                maxProducts,
+                cancellationToken);
+        }
 
+        public Task<int> ImportPartnerAsync(
+            string partnerName,
+            int maxProducts = 5,
+            CancellationToken cancellationToken = default)
+        {
+            return ImportSelectedProductsAsync(
+                partnerName,
+                "All",
+                maxProducts,
+                cancellationToken);
+        }
+
+        public async Task<int> ImportSelectedProductsAsync(
+            string partnerName,
+            string audience,
+            int maxProducts = 5,
+            CancellationToken cancellationToken = default)
+        {
             if (maxProducts <= 0)
             {
                 throw new ArgumentOutOfRangeException(
                     nameof(maxProducts));
             }
 
+            partnerName = string.IsNullOrWhiteSpace(partnerName)
+                ? "All"
+                : partnerName.Trim();
+
+            audience = NormalizeAudience(audience);
+
+            if (audience == "invalid")
+            {
+                throw new ArgumentException("Invalid audience.");
+            }
+
             await ImportLock.WaitAsync(cancellationToken);
 
             try
             {
-                _logger.LogInformation(
-                    "[AWIN] Starting product import. Limit: {Limit}",
-                    maxProducts);
+                var feeds = GetConfiguredFeeds();
 
-                var feedUrl =
-                    _configuration["Awin:FeedUrl"];
-
-                if (string.IsNullOrWhiteSpace(feedUrl))
+                if (feeds.Count == 0)
                 {
                     throw new InvalidOperationException(
-                        "Awin feed URL is not configured.");
+                        "No Awin feeds are configured.");
                 }
 
+                if (!partnerName.Equals(
+                    "All",
+                    StringComparison.OrdinalIgnoreCase))
+                {
+                    if (!feeds.TryGetValue(
+                        partnerName,
+                        out var selectedUrl))
+                    {
+                        throw new InvalidOperationException(
+                            "The selected partner is not configured.");
+                    }
+
+                    feeds = new Dictionary<string, string>(
+                        StringComparer.OrdinalIgnoreCase)
+                    {
+                        [partnerName] = selectedUrl
+                    };
+                }
+
+                int totalImported = 0;
+
+                var failedFeeds = new List<string>();
+
+                foreach (var feed in feeds)
+                {
+                    cancellationToken.ThrowIfCancellationRequested();
+
+                    try
+                    {
+                        totalImported += await ImportSingleFeedAsync(
+                            feed.Key,
+                            feed.Value,
+                            audience,
+                            maxProducts,
+                            cancellationToken);
+                    }
+                    catch (OperationCanceledException)
+                        when (cancellationToken.IsCancellationRequested)
+                    {
+                        throw;
+                    }
+                    catch (Exception ex)
+                    {
+                        failedFeeds.Add(feed.Key);
+
+                        _logger.LogError(
+                            "[AWIN] Partner {Partner} failed. Type: {Type}",
+                            feed.Key,
+                            ex.GetType().Name);
+                    }
+                }
+
+                if (failedFeeds.Count > 0)
+                {
+                    throw new InvalidOperationException(
+                        "One or more Awin feeds failed. " +
+                        "Some products may already have been saved.");
+                }
+
+                return totalImported;
+            }
+            finally
+            {
+                ImportLock.Release();
+            }
+        }
+
+        // ==========================================
+        // INTERNAL FEED PRODUCT
+        // ==========================================
+
+        private sealed class FeedProduct
+        {
+            public string ExternalId { get; set; } = string.Empty;
+            public string AdvertiserId { get; set; } = string.Empty;
+            public string? AdvertiserName { get; set; }
+            public string? ParentId { get; set; }
+            public string GroupKey { get; set; } = string.Empty;
+            public string Audience { get; set; } = "unknown";
+            public string? Title { get; set; }
+            public string? Description { get; set; }
+            public string? ShortDescription { get; set; }
+            public string? Category { get; set; }
+            public string? Brand { get; set; }
+            public string? AffiliateUrl { get; set; }
+            public string? ImageUrl { get; set; }
+            public List<string> AdditionalImages { get; set; } = new();
+            public string Availability { get; set; } = "unknown";
+            public decimal Price { get; set; }
+            public decimal? SalePrice { get; set; }
+            public string Currency { get; set; } = "USD";
+            public bool HasValidOffer { get; set; }
+
+            public bool IsDreamPairs => AdvertiserId == "76022";
+        }
+
+        // ==========================================
+        // DOWNLOAD AND IMPORT FEED
+        // ==========================================
+
+        private async Task<int> ImportSingleFeedAsync(
+            string partnerName,
+            string feedUrl,
+            string audience,
+            int maxProducts,
+            CancellationToken cancellationToken)
+        {
+            string stage = "Configuration";
+
+            try
+            {
                 if (!Uri.TryCreate(
-                    feedUrl.Trim(),
+                    feedUrl,
                     UriKind.Absolute,
                     out var feedUri) ||
                     feedUri.Scheme != Uri.UriSchemeHttps)
                 {
                     throw new InvalidOperationException(
-                        "Awin feed URL must be a valid HTTPS URL.");
+                        "Awin feed URL must use HTTPS.");
                 }
 
-                // ======================================
-                // DOWNLOAD PRODUCT FEED
-                // ======================================
+                // ==================================
+                // DOWNLOAD
+                // ==================================
 
-                stage = "HTTP Download";
+                stage = "Download";
 
                 using var timeoutSource =
-                    CancellationTokenSource
-                        .CreateLinkedTokenSource(
-                            cancellationToken);
+                    CancellationTokenSource.CreateLinkedTokenSource(
+                        cancellationToken);
 
                 timeoutSource.CancelAfter(
                     TimeSpan.FromMinutes(2));
-
-                var downloadToken = timeoutSource.Token;
 
                 using var response =
                     await _httpClient.GetAsync(
                         feedUri,
                         HttpCompletionOption.ResponseHeadersRead,
-                        downloadToken);
-
-                _logger.LogInformation(
-                    "[AWIN] HTTP status code: {StatusCode}",
-                    (int)response.StatusCode);
+                        timeoutSource.Token);
 
                 response.EnsureSuccessStatusCode();
 
-                // ======================================
-                // READ DOWNLOADED FILE
-                // ======================================
-
-                stage = "Read Downloaded File";
-
-                const long maxDownloadBytes =
-                    50L * 1024 * 1024;
-
-                if (response.Content.Headers.ContentLength
-                    > maxDownloadBytes)
+                if (response.Content.Headers.ContentLength >
+                    MaxDownloadBytes)
                 {
                     throw new InvalidDataException(
-                        "Awin feed exceeds the download limit.");
+                        "Feed exceeds download limit.");
                 }
 
                 await using var responseStream =
                     await response.Content.ReadAsStreamAsync(
-                        downloadToken);
+                        timeoutSource.Token);
 
-                using var memoryStream =
-                    new MemoryStream();
+                using var memoryStream = new MemoryStream();
 
-                var buffer = new byte[81920];
-
-                int bytesRead;
-
-                while ((bytesRead =
-                    await responseStream.ReadAsync(
-                        buffer.AsMemory(),
-                        downloadToken)) > 0)
-                {
-                    if (memoryStream.Length + bytesRead >
-                        maxDownloadBytes)
-                    {
-                        throw new InvalidDataException(
-                            "Awin feed exceeds the download limit.");
-                    }
-
-                    await memoryStream.WriteAsync(
-                        buffer.AsMemory(0, bytesRead),
-                        downloadToken);
-                }
+                await CopyWithLimitAsync(
+                    responseStream,
+                    memoryStream,
+                    MaxDownloadBytes,
+                    timeoutSource.Token);
 
                 if (memoryStream.Length == 0)
                 {
                     throw new InvalidDataException(
-                        "Awin returned an empty file.");
+                        "Empty Awin feed.");
                 }
-
-                _logger.LogInformation(
-                    "[AWIN] Downloaded file size: {FileSize} bytes",
-                    memoryStream.Length);
 
                 memoryStream.Position = 0;
 
-                // ======================================
-                // DETECT GZIP OR STANDARD CSV
-                // ======================================
+                // ==================================
+                // GZIP DETECTION
+                // ==================================
 
-                stage = "File Format Detection";
+                stage = "Decompression";
 
                 int firstByte = memoryStream.ReadByte();
                 int secondByte = memoryStream.ReadByte();
@@ -185,121 +374,400 @@ namespace SengeleMinistries.Services
                     firstByte == 0x1F &&
                     secondByte == 0x8B;
 
-                _logger.LogInformation(
-                    "[AWIN] Detected file format: {FileFormat}",
-                    isGzip ? "GZIP" : "Uncompressed");
+                using var decompressedStream =
+                    new MemoryStream();
 
-                using Stream csvStream = isGzip
-                    ? new GZipStream(
-                        memoryStream,
-                        CompressionMode.Decompress,
-                        leaveOpen: true)
+                if (isGzip)
+                {
+                    using var gzipStream =
+                        new GZipStream(
+                            memoryStream,
+                            CompressionMode.Decompress,
+                            leaveOpen: true);
+
+                    await CopyWithLimitAsync(
+                        gzipStream,
+                        decompressedStream,
+                        MaxCsvBytes,
+                        cancellationToken);
+
+                    decompressedStream.Position = 0;
+                }
+
+                Stream csvStream = isGzip
+                    ? decompressedStream
                     : memoryStream;
 
-                using var reader =
-                    new StreamReader(csvStream);
+                using var reader = new StreamReader(csvStream);
 
-                // ======================================
+                // ==================================
                 // CSV CONFIGURATION
-                // ======================================
+                // ==================================
 
-                stage = "CSV Header Validation";
+                stage = "CSV Headers";
 
-                var csvConfig = new CsvConfiguration(
-                    CultureInfo.InvariantCulture)
-                {
-                    HasHeaderRecord = true,
-                    Delimiter = ",",
-                    TrimOptions = TrimOptions.Trim,
+                var csvConfig =
+                    new CsvConfiguration(
+                        CultureInfo.InvariantCulture)
+                    {
+                        HasHeaderRecord = true,
+                        Delimiter = ",",
+                        TrimOptions = TrimOptions.Trim,
+                        ExceptionMessagesContainRawData = false,
 
-                    ExceptionMessagesContainRawData = false,
+                        PrepareHeaderForMatch = args =>
+                            args.Header.Trim().ToLowerInvariant()
+                    };
 
-                    PrepareHeaderForMatch = args =>
-                        args.Header.Trim().ToLowerInvariant()
-                };
-
-                using var csv =
-                    new CsvReader(reader, csvConfig);
+                using var csv = new CsvReader(reader, csvConfig);
 
                 if (!await csv.ReadAsync())
                 {
-                    throw new InvalidDataException(
-                        "Awin CSV file is empty.");
+                    throw new InvalidDataException("CSV is empty.");
                 }
 
                 csv.ReadHeader();
 
-                var headers =
-                    csv.HeaderRecord ?? Array.Empty<string>();
+                var headers = new HashSet<string>(
+                    (csv.HeaderRecord ?? Array.Empty<string>())
+                        .Select(x => x.Trim()),
+                    StringComparer.OrdinalIgnoreCase);
 
-                var availableHeaders =
-                    new HashSet<string>(
-                        headers.Select(h => h.Trim()),
-                        StringComparer.OrdinalIgnoreCase);
+                bool isGoogleFormat =
+                    headers.Contains("id") &&
+                    headers.Contains("advertiser_id") &&
+                    headers.Contains("title");
 
-                string[] requiredHeaders =
+                bool isClassicFormat =
+                    headers.Contains("aw_product_id") &&
+                    headers.Contains("merchant_id") &&
+                    headers.Contains("product_name");
+
+                if (!isGoogleFormat && !isClassicFormat)
                 {
-                    "id",
-                    "advertiser_id",
-                    "title",
-                    "aw_deep_link",
-                    "availability",
-                    "price"
-                };
-
-                var missingHeaders =
-                    requiredHeaders
-                        .Where(h =>
-                            !availableHeaders.Contains(h))
-                        .ToList();
-
-                if (missingHeaders.Any())
-                {
-                    _logger.LogWarning(
-                        "[AWIN] Missing required CSV columns: {Columns}",
-                        string.Join(", ", missingHeaders));
-
                     throw new InvalidDataException(
-                        "Awin CSV format does not match the expected feed.");
+                        "Unsupported Awin format.");
                 }
 
-                string? ReadOptionalField(string name)
+                string[] requiredHeaders = isGoogleFormat
+                    ? new[]
+                    {
+                        "id",
+                        "advertiser_id",
+                        "title",
+                        "aw_deep_link",
+                        "availability",
+                        "price"
+                    }
+                    : new[]
+                    {
+                        "aw_product_id",
+                        "merchant_id",
+                        "product_name",
+                        "aw_deep_link",
+                        "search_price",
+                        "currency",
+                        "in_stock"
+                    };
+
+                if (requiredHeaders.Any(x => !headers.Contains(x)))
                 {
-                    return availableHeaders.Contains(name)
-                        ? csv.GetField(name)
+                    throw new InvalidDataException(
+                        "Required CSV columns are missing.");
+                }
+
+                string? ReadField(string name)
+                {
+                    return headers.Contains(name)
+                        ? csv.GetField(
+                            name.ToLowerInvariant())?.Trim()
                         : null;
                 }
 
-                // ======================================
-                // IMPORT COUNTERS
-                // ======================================
+                // ==================================
+                // READ AND GROUP ENTIRE FEED
+                // ==================================
 
-                int importedCount = 0;
+                stage = "Catalog Grouping";
+
+                var feedProducts = new List<FeedProduct>();
+
+                var processedIds =
+                    new HashSet<(string, string)>();
+
                 int rowsRead = 0;
                 int skippedCount = 0;
-                int createdCount = 0;
-                int updatedCount = 0;
-                int unavailableCount = 0;
-                int duplicateCount = 0;
 
-                var syncTime = DateTime.UtcNow;
+                while (await csv.ReadAsync())
+                {
+                    cancellationToken.ThrowIfCancellationRequested();
 
-                var processedProducts =
-                    new HashSet<(string AdvertiserId,
-                                 string ExternalProductId)>();
+                    rowsRead++;
 
-                // ======================================
-                // LOAD EXISTING AWIN PRODUCTS
-                // ======================================
+                    string? externalId = isGoogleFormat
+                        ? ReadField("id")
+                        : ReadField("aw_product_id");
 
-                stage = "Load Existing Products";
+                    string? advertiserId = isGoogleFormat
+                        ? ReadField("advertiser_id")
+                        : ReadField("merchant_id");
+
+                    if (string.IsNullOrWhiteSpace(externalId) ||
+                        string.IsNullOrWhiteSpace(advertiserId) ||
+                        externalId.Length > 200 ||
+                        advertiserId.Length > 100)
+                    {
+                        skippedCount++;
+                        continue;
+                    }
+
+                    var identity = (
+                        advertiserId.ToUpperInvariant(),
+                        externalId.ToUpperInvariant()
+                    );
+
+                    if (!processedIds.Add(identity))
+                    {
+                        skippedCount++;
+                        continue;
+                    }
+
+                    bool isDreamPairs = advertiserId == "76022";
+
+                    string? title = isGoogleFormat
+                        ? ReadField("title")
+                        : ReadField("product_name");
+
+                    string? description =
+                        ReadField("description");
+
+                    string? merchantUrl = FirstNonEmpty(
+                        ReadField("merchant_deep_link"),
+                        ReadField("link"));
+
+                    string? parentId = FirstNonEmpty(
+                        ReadField("parent_product_id"),
+                        ReadField("item_group_id"));
+
+                    if (parentId != null &&
+                        (parentId.Length > 200 ||
+                         parentId == "0" ||
+                         parentId.Equals(
+                             "null",
+                             StringComparison.OrdinalIgnoreCase)))
+                    {
+                        parentId = null;
+                    }
+
+                    // ==================================
+                    // PERMANENT DREAM PAIRS MODEL KEY
+                    // ==================================
+
+                    string? merchantModelKey =
+                        GetMerchantModelKey(merchantUrl);
+
+                    if (isDreamPairs &&
+                        parentId == null &&
+                        merchantModelKey != null)
+                    {
+                        parentId = "URL:" + Convert.ToHexString(
+                            SHA256.HashData(
+                                Encoding.UTF8.GetBytes(
+                                    merchantModelKey
+                                        .ToUpperInvariant())));
+                    }
+
+                    string? category = isGoogleFormat
+                        ? FirstNonEmpty(
+                            ReadField("google_product_category"),
+                            ReadField("product_type"))
+                        : FirstNonEmpty(
+                            ReadField("merchant_product_category_path"),
+                            ReadField("merchant_category"),
+                            ReadField("category_name"));
+
+                    string productAudience = "unknown";
+
+                    if (isDreamPairs)
+                    {
+                        category = "Shoes & Accessories";
+
+                        productAudience = DetectProductAudience(
+                            FirstNonEmpty(
+                                ReadField("Fashion:suitable_for"),
+                                ReadField("suitable_for")),
+                            ReadField("gender"),
+                            title,
+                            FirstNonEmpty(
+                                ReadField("merchant_product_third_category"),
+                                ReadField("category_name")),
+                            FirstNonEmpty(
+                                ReadField("merchant_product_second_category"),
+                                ReadField("merchant_category")),
+                            merchantUrl,
+                            description);
+                    }
+
+                    string? imageUrl = isGoogleFormat
+                        ? ReadField("image_link")
+                        : FirstValidImage(
+                            ReadField("merchant_image_url"),
+                            ReadField("large_image"),
+                            ReadField("aw_image_url"));
+
+                    if (!IsValidUrl(imageUrl, 1000))
+                    {
+                        imageUrl = null;
+                    }
+
+                    string? affiliateUrl =
+                        ReadField("aw_deep_link");
+
+                    string availability = isGoogleFormat
+                        ? NormalizeAvailability(
+                            ReadField("availability"))
+                        : NormalizeClassicAvailability(
+                            ReadField("in_stock"),
+                            ReadField("stock_status"),
+                            ReadField("pre_order"),
+                            ReadField("is_for_sale"));
+
+                    decimal price = 0;
+                    decimal? salePrice = null;
+                    string currency = string.Empty;
+
+                    bool validPrice;
+
+                    if (isGoogleFormat)
+                    {
+                        validPrice = TryParsePrice(
+                            ReadField("price"),
+                            out price,
+                            out currency);
+
+                        if (validPrice &&
+                            TryParsePrice(
+                                ReadField("sale_price"),
+                                out decimal parsedSalePrice,
+                                out string saleCurrency) &&
+                            saleCurrency == currency &&
+                            parsedSalePrice < price)
+                        {
+                            salePrice = parsedSalePrice;
+                        }
+                    }
+                    else
+                    {
+                        currency =
+                            ReadField("currency")?.ToUpperInvariant()
+                            ?? string.Empty;
+
+                        validPrice = TryParseClassicPrice(
+                            ReadField("search_price"),
+                            currency,
+                            out price);
+                    }
+
+                    bool validOffer =
+                        availability == "in_stock" &&
+                        validPrice &&
+                        currency == "USD" &&
+                        !string.IsNullOrWhiteSpace(title) &&
+                        IsValidAwinLink(affiliateUrl);
+
+                    string groupKey = isDreamPairs
+                        ? parentId != null
+                            ? "PARENT:" + parentId
+                            : "PRODUCT:" + externalId
+                        : "PRODUCT:" + externalId;
+
+                    var item = new FeedProduct
+                    {
+                        ExternalId = externalId,
+
+                        AdvertiserId = advertiserId,
+
+                        AdvertiserName = isGoogleFormat
+                            ? ReadField("advertiser_name")
+                            : ReadField("merchant_name"),
+
+                        ParentId = parentId,
+
+                        GroupKey = groupKey,
+
+                        Audience = productAudience,
+
+                        Title = title,
+
+                        Description = description,
+
+                        ShortDescription = FirstNonEmpty(
+                            ReadField("product_short_description"),
+                            description),
+
+                        Category = category,
+
+                        Brand = isGoogleFormat
+                            ? ReadField("brand")
+                            : ReadField("brand_name"),
+
+                        AffiliateUrl = affiliateUrl,
+
+                        ImageUrl = imageUrl,
+
+                        Availability = availability,
+
+                        Price = price,
+
+                        SalePrice = salePrice,
+
+                        Currency = currency,
+
+                        HasValidOffer = validOffer,
+
+                        AdditionalImages = isGoogleFormat
+                            ? ParseAdditionalImages(
+                                ReadField("additional_image_link"),
+                                imageUrl)
+                            : SelectAdditionalImages(
+                                imageUrl,
+                                ReadField("large_image"),
+                                ReadField("alternate_image"),
+                                ReadField("alternate_image_two"),
+                                ReadField("alternate_image_three"),
+                                ReadField("alternate_image_four"))
+                    };
+
+                    feedProducts.Add(item);
+                }
+
+                if (feedProducts.Count == 0)
+                {
+                    throw new InvalidDataException(
+                        "No valid product identities were found.");
+                }
+
+                // ==================================
+                // EXISTING DATABASE PRODUCTS
+                // ==================================
+
+                stage = "Existing Products";
 
                 var existingProducts =
                     await _context.Products
+                        .AsNoTracking()
                         .Where(p =>
                             p.AffiliateProvider == "Awin" &&
                             p.AdvertiserId != null &&
                             p.ExternalProductId != null)
+                        .Select(p => new
+                        {
+                            p.ProductId,
+                            p.AdvertiserId,
+                            p.ExternalProductId,
+                            p.ExternalParentProductId,
+                            p.IsPublished
+                        })
                         .ToListAsync(cancellationToken);
 
                 var productLookup =
@@ -310,363 +778,485 @@ namespace SengeleMinistries.Services
                         ),
                         p => p);
 
-                _logger.LogInformation(
-                    "[AWIN] Existing products loaded: {Count}",
-                    existingProducts.Count);
+                var parentLookup =
+                    existingProducts
+                        .Where(p =>
+                            !string.IsNullOrWhiteSpace(
+                                p.ExternalParentProductId))
+                        .ToLookup(p => (
+                            p.AdvertiserId!.ToUpperInvariant(),
+                            p.ExternalParentProductId!
+                                .ToUpperInvariant()
+                        ));
 
-                // ======================================
-                // PROCESS PRODUCT FEED
-                // ======================================
+                var occupiedExternalIds =
+                    existingProducts.ToDictionary(
+                        p => (
+                            p.AdvertiserId!.ToUpperInvariant(),
+                            p.ExternalProductId!.ToUpperInvariant()
+                        ),
+                        p => p.ProductId);
 
-                stage = "CSV Product Processing";
+                // ==================================
+                // PERMANENT MODEL GROUPING
+                // ==================================
 
-                while (importedCount < maxProducts &&
-                       await csv.ReadAsync())
+                var groups = feedProducts
+                    .GroupBy(p => (
+                        p.AdvertiserId.ToUpperInvariant(),
+                        p.GroupKey.ToUpperInvariant()
+                    ))
+                    .ToList();
+
+                var updatedProductIds = new HashSet<int>();
+
+                int importedCount = 0;
+                int createdCount = 0;
+                int updatedCount = 0;
+                int unavailableCount = 0;
+                int audienceSkippedCount = 0;
+                int variantSkippedCount = 0;
+                int existingDuplicateCount = 0;
+                int pendingChanges = 0;
+
+                var syncTime = DateTime.UtcNow;
+
+                stage = "Product Processing";
+
+                foreach (var group in groups)
                 {
-                    cancellationToken
-                        .ThrowIfCancellationRequested();
+                    cancellationToken.ThrowIfCancellationRequested();
 
-                    rowsRead++;
+                    var variants = group.ToList();
 
-                    var externalProductId =
-                        csv.GetField("id")?.Trim();
+                    var first = variants[0];
 
-                    var advertiserId =
-                        csv.GetField("advertiser_id")?.Trim();
+                    variantSkippedCount += variants.Count - 1;
 
-                    var advertiserName =
-                        ReadOptionalField("advertiser_name");
+                    // ==================================
+                    // MODEL AUDIENCE
+                    // ==================================
 
-                    var title =
-                        csv.GetField("title")?.Trim();
+                    var knownAudiences = variants
+                        .Select(v => v.Audience)
+                        .Where(v => v != "unknown")
+                        .Distinct(StringComparer.OrdinalIgnoreCase)
+                        .ToList();
 
-                    var description =
-                        ReadOptionalField("description");
+                    string modelAudience =
+                        knownAudiences.Count == 1
+                            ? knownAudiences[0]
+                            : "unknown";
 
-                    var affiliateUrl =
-                        csv.GetField("aw_deep_link")?.Trim();
-
-                    var imageUrl =
-                        ReadOptionalField("image_link")?.Trim();
-
-                    var category =
-                        ReadOptionalField(
-                            "google_product_category");
-
-                    if (string.IsNullOrWhiteSpace(category))
+                    if (first.IsDreamPairs &&
+                        audience != "all" &&
+                        modelAudience != audience)
                     {
-                        category =
-                            ReadOptionalField("product_type");
+                        audienceSkippedCount++;
+                        continue;
                     }
 
-                    var brand =
-                        ReadOptionalField("brand");
-
-                    var availability =
-                        NormalizeAvailability(
-                            csv.GetField("availability"));
-
-                    var priceText =
-                        csv.GetField("price");
-
-                    var salePriceText =
-                        ReadOptionalField("sale_price");
-
                     // ==================================
-                    // VALIDATE PRODUCT IDENTIFIERS
+                    // MATCH EXISTING PRODUCTS
                     // ==================================
 
-                    if (string.IsNullOrWhiteSpace(
-                            externalProductId) ||
-                        string.IsNullOrWhiteSpace(
-                            advertiserId) ||
-                        externalProductId.Length > 200 ||
-                        advertiserId.Length > 100)
+                    var matches = existingProducts
+                        .Take(0)
+                        .ToList();
+
+                    foreach (var variant in variants)
+                    {
+                        var identity = (
+                            variant.AdvertiserId.ToUpperInvariant(),
+                            variant.ExternalId.ToUpperInvariant()
+                        );
+
+                        if (productLookup.TryGetValue(
+                            identity,
+                            out var match))
+                        {
+                            matches.Add(match);
+                        }
+                    }
+
+                    if (first.IsDreamPairs &&
+                        !string.IsNullOrWhiteSpace(first.ParentId))
+                    {
+                        matches.AddRange(
+                            parentLookup[(
+                                first.AdvertiserId.ToUpperInvariant(),
+                                first.ParentId.ToUpperInvariant()
+                            )]);
+                    }
+
+                    matches = matches
+                        .DistinctBy(p => p.ProductId)
+                        .OrderByDescending(p => p.IsPublished)
+                        .ThenBy(p => p.ProductId)
+                        .ToList();
+
+                    if (matches.Count > 1)
+                    {
+                        existingDuplicateCount += matches.Count - 1;
+                    }
+
+                    var existing = matches.FirstOrDefault();
+
+                    // ==================================
+                    // PROGRESSIVE IMPORT
+                    // Limit NEW products only.
+                    // Existing products do not consume
+                    // the new product import limit.
+                    // ==================================
+
+                    if (existing == null &&
+                        createdCount >= maxProducts)
+                    {
+                        continue;
+                    }
+
+                    if (existing != null &&
+                        updatedProductIds.Contains(existing.ProductId))
                     {
                         skippedCount++;
                         continue;
                     }
 
-                    var productKey = (
-                        advertiserId.ToUpperInvariant(),
-                        externalProductId.ToUpperInvariant()
-                    );
+                    // ==================================
+                    // SELECT AVAILABLE REPRESENTATIVE
+                    // ==================================
 
-                    if (processedProducts.Contains(productKey))
+                    var validVariants = variants
+                        .Where(v => v.HasValidOffer)
+                        .ToList();
+
+                    FeedProduct? representative = null;
+
+                    if (existing != null)
                     {
-                        duplicateCount++;
+                        representative = validVariants
+                            .FirstOrDefault(v =>
+                                string.Equals(
+                                    v.ExternalId,
+                                    existing.ExternalProductId,
+                                    StringComparison.OrdinalIgnoreCase));
+                    }
+
+                    representative ??= validVariants
+                        .Where(v =>
+                            !occupiedExternalIds.TryGetValue(
+                                (
+                                    v.AdvertiserId.ToUpperInvariant(),
+                                    v.ExternalId.ToUpperInvariant()
+                                ),
+                                out var ownerId)
+                            ||
+                            (existing != null &&
+                             ownerId == existing.ProductId))
+                        .OrderBy(v => v.Price)
+                        .ThenBy(
+                            v => v.ExternalId,
+                            StringComparer.OrdinalIgnoreCase)
+                        .FirstOrDefault();
+
+                    if (representative == null &&
+                        existing == null)
+                    {
+                        skippedCount++;
                         continue;
                     }
 
-                    productLookup.TryGetValue(
-                        productKey,
-                        out var product);
+                    Product? product = null;
 
-                    bool isNewProduct = product == null;
-
-                    bool isAvailable =
-                        availability == "in_stock";
-
-                    // ==================================
-                    // UPDATE UNAVAILABLE PRODUCTS
-                    // ==================================
-
-                    if (!isAvailable)
+                    if (existing != null)
                     {
-                        // Do not create new unavailable products.
+                        product = await _context.Products.FindAsync(
+                            new object[] { existing.ProductId },
+                            cancellationToken);
+
                         if (product == null)
                         {
                             skippedCount++;
                             continue;
                         }
+                    }
 
-                        // Preserve existing publication status.
-                        // The public shop disables purchasing
-                        // when availability is not in_stock.
+                    bool isNewProduct = product == null;
 
-                        product.Availability = availability;
-
-                        product.LastSyncedAt = syncTime;
-                        product.UpdatedAt = syncTime;
-
-                        if (IsValidAwinLink(affiliateUrl))
+                    if (isNewProduct)
+                    {
+                        if (representative == null)
                         {
-                            product.AffiliateUrl = affiliateUrl;
+                            continue;
                         }
 
-                        processedProducts.Add(productKey);
-
-                        unavailableCount++;
-                        updatedCount++;
-                        importedCount++;
-
-                        continue;
-                    }
-
-                    // ==================================
-                    // VALIDATE AVAILABLE PRODUCTS
-                    // ==================================
-
-                    if (string.IsNullOrWhiteSpace(title) ||
-                        !IsValidAwinLink(affiliateUrl))
-                    {
-                        skippedCount++;
-                        continue;
-                    }
-
-                    if (!TryParsePrice(
-                        priceText,
-                        out decimal price,
-                        out string currency))
-                    {
-                        skippedCount++;
-                        continue;
-                    }
-
-                    // USD products only.
-                    if (currency != "USD")
-                    {
-                        skippedCount++;
-                        continue;
-                    }
-
-                    decimal? salePrice = null;
-
-                    if (TryParsePrice(
-                        salePriceText,
-                        out decimal parsedSalePrice,
-                        out string saleCurrency) &&
-                        saleCurrency == currency &&
-                        parsedSalePrice < price)
-                    {
-                        salePrice = parsedSalePrice;
-                    }
-
-                    // ==================================
-                    // CREATE NEW PRODUCT
-                    // ==================================
-
-                    if (product == null)
-                    {
                         product = new Product
                         {
                             AffiliateProvider = "Awin",
 
-                            AdvertiserId = advertiserId,
+                            AdvertiserId =
+                                representative.AdvertiserId,
 
                             ExternalProductId =
-                                externalProductId,
+                                representative.ExternalId,
 
                             ProductType = "AwinAffiliate",
 
                             IsPublished = false,
+
+                            RequiresShipping = false,
 
                             CreatedAt = syncTime
                         };
 
                         _context.Products.Add(product);
 
-                        productLookup.Add(
-                            productKey,
-                            product);
-
                         createdCount++;
                     }
                     else
                     {
                         updatedCount++;
+
+                        updatedProductIds.Add(product!.ProductId);
                     }
 
                     // ==================================
-                    // PRODUCT EDITORIAL INFORMATION
+                    // STORE PERMANENT MODEL METADATA
                     // ==================================
 
-                    if (isNewProduct)
+                    product!.Audience = first.IsDreamPairs
+                        ? FormatStoredAudience(modelAudience)
+                        : product.Audience;
+
+                    if (!string.IsNullOrWhiteSpace(first.ParentId))
                     {
-                        product.Title =
-                            LimitLength(title, 200)
-                            ?? string.Empty;
-
-                        product.Description = description;
-
-                        product.ShortDescription =
-                            LimitLength(description, 500);
-
-                        product.Category =
-                            LimitLength(category, 100)
-                            ?? "Other";
-
-                        product.Brand =
-                            LimitLength(brand, 200);
-
-                        product.ImageUrl =
-                            IsValidUrl(imageUrl, 1000)
-                                ? imageUrl
-                                : null;
-
-                        // Additional product images.
-                        var additionalImages =
-                            ParseAdditionalImages(
-                                ReadOptionalField(
-                                    "additional_image_link"),
-                                product.ImageUrl);
-
-                        product.ImageUrl2 =
-                            additionalImages.ElementAtOrDefault(0);
-
-                        product.ImageUrl3 =
-                            additionalImages.ElementAtOrDefault(1);
-
-                        product.ImageUrl4 =
-                            additionalImages.ElementAtOrDefault(2);
+                        product.ExternalParentProductId =
+                            first.ParentId;
                     }
 
-                    // Existing titles, descriptions,
-                    // categories, brands and images
-                    // remain unchanged.
-                    //
-                    // This protects manual admin edits.
-
                     // ==================================
-                    // SYNCHRONIZE COMMERCIAL INFORMATION
+                    // UNAVAILABLE MODEL
                     // ==================================
 
-                    product.Price = price;
+                    if (representative == null)
+                    {
+                        product.Availability =
+                            validVariants.Count > 0
+                                ? "unknown"
+                                : ResolveGroupAvailability(variants);
 
-                    product.SalePrice = salePrice;
+                        unavailableCount++;
+                    }
+                    else
+                    {
+                        bool variantChanged =
+                            !string.Equals(
+                                product.ExternalProductId,
+                                representative.ExternalId,
+                                StringComparison.OrdinalIgnoreCase);
 
-                    product.Currency = currency;
+                        // ==================================
+                        // NEW PRODUCT CONTENT
+                        // ==================================
 
-                    product.AffiliateUrl = affiliateUrl;
+                        if (isNewProduct)
+                        {
+                            product.Title =
+                                LimitLength(
+                                    representative.Title,
+                                    200)
+                                ?? string.Empty;
 
-                    product.AffiliateProvider = "Awin";
+                            product.Description =
+                                representative.Description;
 
-                    product.ProductType = "AwinAffiliate";
+                            product.ShortDescription =
+                                LimitLength(
+                                    representative.ShortDescription,
+                                    500);
 
-                    product.AdvertiserName =
-                        LimitLength(advertiserName, 200);
+                            product.Category =
+                                LimitLength(
+                                    representative.Category,
+                                    100)
+                                ?? "Other";
 
-                    product.Availability = availability;
+                            product.Brand =
+                                LimitLength(
+                                    representative.Brand,
+                                    200);
 
-                    // ==================================
-                    // PARTNER SHIPPING
-                    // ==================================
+                            if (string.IsNullOrWhiteSpace(
+                                product.Brand) &&
+                                representative.IsDreamPairs)
+                            {
+                                product.Brand = "Dream Pairs";
+                            }
+                        }
 
-                    product.RequiresShipping = false;
+                        // ==================================
+                        // PRODUCT IMAGES
+                        // ==================================
 
-                    product.StockQuantity = null;
+                        if (isNewProduct ||
+                            (variantChanged &&
+                             !string.IsNullOrWhiteSpace(
+                                 representative.ImageUrl)))
+                        {
+                            product.ImageUrl =
+                                representative.ImageUrl;
 
-                    product.WeightOz = null;
-                    product.LengthIn = null;
-                    product.WidthIn = null;
-                    product.HeightIn = null;
+                            product.ImageUrl2 =
+                                representative.AdditionalImages
+                                    .ElementAtOrDefault(0);
 
-                    // ==================================
-                    // SYNCHRONIZATION TIMESTAMPS
-                    // ==================================
+                            product.ImageUrl3 =
+                                representative.AdditionalImages
+                                    .ElementAtOrDefault(1);
+
+                            product.ImageUrl4 =
+                                representative.AdditionalImages
+                                    .ElementAtOrDefault(2);
+                        }
+
+                        // ==================================
+                        // EXTERNAL ID SYNCHRONIZATION
+                        // ==================================
+
+                        if (variantChanged &&
+                            !string.IsNullOrWhiteSpace(
+                                product.ExternalProductId))
+                        {
+                            var oldIdentity = (
+                                representative.AdvertiserId
+                                    .ToUpperInvariant(),
+                                product.ExternalProductId
+                                    .ToUpperInvariant()
+                            );
+
+                            occupiedExternalIds.TryAdd(
+                                oldIdentity,
+                                product.ProductId);
+                        }
+
+                        product.ExternalProductId =
+                            representative.ExternalId;
+
+                        var newIdentity = (
+                            representative.AdvertiserId
+                                .ToUpperInvariant(),
+                            representative.ExternalId
+                                .ToUpperInvariant()
+                        );
+
+                        occupiedExternalIds[newIdentity] =
+                            isNewProduct
+                                ? -1
+                                : product.ProductId;
+
+                        // ==================================
+                        // COMMERCIAL SYNCHRONIZATION
+                        // ==================================
+
+                        product.Price =
+                            representative.Price;
+
+                        product.SalePrice =
+                            representative.SalePrice;
+
+                        product.Currency =
+                            representative.Currency;
+
+                        product.AffiliateUrl =
+                            representative.AffiliateUrl;
+
+                        product.AffiliateProvider = "Awin";
+
+                        product.ProductType = "AwinAffiliate";
+
+                        product.AdvertiserName =
+                            LimitLength(
+                                FirstNonEmpty(
+                                    representative.AdvertiserName,
+                                    partnerName),
+                                200);
+
+                        product.Availability = "in_stock";
+
+                        product.RequiresShipping = false;
+
+                        product.StockQuantity = null;
+
+                        product.WeightOz = null;
+
+                        product.LengthIn = null;
+
+                        product.WidthIn = null;
+
+                        product.HeightIn = null;
+                    }
 
                     product.LastSyncedAt = syncTime;
 
                     product.UpdatedAt = syncTime;
 
-                    processedProducts.Add(productKey);
-
                     importedCount++;
+                    pendingChanges++;
 
-                    if (importedCount % 100 == 0)
+                    // ==================================
+                    // BATCH DATABASE SAVE
+                    // ==================================
+
+                    if (pendingChanges >= BatchSize)
                     {
-                        _logger.LogInformation(
-                            "[AWIN] {Count} products prepared.",
-                            importedCount);
+                        stage = "Batch Save";
+
+                        await SaveAndNotifyIndexNowAsync(
+                            cancellationToken);
+
+                        _context.ChangeTracker.Clear();
+
+                        pendingChanges = 0;
+
+                        stage = "Product Processing";
                     }
                 }
 
-                // ======================================
-                // SAVE PRODUCTS
-                // ======================================
+                // ==================================
+                // FINAL DATABASE SAVE
+                // ==================================
 
-                stage = "Database Save";
+                stage = "Final Save";
 
-                _logger.LogInformation(
-                    "[AWIN] Saving {ProductCount} products.",
-                    importedCount);
+                if (pendingChanges > 0)
+                {
+                    await SaveAndNotifyIndexNowAsync(
+                        cancellationToken);
+                }
 
-                await _context.SaveChangesAsync(
-                    cancellationToken);
-
-                // ======================================
-                // IMPORT SUMMARY
-                // ======================================
+                _context.ChangeTracker.Clear();
 
                 _logger.LogInformation(
-                    "[AWIN] Import completed successfully.");
-
-                _logger.LogInformation(
-                    "[AWIN] Rows read: {RowsRead}",
-                    rowsRead);
-
-                _logger.LogInformation(
-                    "[AWIN] New products: {CreatedCount}",
-                    createdCount);
-
-                _logger.LogInformation(
-                    "[AWIN] Updated products: {UpdatedCount}",
-                    updatedCount);
-
-                _logger.LogInformation(
-                    "[AWIN] Unavailable products updated: {Count}",
-                    unavailableCount);
-
-                _logger.LogInformation(
-                    "[AWIN] Duplicate rows skipped: {Count}",
-                    duplicateCount);
-
-                _logger.LogInformation(
-                    "[AWIN] Other skipped products: {Count}",
-                    skippedCount);
-
-                _logger.LogInformation(
-                    "[AWIN] Total imported or updated: {Count}",
+                    "[AWIN] Partner: {Partner}, " +
+                    "Audience: {Audience}, " +
+                    "Rows: {Rows}, Groups: {Groups}, " +
+                    "Created: {Created}, Updated: {Updated}, " +
+                    "Unavailable: {Unavailable}, " +
+                    "Variants skipped: {Variants}, " +
+                    "Existing duplicates: {ExistingDuplicates}, " +
+                    "Audience skipped: {AudienceSkipped}, " +
+                    "Skipped: {Skipped}, Total: {Total}",
+                    partnerName,
+                    audience,
+                    rowsRead,
+                    groups.Count,
+                    createdCount,
+                    updatedCount,
+                    unavailableCount,
+                    variantSkippedCount,
+                    existingDuplicateCount,
+                    audienceSkippedCount,
+                    skippedCount,
                     importedCount);
 
                 return importedCount;
@@ -674,74 +1264,298 @@ namespace SengeleMinistries.Services
             catch (OperationCanceledException)
                 when (cancellationToken.IsCancellationRequested)
             {
-                _logger.LogWarning(
-                    "[AWIN] Import cancelled at stage: {Stage}",
-                    stage);
+                _context.ChangeTracker.Clear();
 
                 throw;
             }
-            catch (HttpRequestException ex)
-            {
-                _logger.LogError(
-                    "[AWIN] HTTP request failed. Stage: {Stage}. Status: {StatusCode}",
-                    stage,
-                    ex.StatusCode.HasValue
-                        ? ((int)ex.StatusCode.Value).ToString()
-                        : "Unavailable");
-
-                throw new InvalidOperationException(
-                    "Awin HTTP download failed.");
-            }
-            catch (OperationCanceledException)
-            {
-                _logger.LogError(
-                    "[AWIN] Request timed out at stage: {Stage}",
-                    stage);
-
-                throw new InvalidOperationException(
-                    "Awin request timed out.");
-            }
-            catch (DbUpdateException ex)
-            {
-                _logger.LogError(
-                    "[AWIN] Database update failed. Stage: {Stage}. Error type: {ErrorType}",
-                    stage,
-                    ex.InnerException?.GetType().Name
-                        ?? ex.GetType().Name);
-
-                throw new InvalidOperationException(
-                    "Awin database update failed.");
-            }
             catch (Exception ex)
             {
-                // Never expose the private feed URL.
+                _context.ChangeTracker.Clear();
 
                 _logger.LogError(
-                    "[AWIN] Import failed. Stage: {Stage}. Error type: {ErrorType}",
+                    "[AWIN] Partner {Partner} failed at " +
+                    "{Stage}. Error: {ErrorType}",
+                    partnerName,
                     stage,
                     ex.GetType().Name);
 
                 throw new InvalidOperationException(
                     $"Awin import failed at stage: {stage}.");
             }
-            finally
+        }
+
+        // ==========================================
+        // GROUP AVAILABILITY
+        // ==========================================
+
+        private static string ResolveGroupAvailability(
+            List<FeedProduct> variants)
+        {
+            if (variants.Any(v => v.HasValidOffer))
             {
-                ImportLock.Release();
+                return "in_stock";
+            }
+
+            if (variants.Any(v =>
+                v.Availability == "in_stock" ||
+                v.Availability == "unknown"))
+            {
+                return "unknown";
+            }
+
+            if (variants.Any(v =>
+                v.Availability == "preorder"))
+            {
+                return "preorder";
+            }
+
+            if (variants.Any(v =>
+                v.Availability == "backorder"))
+            {
+                return "backorder";
+            }
+
+            return "out_of_stock";
+        }
+
+        // ==========================================
+        // NORMALIZE AUDIENCE
+        // ==========================================
+
+        private static string NormalizeAudience(
+            string? audience)
+        {
+            return audience?.Trim().ToLowerInvariant() switch
+            {
+                null or "" or "all" or "tous" => "all",
+
+                "men" or "male" or "hommes" => "men",
+
+                "women" or "female" or "femmes" => "women",
+
+                "kids" or "children" or "enfants" => "kids",
+
+                "unisex" or "mixte" => "unisex",
+
+                "unknown" or "inconnu" => "unknown",
+
+                _ => "invalid"
+            };
+        }
+
+        private static string FormatStoredAudience(
+            string audience)
+        {
+            return audience switch
+            {
+                "men" => "Men",
+
+                "women" => "Women",
+
+                "kids" => "Kids",
+
+                "unisex" => "Unisex",
+
+                _ => "Unknown"
+            };
+        }
+
+        // ==========================================
+        // DETECT PRODUCT AUDIENCE
+        // ==========================================
+
+        private static string DetectProductAudience(
+            string? suitableFor,
+            string? gender,
+            string? title,
+            string? thirdCategory,
+            string? secondCategory,
+            string? merchantUrl,
+            string? description)
+        {
+            string primaryText = string.Join(
+                " ",
+                suitableFor,
+                gender,
+                title,
+                thirdCategory,
+                secondCategory);
+
+            string audience =
+                DetectAudienceFromText(primaryText);
+
+            if (audience != "unknown")
+            {
+                return audience;
+            }
+
+            string urlText =
+                merchantUrl?.Replace("-", " ")
+                    .Replace("_", " ")
+                ?? string.Empty;
+
+            audience = DetectAudienceFromText(urlText);
+
+            if (audience != "unknown")
+            {
+                return audience;
+            }
+
+            if (Regex.IsMatch(
+                description ?? string.Empty,
+                @"\b(kids|children|boys|girls|toddlers)\b",
+                RegexOptions.IgnoreCase))
+            {
+                return "kids";
+            }
+
+            return "unknown";
+        }
+
+        private static string DetectAudienceFromText(
+            string? value)
+        {
+            if (string.IsNullOrWhiteSpace(value))
+            {
+                return "unknown";
+            }
+
+            string text = value
+                .ToLowerInvariant()
+                .Replace("’", "'");
+
+            if (Regex.IsMatch(
+                text,
+                @"\b(kids?|children|child|boys?|girls?|toddlers?|infants?|youth)\b"))
+            {
+                return "kids";
+            }
+
+            if (Regex.IsMatch(text, @"\bunisex\b"))
+            {
+                return "unisex";
+            }
+
+            bool women = Regex.IsMatch(
+                text,
+                @"\b(women|womens|woman|female|ladies|lady)\b");
+
+            bool men = Regex.IsMatch(
+                text,
+                @"\b(men|mens|man|male|gentlemen)\b");
+
+            if (women && men)
+            {
+                return "unknown";
+            }
+
+            if (women)
+            {
+                return "women";
+            }
+
+            if (men)
+            {
+                return "men";
+            }
+
+            if (Regex.IsMatch(
+                text,
+                @"\b(stiletto|stilettos|kitten heels?|high heels?|heel sandals?|ballet flats?)\b"))
+            {
+                return "women";
+            }
+
+            return "unknown";
+        }
+
+        // ==========================================
+        // MERCHANT MODEL KEY
+        // ==========================================
+
+        private static string? GetMerchantModelKey(
+            string? merchantUrl)
+        {
+            if (!Uri.TryCreate(
+                merchantUrl,
+                UriKind.Absolute,
+                out var uri))
+            {
+                return null;
+            }
+
+            if (uri.Scheme != Uri.UriSchemeHttps &&
+                uri.Scheme != Uri.UriSchemeHttp)
+            {
+                return null;
+            }
+
+            string path = uri.AbsolutePath.TrimEnd('/');
+
+            if (string.IsNullOrWhiteSpace(path) ||
+                path == "/")
+            {
+                return null;
+            }
+
+            if (!Regex.IsMatch(
+                path,
+                @"/(products?|product-detail|productdetails|p|dp|detail)/[^/]+",
+                RegexOptions.IgnoreCase))
+            {
+                return null;
+            }
+
+            return uri.Host.ToLowerInvariant() +
+                   path.ToLowerInvariant();
+        }
+
+        // ==========================================
+        // STREAM SIZE PROTECTION
+        // ==========================================
+
+        private static async Task CopyWithLimitAsync(
+            Stream source,
+            Stream destination,
+            long maxBytes,
+            CancellationToken cancellationToken)
+        {
+            var buffer = new byte[81920];
+
+            long totalBytes = 0;
+
+            int bytesRead;
+
+            while ((bytesRead =
+                await source.ReadAsync(
+                    buffer.AsMemory(),
+                    cancellationToken)) > 0)
+            {
+                totalBytes += bytesRead;
+
+                if (totalBytes > maxBytes)
+                {
+                    throw new InvalidDataException(
+                        "Feed exceeds the allowed size.");
+                }
+
+                await destination.WriteAsync(
+                    buffer.AsMemory(0, bytesRead),
+                    cancellationToken);
             }
         }
 
         // ==========================================
-        // AVAILABILITY NORMALIZATION
+        // AVAILABILITY HELPERS
         // ==========================================
 
         private static string NormalizeAvailability(
             string? value)
         {
-            var normalized =
-                value?.Trim()
-                    .ToLowerInvariant()
-                    .Replace(" ", "_")
-                    .Replace("-", "_");
+            var normalized = value?.Trim()
+                .ToLowerInvariant()
+                .Replace(" ", "_")
+                .Replace("-", "_");
 
             return normalized switch
             {
@@ -761,8 +1575,60 @@ namespace SengeleMinistries.Services
             };
         }
 
+        private static string NormalizeClassicAvailability(
+            string? inStock,
+            string? stockStatus,
+            string? preOrder,
+            string? isForSale)
+        {
+            if (IsFalseValue(isForSale))
+            {
+                return "out_of_stock";
+            }
+
+            if (IsTrueValue(preOrder))
+            {
+                return "preorder";
+            }
+
+            var status = NormalizeAvailability(stockStatus);
+
+            if (status == "preorder" ||
+                status == "backorder")
+            {
+                return status;
+            }
+
+            if (IsFalseValue(inStock) ||
+                status == "out_of_stock")
+            {
+                return "out_of_stock";
+            }
+
+            if (IsTrueValue(inStock) ||
+                NormalizeAvailability(inStock) == "in_stock" ||
+                status == "in_stock")
+            {
+                return "in_stock";
+            }
+
+            return "unknown";
+        }
+
+        private static bool IsTrueValue(string? value)
+        {
+            return value?.Trim().ToLowerInvariant()
+                is "1" or "true" or "yes" or "y";
+        }
+
+        private static bool IsFalseValue(string? value)
+        {
+            return value?.Trim().ToLowerInvariant()
+                is "0" or "false" or "no" or "n";
+        }
+
         // ==========================================
-        // PRICE CONVERSION
+        // PRICE HELPERS
         // ==========================================
 
         private static bool TryParsePrice(
@@ -771,6 +1637,7 @@ namespace SengeleMinistries.Services
             out string currency)
         {
             price = 0;
+
             currency = string.Empty;
 
             if (string.IsNullOrWhiteSpace(value))
@@ -787,12 +1654,54 @@ namespace SengeleMinistries.Services
                 return false;
             }
 
-            currency =
-                parts[1].ToUpperInvariant();
+            currency = parts[1].ToUpperInvariant();
 
             return currency.Length == 3 &&
-                decimal.TryParse(
+                TryParseDecimalPrice(
                     parts[0],
+                    out price);
+        }
+
+        private static bool TryParseClassicPrice(
+            string? value,
+            string currency,
+            out decimal price)
+        {
+            price = 0;
+
+            if (string.IsNullOrWhiteSpace(value) ||
+                currency.Length != 3)
+            {
+                return false;
+            }
+
+            if (TryParseDecimalPrice(
+                value.Trim(),
+                out price))
+            {
+                return true;
+            }
+
+            if (TryParsePrice(
+                value,
+                out decimal parsedPrice,
+                out string parsedCurrency) &&
+                parsedCurrency == currency)
+            {
+                price = parsedPrice;
+
+                return true;
+            }
+
+            return false;
+        }
+
+        private static bool TryParseDecimalPrice(
+            string value,
+            out decimal price)
+        {
+            return decimal.TryParse(
+                    value,
                     NumberStyles.AllowDecimalPoint,
                     CultureInfo.InvariantCulture,
                     out price) &&
@@ -802,24 +1711,33 @@ namespace SengeleMinistries.Services
         }
 
         // ==========================================
-        // ADDITIONAL PRODUCT IMAGES
+        // IMAGE HELPERS
         // ==========================================
 
         private static List<string> ParseAdditionalImages(
             string? value,
             string? mainImage)
         {
-            var images = new List<string>();
-
             if (string.IsNullOrWhiteSpace(value))
             {
-                return images;
+                return new List<string>();
             }
 
             var candidates = value.Split(
                 new[] { ',', '|' },
                 StringSplitOptions.RemoveEmptyEntries |
                 StringSplitOptions.TrimEntries);
+
+            return SelectAdditionalImages(
+                mainImage,
+                candidates);
+        }
+
+        private static List<string> SelectAdditionalImages(
+            string? mainImage,
+            params string?[] candidates)
+        {
+            var images = new List<string>();
 
             foreach (var candidate in candidates)
             {
@@ -836,12 +1754,12 @@ namespace SengeleMinistries.Services
                     continue;
                 }
 
-                if (images.Contains(candidate))
+                if (images.Contains(candidate!))
                 {
                     continue;
                 }
 
-                images.Add(candidate);
+                images.Add(candidate!);
 
                 if (images.Count == 3)
                 {
@@ -852,9 +1770,23 @@ namespace SengeleMinistries.Services
             return images;
         }
 
+        private static string? FirstValidImage(
+            params string?[] values)
+        {
+            return values.FirstOrDefault(
+                value => IsValidUrl(value, 1000));
+        }
+
         // ==========================================
-        // STRING LENGTH VALIDATION
+        // STRING HELPERS
         // ==========================================
+
+        private static string? FirstNonEmpty(
+            params string?[] values)
+        {
+            return values.FirstOrDefault(
+                value => !string.IsNullOrWhiteSpace(value));
+        }
 
         private static string? LimitLength(
             string? value,
@@ -873,7 +1805,7 @@ namespace SengeleMinistries.Services
         }
 
         // ==========================================
-        // AWIN AFFILIATE URL VALIDATION
+        // AFFILIATE LINK VALIDATION
         // ==========================================
 
         private static bool IsValidAwinLink(
@@ -898,18 +1830,13 @@ namespace SengeleMinistries.Services
                 return false;
             }
 
-            string host =
-                uri.Host.ToLowerInvariant();
+            string host = uri.Host.ToLowerInvariant();
 
             return host == "awin1.com" ||
-                   host.EndsWith(
-                       ".awin1.com",
-                       StringComparison.Ordinal);
+                host.EndsWith(
+                    ".awin1.com",
+                    StringComparison.Ordinal);
         }
-
-        // ==========================================
-        // IMAGE URL VALIDATION
-        // ==========================================
 
         private static bool IsValidUrl(
             string? value,

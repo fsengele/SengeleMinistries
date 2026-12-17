@@ -119,6 +119,18 @@ builder.Services.AddHostedService<
 
 
 // =========================================================
+// INDEXNOW AUTOMATIC SEARCH ENGINE NOTIFICATION
+// =========================================================
+
+builder.Services
+    .AddHttpClient<IndexNowService>(client =>
+    {
+        client.Timeout = TimeSpan.FromSeconds(15);
+    })
+    .RemoveAllLoggers();
+
+
+// =========================================================
 // AZURE STORAGE
 // =========================================================
 

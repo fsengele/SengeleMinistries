@@ -1,4 +1,3 @@
-
 using Microsoft.EntityFrameworkCore;
 using SengeleMinistries.Models;
 
@@ -60,6 +59,53 @@ namespace SengeleMinistries.Data
                     "[AffiliateProvider] IS NOT NULL AND " +
                     "[AdvertiserId] IS NOT NULL AND " +
                     "[ExternalProductId] IS NOT NULL");
+
+            // ==========================================
+            // AFFILIATE PRODUCT VARIANT GROUPING
+            // ==========================================
+
+            modelBuilder.Entity<Product>()
+                .HasIndex(p => new
+                {
+                    p.AffiliateProvider,
+                    p.AdvertiserId,
+                    p.ExternalParentProductId
+                })
+                .HasFilter(
+                    "[AffiliateProvider] IS NOT NULL AND " +
+                    "[AdvertiserId] IS NOT NULL AND " +
+                    "[ExternalParentProductId] IS NOT NULL");
+
+            // ==========================================
+            // PRODUCT AUDIENCE INDEX
+            // ==========================================
+
+            modelBuilder.Entity<Product>()
+                .HasIndex(p => p.Audience);
+
+            // ==========================================
+            // PUBLIC SHOP FILTER INDEXES
+            // ==========================================
+
+            modelBuilder.Entity<Product>()
+                .HasIndex(p => new
+                {
+                    p.IsPublished,
+                    p.Category,
+                    p.Audience
+                });
+
+            // ==========================================
+            // AFFILIATE PARTNER FILTER INDEX
+            // ==========================================
+
+            modelBuilder.Entity<Product>()
+                .HasIndex(p => new
+                {
+                    p.AffiliateProvider,
+                    p.AdvertiserId,
+                    p.Audience
+                });
         }
     }
 }

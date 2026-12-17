@@ -324,6 +324,10 @@ namespace SengeleMinistries.Migrations
                         .HasMaxLength(2000)
                         .HasColumnType("nvarchar(2000)");
 
+                    b.Property<string>("Audience")
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
                     b.Property<string>("Availability")
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)");
@@ -347,6 +351,10 @@ namespace SengeleMinistries.Migrations
 
                     b.Property<string>("Description")
                         .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("ExternalParentProductId")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
 
                     b.Property<string>("ExternalProductId")
                         .HasMaxLength(200)
@@ -419,9 +427,18 @@ namespace SengeleMinistries.Migrations
 
                     b.HasKey("ProductId");
 
+                    b.HasIndex("Audience");
+
+                    b.HasIndex("AffiliateProvider", "AdvertiserId", "Audience");
+
+                    b.HasIndex("AffiliateProvider", "AdvertiserId", "ExternalParentProductId")
+                        .HasFilter("[AffiliateProvider] IS NOT NULL AND [AdvertiserId] IS NOT NULL AND [ExternalParentProductId] IS NOT NULL");
+
                     b.HasIndex("AffiliateProvider", "AdvertiserId", "ExternalProductId")
                         .IsUnique()
                         .HasFilter("[AffiliateProvider] IS NOT NULL AND [AdvertiserId] IS NOT NULL AND [ExternalProductId] IS NOT NULL");
+
+                    b.HasIndex("IsPublished", "Category", "Audience");
 
                     b.ToTable("Products");
                 });
