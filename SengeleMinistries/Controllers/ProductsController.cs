@@ -1,5 +1,4 @@
-﻿
-using Microsoft.AspNetCore.Authorization;
+﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using SengeleMinistries.Data;
@@ -15,25 +14,82 @@ namespace SengeleMinistries.Areas.Admin.Controllers
     {
         private readonly ApplicationDbContext _context;
         private readonly AwinProductService _awinProductService;
+        private readonly IndexNowService _indexNowService;
 
         public ProductsController(
             ApplicationDbContext context,
-            AwinProductService awinProductService)
+            AwinProductService awinProductService,
+            IndexNowService indexNowService)
         {
             _context = context;
             _awinProductService = awinProductService;
+            _indexNowService = indexNowService;
+        }
+
+        // ==========================================
+        // INDEXNOW AUTOMATIC NOTIFICATION
+        // ==========================================
+
+        private async Task NotifyIndexNowAsync(int productId)
+        {
+            if (productId <= 0)
+            {
+                return;
+            }
+
+            try
+            {
+                string productUrl =
+                    $"https://www.sengeleministries.com/Shop/Details/{productId}";
+
+                await _indexNowService.SubmitUrlAsync(productUrl);
+            }
+            catch (Exception ex)
+            {
+                HttpContext.RequestServices
+                    .GetRequiredService<ILogger<ProductsController>>()
+                    .LogWarning(
+                        ex,
+                        "IndexNow notification failed for product {ProductId}.",
+                        productId);
+            }
+        }
+
+        // ==========================================
+        // ENGLISH / FRENCH TRANSLATION
+        // ==========================================
+
+        private static string T(string english, string french)
+        {
+            return CultureInfo.CurrentUICulture
+                .TwoLetterISOLanguageName == "fr"
+                ? french
+                : english;
         }
 
         // ==========================================
         // INDEX
         // ==========================================
 
+        [HttpGet]
         public async Task<IActionResult> Index()
         {
             var products = await _context.Products
                 .AsNoTracking()
                 .OrderByDescending(p => p.CreatedAt)
+                .ThenByDescending(p => p.ProductId)
                 .ToListAsync();
+
+            ViewData["AwinPartners"] =
+                _awinProductService.GetConfiguredPartners();
+
+            ViewData["SelectedPartner"] =
+                TempData["SelectedPartner"]?.ToString()
+                ?? "All";
+
+            ViewData["SelectedAudience"] =
+                TempData["SelectedAudience"]?.ToString()
+                ?? "All";
 
             return View(products);
         }
@@ -57,23 +113,143 @@ namespace SengeleMinistries.Areas.Admin.Controllers
         }
 
         // ==========================================
-        // IMPORT FIVE AWIN TEST PRODUCTS
+        // VALIDATE AWIN IMPORT SELECTION
+        // ==========================================
+
+        private bool ValidateImportSelection(
+            ref string partner,
+            ref string audience)
+        {
+            partner = string.IsNullOrWhiteSpace(partner)
+                ? "All"
+                : partner.Trim();
+
+            audience = string.IsNullOrWhiteSpace(audience)
+                ? "All"
+                : audience.Trim();
+
+            var partners =
+                _awinProductService.GetConfiguredPartners();
+
+            if (partners.Count == 0)
+            {
+                TempData["ErrorMessage"] = T(
+                    "No Awin partners are configured.",
+                    "Aucun partenaire Awin n'est configuré.");
+
+                return false;
+            }
+
+            if (!partner.Equals(
+                "All",
+                StringComparison.OrdinalIgnoreCase))
+            {
+                string selectedPartner = partner;
+
+                var configuredPartner =
+                    partners.FirstOrDefault(p =>
+                        p.Equals(
+                            selectedPartner,
+                            StringComparison.OrdinalIgnoreCase));
+
+                if (configuredPartner == null)
+                {
+                    TempData["ErrorMessage"] = T(
+                        "Please select a valid Awin partner.",
+                        "Veuillez sélectionner un partenaire Awin valide.");
+
+                    return false;
+                }
+
+                partner = configuredPartner;
+            }
+            else
+            {
+                partner = "All";
+            }
+
+            audience = audience.ToLowerInvariant() switch
+            {
+                "all" or "tous" => "All",
+
+                "men" or "hommes" => "Men",
+
+                "women" or "femmes" => "Women",
+
+                "kids" or "children" or "enfants" => "Kids",
+
+                _ => "Invalid"
+            };
+
+            if (audience == "Invalid")
+            {
+                TempData["ErrorMessage"] = T(
+                    "Please select a valid audience.",
+                    "Veuillez sélectionner un public valide.");
+
+                return false;
+            }
+
+            // Audience filters currently apply to Dream Pairs.
+
+            if (audience != "All" &&
+                !partner.Equals(
+                    "DreamPairs",
+                    StringComparison.OrdinalIgnoreCase))
+            {
+                TempData["ErrorMessage"] = T(
+                    "Select Dream Pairs to import products for men, women or children.",
+                    "Sélectionnez Dream Pairs pour importer des produits pour hommes, femmes ou enfants.");
+
+                return false;
+            }
+
+            return true;
+        }
+
+        // ==========================================
+        // IMPORT 5 TEST PRODUCTS
         // ==========================================
 
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> ImportAwin(
-            CancellationToken cancellationToken)
+            CancellationToken cancellationToken,
+            string partner = "All",
+            string audience = "All")
         {
+            if (!ValidateImportSelection(
+                ref partner,
+                ref audience))
+            {
+                return RedirectToAction(nameof(Index));
+            }
+
+            TempData["SelectedPartner"] = partner;
+            TempData["SelectedAudience"] = audience;
+
             try
             {
                 int importedCount =
-                    await _awinProductService.ImportProductsAsync(
-                        5,
-                        cancellationToken);
+                    await _awinProductService
+                        .ImportSelectedProductsAsync(
+                            partner,
+                            audience,
+                            5,
+                            cancellationToken);
 
-                TempData["SuccessMessage"] =
-                    $"{importedCount} Awin product(s) imported or updated successfully in test mode.";
+                if (importedCount == 0)
+                {
+                    TempData["ErrorMessage"] = T(
+                        "No eligible products were found for this selection.",
+                        "Aucun produit admissible n'a été trouvé pour cette sélection.");
+                }
+                else
+                {
+                    TempData["SuccessMessage"] = T(
+                        $"{importedCount} Awin product(s) imported or updated successfully.",
+                        $"{importedCount} produit(s) Awin importé(s) ou actualisé(s) avec succès.");
+                }
             }
             catch (OperationCanceledException)
                 when (cancellationToken.IsCancellationRequested)
@@ -82,42 +258,78 @@ namespace SengeleMinistries.Areas.Admin.Controllers
             }
             catch (Exception)
             {
-                TempData["ErrorMessage"] =
-                    "Awin test import failed. Please check the feed configuration and try again.";
+                TempData["ErrorMessage"] = T(
+                    "Awin import failed. Some products may already have been saved. Please check the application logs.",
+                    "L'importation Awin a échoué. Certains produits peuvent déjà avoir été enregistrés. Veuillez consulter les journaux de l'application.");
             }
 
             return RedirectToAction(nameof(Index));
         }
 
         // ==========================================
-        // IMPORT FULL AWIN CATALOG
+        // FULL CATALOG IMPORT
         // ==========================================
 
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> ImportFullAwin(
-            CancellationToken cancellationToken)
+            CancellationToken cancellationToken,
+            string partner = "All",
+            string audience = "All")
         {
+            if (!ValidateImportSelection(
+                ref partner,
+                ref audience))
+            {
+                return RedirectToAction(nameof(Index));
+            }
+
+            TempData["SelectedPartner"] = partner;
+            TempData["SelectedAudience"] = audience;
+
+            // Protect the database until Dream Pairs
+            // full-catalog variant grouping is ready.
+
+            if (partner.Equals(
+                    "DreamPairs",
+                    StringComparison.OrdinalIgnoreCase) ||
+                partner.Equals(
+                    "All",
+                    StringComparison.OrdinalIgnoreCase) &&
+                _awinProductService
+                    .GetConfiguredPartners()
+                    .Any(p => p.Equals(
+                        "DreamPairs",
+                        StringComparison.OrdinalIgnoreCase)))
+            {
+                TempData["ErrorMessage"] = T(
+                    "Full Dream Pairs import is temporarily disabled to prevent duplicate shoe variants. Please use the test import.",
+                    "L'importation complète de Dream Pairs est temporairement désactivée pour éviter les variantes répétées. Veuillez utiliser l'importation de test.");
+
+                return RedirectToAction(nameof(Index));
+            }
+
             try
             {
                 int importedCount =
                     await _awinProductService
-                        .ImportFullCatalogAsync(
+                        .ImportSelectedProductsAsync(
+                            partner,
+                            audience,
+                            int.MaxValue,
                             cancellationToken);
 
-                if (importedCount > 0)
+                if (importedCount == 0)
                 {
-                    TempData["SuccessMessage"] =
-                        $"Full Awin catalog import completed successfully. " +
-                        $"{importedCount} product(s) imported or updated. " +
-                        "New products have been saved as drafts. " +
-                        "Existing publication settings have been preserved.";
+                    TempData["ErrorMessage"] = T(
+                        "No eligible products were found.",
+                        "Aucun produit admissible n'a été trouvé.");
                 }
                 else
                 {
-                    TempData["SuccessMessage"] =
-                        "Awin catalog import completed. " +
-                        "No eligible products were imported or updated.";
+                    TempData["SuccessMessage"] = T(
+                        $"{importedCount} Awin product(s) imported or updated. New products remain unpublished.",
+                        $"{importedCount} produit(s) Awin importé(s) ou actualisé(s). Les nouveaux produits restent non publiés.");
                 }
             }
             catch (OperationCanceledException)
@@ -127,9 +339,9 @@ namespace SengeleMinistries.Areas.Admin.Controllers
             }
             catch (Exception)
             {
-                TempData["ErrorMessage"] =
-                    "Full Awin catalog import failed. " +
-                    "Please check the application logs and feed configuration.";
+                TempData["ErrorMessage"] = T(
+                    "Full catalog import failed. Some products may already have been saved. Please check the application logs.",
+                    "L'importation complète a échoué. Certains produits peuvent déjà avoir été enregistrés. Veuillez consulter les journaux de l'application.");
             }
 
             return RedirectToAction(nameof(Index));
@@ -141,32 +353,44 @@ namespace SengeleMinistries.Areas.Admin.Controllers
 
         private static bool IsValidAmazonLink(string? link)
         {
-            if (string.IsNullOrWhiteSpace(link))
+            if (string.IsNullOrWhiteSpace(link) ||
+                link.Length > 2000)
+            {
                 return false;
-
-            if (link.Length > 2000)
-                return false;
+            }
 
             if (!Uri.TryCreate(
                 link.Trim(),
                 UriKind.Absolute,
                 out var uri))
+            {
                 return false;
+            }
 
             if (uri.Scheme != Uri.UriSchemeHttps)
+            {
                 return false;
+            }
 
             string host = uri.Host.ToLowerInvariant();
 
             if (host == "link.amazon" ||
                 host == "amzn.to")
+            {
                 return true;
+            }
 
             string[] amazonDomains =
             {
                 "amazon.com",
                 "amazon.ca",
-                "amazon.co.uk"
+                "amazon.co.uk",
+                "amazon.fr",
+                "amazon.com.be",
+                "amazon.de",
+                "amazon.it",
+                "amazon.es",
+                "amazon.nl"
             };
 
             return amazonDomains.Any(domain =>
@@ -182,20 +406,24 @@ namespace SengeleMinistries.Areas.Admin.Controllers
 
         private static bool IsValidAwinLink(string? link)
         {
-            if (string.IsNullOrWhiteSpace(link))
+            if (string.IsNullOrWhiteSpace(link) ||
+                link.Length > 2000)
+            {
                 return false;
-
-            if (link.Length > 2000)
-                return false;
+            }
 
             if (!Uri.TryCreate(
                 link.Trim(),
                 UriKind.Absolute,
                 out var uri))
+            {
                 return false;
+            }
 
             if (uri.Scheme != Uri.UriSchemeHttps)
+            {
                 return false;
+            }
 
             string host = uri.Host.ToLowerInvariant();
 
@@ -216,12 +444,11 @@ namespace SengeleMinistries.Areas.Admin.Controllers
             result = 0;
 
             if (string.IsNullOrWhiteSpace(value))
+            {
                 return false;
+            }
 
             string normalized = value.Trim();
-
-            // Accept French and English decimal separators.
-            // Do not accept thousands separators.
 
             if (normalized.Contains(',') &&
                 normalized.Contains('.'))
@@ -246,7 +473,9 @@ namespace SengeleMinistries.Areas.Admin.Controllers
         private void NormalizePrices(Product product)
         {
             if (product.ProductType == "AmazonAffiliate")
+            {
                 return;
+            }
 
             if (Request.Form.TryGetValue(
                 nameof(Product.Price),
@@ -264,7 +493,9 @@ namespace SengeleMinistries.Areas.Admin.Controllers
                 {
                     ModelState.AddModelError(
                         nameof(Product.Price),
-                        "Please enter a valid price, such as 569, 569.99 or 569,99.");
+                        T(
+                            "Please enter a valid price, such as 569, 569.99 or 569,99.",
+                            "Veuillez saisir un prix valide, par exemple 569, 569.99 ou 569,99."));
                 }
             }
 
@@ -291,7 +522,9 @@ namespace SengeleMinistries.Areas.Admin.Controllers
                 {
                     ModelState.AddModelError(
                         nameof(Product.SalePrice),
-                        "Please enter a valid sale price.");
+                        T(
+                            "Please enter a valid sale price.",
+                            "Veuillez saisir un prix promotionnel valide."));
                 }
             }
         }
@@ -332,6 +565,26 @@ namespace SengeleMinistries.Areas.Admin.Controllers
         }
 
         // ==========================================
+        // VALIDATE SALE PRICE
+        // ==========================================
+
+        private void ValidateSalePrice(Product product)
+        {
+            if (product.SalePrice.HasValue &&
+                (product.SalePrice.Value <= 0 ||
+                 product.SalePrice.Value >= product.Price ||
+                 decimal.Round(product.SalePrice.Value, 2) !=
+                 product.SalePrice.Value))
+            {
+                ModelState.AddModelError(
+                    nameof(Product.SalePrice),
+                    T(
+                        "Sale price must be positive and lower than the regular price.",
+                        "Le prix promotionnel doit être positif et inférieur au prix normal."));
+            }
+        }
+
+        // ==========================================
         // PRODUCT VALIDATION
         // ==========================================
 
@@ -341,14 +594,18 @@ namespace SengeleMinistries.Areas.Admin.Controllers
             {
                 ModelState.AddModelError(
                     nameof(Product.Title),
-                    "Title is required.");
+                    T(
+                        "Title is required.",
+                        "Le titre est obligatoire."));
             }
 
             if (string.IsNullOrWhiteSpace(product.Category))
             {
                 ModelState.AddModelError(
                     nameof(Product.Category),
-                    "Category is required.");
+                    T(
+                        "Category is required.",
+                        "La catégorie est obligatoire."));
             }
 
             if (product.ProductType != "OwnProduct" &&
@@ -357,7 +614,9 @@ namespace SengeleMinistries.Areas.Admin.Controllers
             {
                 ModelState.AddModelError(
                     nameof(Product.ProductType),
-                    "Please select a valid product type.");
+                    T(
+                        "Please select a valid product type.",
+                        "Veuillez sélectionner un type de produit valide."));
             }
 
             // ======================================
@@ -372,19 +631,12 @@ namespace SengeleMinistries.Areas.Admin.Controllers
                 {
                     ModelState.AddModelError(
                         nameof(Product.Price),
-                        "Please enter a valid price between 0 and 1000000 with no more than two decimal places.");
+                        T(
+                            "Please enter a valid price between 0 and 1000000 with no more than two decimal places.",
+                            "Veuillez saisir un prix entre 0 et 1000000 avec deux décimales maximum."));
                 }
 
-                if (product.SalePrice.HasValue &&
-                    (product.SalePrice.Value <= 0 ||
-                     product.SalePrice.Value >= product.Price ||
-                     decimal.Round(product.SalePrice.Value, 2) !=
-                     product.SalePrice.Value))
-                {
-                    ModelState.AddModelError(
-                        nameof(Product.SalePrice),
-                        "Sale price must be positive and lower than the regular price.");
-                }
+                ValidateSalePrice(product);
 
                 product.AffiliateUrl = null;
                 product.AffiliateProvider = null;
@@ -419,21 +671,23 @@ namespace SengeleMinistries.Areas.Admin.Controllers
                 {
                     ModelState.AddModelError(
                         nameof(Product.AffiliateUrl),
-                        "Amazon affiliate link is required.");
+                        T(
+                            "Amazon affiliate link is required.",
+                            "Le lien affilié Amazon est obligatoire."));
                 }
                 else if (!IsValidAmazonLink(
                     product.AffiliateUrl))
                 {
                     ModelState.AddModelError(
                         nameof(Product.AffiliateUrl),
-                        "Please enter a valid Amazon HTTPS link.");
+                        T(
+                            "Please enter a valid Amazon HTTPS link.",
+                            "Veuillez saisir un lien Amazon HTTPS valide."));
                 }
 
                 product.AffiliateProvider = "Amazon";
 
                 ClearFeedMetadata(product);
-
-                // Preserve existing Amazon pricing behavior.
 
                 product.Price = 0;
                 product.SalePrice = null;
@@ -455,19 +709,21 @@ namespace SengeleMinistries.Areas.Admin.Controllers
                 {
                     ModelState.AddModelError(
                         nameof(Product.AffiliateUrl),
-                        "Awin affiliate link is required.");
+                        T(
+                            "Awin affiliate link is required.",
+                            "Le lien affilié Awin est obligatoire."));
                 }
                 else if (!IsValidAwinLink(
                     product.AffiliateUrl))
                 {
                     ModelState.AddModelError(
                         nameof(Product.AffiliateUrl),
-                        "Please enter a valid Awin HTTPS tracking link.");
+                        T(
+                            "Please enter a valid Awin HTTPS tracking link.",
+                            "Veuillez saisir un lien de suivi Awin HTTPS valide."));
                 }
 
                 product.AffiliateProvider = "Awin";
-
-                // Allow manual price updates.
 
                 if (product.Price <= 0 ||
                     product.Price > 1000000 ||
@@ -475,21 +731,12 @@ namespace SengeleMinistries.Areas.Admin.Controllers
                 {
                     ModelState.AddModelError(
                         nameof(Product.Price),
-                        "A valid Awin product price is required.");
+                        T(
+                            "A valid Awin product price is required.",
+                            "Un prix valide est obligatoire pour ce produit Awin."));
                 }
 
-                if (product.SalePrice.HasValue &&
-                    (product.SalePrice.Value <= 0 ||
-                     product.SalePrice.Value >= product.Price ||
-                     decimal.Round(product.SalePrice.Value, 2) !=
-                     product.SalePrice.Value))
-                {
-                    ModelState.AddModelError(
-                        nameof(Product.SalePrice),
-                        "Sale price must be positive and lower than the regular price.");
-                }
-
-                // USD currency support.
+                ValidateSalePrice(product);
 
                 if (!string.Equals(
                     product.Currency,
@@ -498,12 +745,12 @@ namespace SengeleMinistries.Areas.Admin.Controllers
                 {
                     ModelState.AddModelError(
                         nameof(Product.Currency),
-                        "Only USD prices are supported at this time.");
+                        T(
+                            "Only USD prices are supported at this time.",
+                            "Seuls les prix en dollars américains sont actuellement pris en charge."));
                 }
 
                 product.Currency = "USD";
-
-                // Allow manual availability updates.
 
                 product.Availability =
                     product.Availability?
@@ -518,12 +765,10 @@ namespace SengeleMinistries.Areas.Admin.Controllers
                 {
                     ModelState.AddModelError(
                         nameof(Product.Availability),
-                        "Please select a valid availability status.");
+                        T(
+                            "Please select a valid availability status.",
+                            "Veuillez sélectionner un statut de disponibilité valide."));
                 }
-
-                // Published products may remain visible
-                // when unavailable. The public Shop
-                // disables their purchase button.
 
                 DisableLocalShipping(product);
             }
@@ -566,14 +811,13 @@ namespace SengeleMinistries.Areas.Admin.Controllers
 
             ModelState.Remove(nameof(Product.Currency));
 
-            // Awin products must be created
-            // through the import service.
-
             if (product.ProductType == "AwinAffiliate")
             {
                 ModelState.AddModelError(
                     nameof(Product.ProductType),
-                    "Please use Import Awin to create Awin products.");
+                    T(
+                        "Please use Import Awin to create Awin products.",
+                        "Veuillez utiliser l'importation Awin pour créer des produits Awin."));
             }
 
             NormalizePrices(product);
@@ -595,8 +839,19 @@ namespace SengeleMinistries.Areas.Admin.Controllers
 
             await _context.SaveChangesAsync();
 
-            TempData["SuccessMessage"] =
-                "Product added successfully.";
+            // ======================================
+            // INDEXNOW - NEW PUBLISHED PRODUCT
+            // ======================================
+
+            if (product.IsPublished)
+            {
+                await NotifyIndexNowAsync(
+                    product.ProductId);
+            }
+
+            TempData["SuccessMessage"] = T(
+                "Product added successfully.",
+                "Produit ajouté avec succès.");
 
             return RedirectToAction(nameof(Index));
         }
@@ -608,7 +863,8 @@ namespace SengeleMinistries.Areas.Admin.Controllers
         [HttpGet]
         public async Task<IActionResult> Edit(int id)
         {
-            var product = await _context.Products.FindAsync(id);
+            var product =
+                await _context.Products.FindAsync(id);
 
             if (product == null)
             {
@@ -643,6 +899,11 @@ namespace SengeleMinistries.Areas.Admin.Controllers
                 return NotFound();
             }
 
+            // Remember previous publication status.
+
+            bool wasPublished =
+                existingProduct.IsPublished;
+
             ModelState.Remove(nameof(Product.CreatedAt));
             ModelState.Remove(nameof(Product.UpdatedAt));
 
@@ -676,9 +937,6 @@ namespace SengeleMinistries.Areas.Admin.Controllers
                 product.RequiresShipping = false;
 
                 ModelState.Remove(nameof(Product.ProductType));
-
-                // Preserve existing values only when
-                // the form does not submit the field.
 
                 if (!Request.Form.ContainsKey(
                     nameof(Product.Price)))
@@ -736,14 +994,13 @@ namespace SengeleMinistries.Areas.Admin.Controllers
             }
             else
             {
-                // Local and Amazon products cannot
-                // become imported Awin products.
-
                 if (product.ProductType == "AwinAffiliate")
                 {
                     ModelState.AddModelError(
                         nameof(Product.ProductType),
-                        "Awin products must be created through the import service.");
+                        T(
+                            "Awin products must be created through the import service.",
+                            "Les produits Awin doivent être créés par le service d'importation."));
                 }
 
                 if (!Request.Form.ContainsKey(
@@ -807,9 +1064,6 @@ namespace SengeleMinistries.Areas.Admin.Controllers
             existingProduct.ImageUrl =
                 product.ImageUrl;
 
-            // Preserve additional images when
-            // their fields are not submitted.
-
             if (Request.Form.ContainsKey(
                 nameof(Product.ImageUrl2)))
             {
@@ -863,10 +1117,6 @@ namespace SengeleMinistries.Areas.Admin.Controllers
 
                 existingProduct.Availability =
                     product.Availability;
-
-                // ExternalProductId, AdvertiserId,
-                // AdvertiserName and LastSyncedAt
-                // remain unchanged.
             }
             else
             {
@@ -875,15 +1125,10 @@ namespace SengeleMinistries.Areas.Admin.Controllers
                 existingProduct.Brand =
                     product.Brand;
 
-                if (existingProduct.ProductType == "AmazonAffiliate")
-                {
-                    existingProduct.SalePrice = null;
-                }
-                else
-                {
-                    existingProduct.SalePrice =
-                        product.SalePrice;
-                }
+                existingProduct.SalePrice =
+                    existingProduct.ProductType == "AmazonAffiliate"
+                        ? null
+                        : product.SalePrice;
             }
 
             // ======================================
@@ -896,8 +1141,6 @@ namespace SengeleMinistries.Areas.Admin.Controllers
                 existingProduct.RequiresShipping =
                     product.RequiresShipping;
             }
-
-            // Partner sellers handle shipping.
 
             if (existingProduct.ProductType == "AmazonAffiliate" ||
                 existingProduct.ProductType == "AwinAffiliate")
@@ -947,10 +1190,36 @@ namespace SengeleMinistries.Areas.Admin.Controllers
             existingProduct.UpdatedAt =
                 DateTime.UtcNow;
 
+            // ======================================
+            // DETECT PUBLIC PRODUCT CHANGES
+            // ======================================
+
+            _context.ChangeTracker.DetectChanges();
+
+            bool publicProductChanged =
+                _context.Entry(existingProduct)
+                    .Properties
+                    .Any(p =>
+                        p.IsModified &&
+                        p.Metadata.Name != nameof(Product.UpdatedAt) &&
+                        p.Metadata.Name != nameof(Product.LastSyncedAt));
+
             await _context.SaveChangesAsync();
 
-            TempData["SuccessMessage"] =
-                "Product updated successfully.";
+            // ======================================
+            // INDEXNOW - UPDATED OR UNPUBLISHED
+            // ======================================
+
+            if ((wasPublished || existingProduct.IsPublished) &&
+                publicProductChanged)
+            {
+                await NotifyIndexNowAsync(
+                    existingProduct.ProductId);
+            }
+
+            TempData["SuccessMessage"] = T(
+                "Product updated successfully.",
+                "Produit actualisé avec succès.");
 
             return RedirectToAction(nameof(Index));
         }
@@ -990,12 +1259,31 @@ namespace SengeleMinistries.Areas.Admin.Controllers
                 return NotFound();
             }
 
+            // Remember product information before deletion.
+
+            bool wasPublished =
+                product.IsPublished;
+
+            int deletedProductId =
+                product.ProductId;
+
             _context.Products.Remove(product);
 
             await _context.SaveChangesAsync();
 
-            TempData["SuccessMessage"] =
-                "Product deleted successfully.";
+            // ======================================
+            // INDEXNOW - DELETED PUBLIC PRODUCT
+            // ======================================
+
+            if (wasPublished)
+            {
+                await NotifyIndexNowAsync(
+                    deletedProductId);
+            }
+
+            TempData["SuccessMessage"] = T(
+                "Product deleted successfully.",
+                "Produit supprimé avec succès.");
 
             return RedirectToAction(nameof(Index));
         }
