@@ -590,6 +590,22 @@ namespace SengeleMinistries.Areas.Admin.Controllers
 
         private void ValidateProduct(Product product)
         {
+            if (product.ProductType == "OwnProduct")
+            {
+                if (string.IsNullOrWhiteSpace(product.Condition))
+                {
+                    ModelState.AddModelError(
+                        nameof(Product.Condition),
+                        T(
+                            "Please select the product condition.",
+                            "Veuillez sélectionner l'état du produit."));
+                }
+            }
+            else
+            {
+                product.Condition = null;
+                ModelState.Remove(nameof(Product.Condition));
+            }
             if (string.IsNullOrWhiteSpace(product.Title))
             {
                 ModelState.AddModelError(
@@ -1048,6 +1064,9 @@ namespace SengeleMinistries.Areas.Admin.Controllers
 
             existingProduct.Title =
                 product.Title;
+
+            existingProduct.Condition =
+                product.Condition;
 
             existingProduct.Category =
                 product.Category;
