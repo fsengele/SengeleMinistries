@@ -1,5 +1,4 @@
-﻿
-@using System.Globalization
+﻿@using System.Globalization
 
 @{
     var currentCulture = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName;
@@ -46,11 +45,57 @@
         requestPath.StartsWith("/Admin", StringComparison.OrdinalIgnoreCase) ||
         requestPath.StartsWith("/Member", StringComparison.OrdinalIgnoreCase) ||
         requestPath.StartsWith("/Checkout", StringComparison.OrdinalIgnoreCase) ||
-        requestPath.StartsWith("/Cart", StringComparison.OrdinalIgnoreCase);
+        requestPath.StartsWith("/Cart", StringComparison.OrdinalIgnoreCase) ||
+        requestPath.StartsWith("/Identity", StringComparison.OrdinalIgnoreCase) ||
+        requestPath.StartsWith("/Account", StringComparison.OrdinalIgnoreCase);
 
     var robotsContent = isPrivatePage
         ? "noindex, nofollow"
         : "index, follow";
+
+    // ==========================================
+    // PRIVACY - ANALYTICS ALLOWLIST
+    // ==========================================
+
+    var controllerName =
+        ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
+
+    var actionName =
+        ViewContext.RouteData.Values["action"]?.ToString() ?? "";
+
+    var areaName =
+        ViewContext.RouteData.Values["area"]?.ToString() ?? "";
+
+    var publicAnalyticsPage =
+        (controllerName.Equals("Home", StringComparison.OrdinalIgnoreCase) &&
+         actionName.Equals("Index", StringComparison.OrdinalIgnoreCase)) ||
+
+        (controllerName.Equals("About", StringComparison.OrdinalIgnoreCase) &&
+         actionName.Equals("Index", StringComparison.OrdinalIgnoreCase)) ||
+
+        (controllerName.Equals("Messages", StringComparison.OrdinalIgnoreCase) &&
+         actionName.Equals("Index", StringComparison.OrdinalIgnoreCase)) ||
+
+        (controllerName.Equals("Events", StringComparison.OrdinalIgnoreCase) &&
+         actionName.Equals("Index", StringComparison.OrdinalIgnoreCase)) ||
+
+        (controllerName.Equals("Shop", StringComparison.OrdinalIgnoreCase) &&
+         (
+             actionName.Equals("Index", StringComparison.OrdinalIgnoreCase) ||
+             actionName.Equals("Category", StringComparison.OrdinalIgnoreCase) ||
+             actionName.Equals("Details", StringComparison.OrdinalIgnoreCase)
+         ));
+
+    var allowAnalytics =
+        !isPrivatePage &&
+        string.IsNullOrWhiteSpace(areaName) &&
+        Context.User.Identity?.IsAuthenticated != true &&
+        !Context.Request.QueryString.HasValue &&
+        publicAnalyticsPage &&
+        string.Equals(
+            Context.Request.Host.Host,
+            "www.sengeleministries.com",
+            StringComparison.OrdinalIgnoreCase);
 
     // ==========================================
     // SOCIAL MEDIA IMAGE
@@ -70,9 +115,14 @@
     <meta charset="utf-8" />
 
     <!-- IMPACT / WALMART AFFILIATE VERIFICATION -->
-  <meta name='impact-site-verification'
-      value='fa2bd947-bd2c-421f-9efd-c7cf9a0522e0'>
 
+    <meta name='impact-site-verification'
+          value='fa2bd947-bd2c-421f-9efd-c7cf9a0522e0'>
+
+    <!-- PINTEREST DOMAIN VERIFICATION -->
+
+    <meta name="p:domain_verify"
+          content="41441b13587ecaf05447256c31f20e9a" />
 
     <meta name="viewport"
           content="width=device-width, initial-scale=1.0" />
@@ -82,8 +132,14 @@
          ========================================== -->
 
     <title>@fullTitle</title>
-    <link rel="icon" type="image/x-icon" href="/favicon.ico" />
-<link rel="icon" type="image/png" href="~/images/icons/icon-192.png" />
+
+    <link rel="icon"
+          type="image/x-icon"
+          href="/favicon.ico" />
+
+    <link rel="icon"
+          type="image/png"
+          href="~/images/icons/icon-192.png" />
 
     <meta name="description"
           content="@metaDescription" />
@@ -157,8 +213,6 @@
     <meta name="theme-color"
           content="#111111" />
 
-    <!-- iPhone / iPad -->
-
     <meta name="apple-mobile-web-app-capable"
           content="yes" />
 
@@ -172,47 +226,6 @@
           href="~/images/icons/icon-192.png" />
 
     <!-- ==========================================
-         GOOGLE ANALYTICS - SENGELE MINISTRIES
-         ========================================== -->
-
-    <script async
-            src="https://www.googletagmanager.com/gtag/js?id=G-BJ5LK350KR">
-    </script>
-
-  <script>
-    window["dataLayer"] = window["dataLayer"] || [];
-
-    function gtag(...args) {
-        window["dataLayer"].push(arguments);
-    }
-
-    gtag('js', new Date());
-    gtag('config', 'G-BJ5LK350KR');
-</script>
-
-    <!-- End Google Analytics -->
-
-    <!-- MICROSOFT CLARITY - SENGELE MINISTRIES -->
-
-@if (!isPrivatePage)
-{
-    <script type="text/javascript">
-        (function(c,l,a,r,i,t,y){
-            c[a]=c[a]||function(){
-                (c[a].q=c[a].q||[]).push(arguments)
-            };
-            t=l.createElement(r);
-            t.async=1;
-            t.src="https://www.clarity.ms/tag/"+i;
-            y=l.getElementsByTagName(r)[0];
-            y.parentNode.insertBefore(t,y);
-        })(window, document, "clarity", "script", "zubjqlxn5b");
-    </script>
-}
-
-<!-- End Microsoft Clarity -->
-
-    <!-- ==========================================
          CSS
          ========================================== -->
 
@@ -223,11 +236,106 @@
           href="~/css/site.css"
           asp-append-version="true" />
 
+    <!-- ==========================================
+         COOKIE CONSENT STYLES
+         ========================================== -->
+
+    <style>
+
+        #sm-cookie-banner {
+            position: fixed;
+            bottom: 20px;
+            left: 20px;
+            right: 20px;
+            max-width: 680px;
+            margin: 0 auto;
+            padding: 24px;
+            background: #111111;
+            color: #ffffff;
+            border: 1px solid #555555;
+            border-radius: 14px;
+            box-shadow: 0 8px 35px rgba(0, 0, 0, 0.35);
+            z-index: 9999;
+        }
+
+        #sm-cookie-banner[hidden] {
+            display: none !important;
+        }
+
+        #sm-cookie-banner h5 {
+            color: #ffffff;
+            font-weight: 700;
+            margin-bottom: 12px;
+        }
+
+        #sm-cookie-banner p {
+            color: #eeeeee;
+            font-size: 14px;
+            line-height: 1.6;
+            margin-bottom: 16px;
+        }
+
+        #sm-cookie-banner a {
+            color: #ffffff;
+            text-decoration: underline;
+        }
+
+        .sm-cookie-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .sm-cookie-choice {
+            flex: 1;
+            min-width: 120px;
+            padding: 11px 16px;
+            border: 1px solid #ffffff;
+            border-radius: 7px;
+            font-weight: 600;
+            background: #ffffff;
+            color: #111111;
+            cursor: pointer;
+        }
+
+        .sm-cookie-choice:hover {
+            background: #dddddd;
+            color: #111111;
+        }
+
+        .sm-privacy-settings {
+            background: transparent;
+            color: inherit;
+            border: 0;
+            padding: 0;
+            text-decoration: underline;
+            cursor: pointer;
+            font-size: inherit;
+        }
+
+        @@media (max-width: 576px) {
+
+            #sm-cookie-banner {
+                bottom: 10px;
+                left: 10px;
+                right: 10px;
+                padding: 18px;
+            }
+
+            .sm-cookie-actions {
+                flex-direction: column;
+            }
+
+        }
+
+    </style>
+
 </head>
 
-<body class="site-body">
+<body class="site-body"
+      data-analytics-allowed="@(allowAnalytics ? "true" : "false")">
 
-    @* Navigation (sticky, transparent over hero) *@
+    @* Navigation *@
 
     @await Html.PartialAsync("_Navigation")
 
@@ -237,7 +345,7 @@
 
     </main>
 
-    @* Premium structured footer (redesigned) *@
+    @* Premium structured footer *@
 
     <footer class="site-footer">
 
@@ -245,9 +353,7 @@
 
             <div class="row gy-4">
 
-                <!-- ==========================================
-                     BRAND
-                     ========================================== -->
+                <!-- BRAND -->
 
                 <div class="col-md-4">
 
@@ -285,102 +391,136 @@
                     </a>
 
                     <p class="mt-3 text-muted-quiet small-uppercase">
-                        HOPE • PRAYER • THE WORD
+
+                        @(isFrench
+                            ? "ESPÉRANCE • PRIÈRE • LA PAROLE"
+                            : "HOPE • PRAYER • THE WORD")
+
                     </p>
 
                     <p class="mt-2 muted footer-statement">
-                        Bringing hope through prayer and the Word of God.
+
+                        @(isFrench
+                            ? "Apporter l'espérance par la prière et la Parole de Dieu."
+                            : "Bringing hope through prayer and the Word of God.")
+
                     </p>
 
                 </div>
 
-                <!-- ==========================================
-                     MINISTRY
-                     ========================================== -->
+                <!-- MINISTRY -->
 
                 <div class="col-6 col-md-2">
 
                     <h6 class="footer-heading">
-                        Ministry
+
+                        @(isFrench ? "Ministère" : "Ministry")
+
                     </h6>
 
                     <ul class="list-unstyled footer-list">
 
                         <li>
+
                             <a asp-controller="About"
                                asp-action="Index">
-                                About
+
+                                @(isFrench ? "À propos" : "About")
+
                             </a>
+
                         </li>
 
                         <li>
+
                             <a asp-controller="Messages"
                                asp-action="Index">
+
                                 Messages
+
                             </a>
+
                         </li>
 
                         <li>
+
                             <a asp-controller="Events"
                                asp-action="Index">
-                                Events
+
+                                @(isFrench ? "Événements" : "Events")
+
                             </a>
+
                         </li>
 
                         <li>
+
                             <a asp-controller="Prayer"
                                asp-action="Index">
-                                Prayer
+
+                                @(isFrench ? "Prière" : "Prayer")
+
                             </a>
+
                         </li>
 
                     </ul>
 
                 </div>
 
-                <!-- ==========================================
-                     CONNECT
-                     ========================================== -->
+                <!-- CONNECT -->
 
                 <div class="col-6 col-md-2">
 
                     <h6 class="footer-heading">
-                        Connect
+
+                        @(isFrench ? "Nous rejoindre" : "Connect")
+
                     </h6>
 
                     <ul class="list-unstyled footer-list">
 
                         <li>
+
                             <a asp-controller="Contact"
                                asp-action="Index">
+
                                 Contact
+
                             </a>
+
                         </li>
 
                         <li>
+
                             <a asp-controller="Member"
                                asp-action="Login">
-                                My Account
+
+                                @(isFrench ? "Mon compte" : "My Account")
+
                             </a>
+
                         </li>
 
                         <li>
+
                             <a asp-controller="Home"
                                asp-action="Donate">
-                                Give
+
+                                @(isFrench ? "Donner" : "Give")
+
                             </a>
+
                         </li>
 
                         <li>
-
-                            @* Official announcement video *@
 
                             <a class="btn btn-outline-cta btn-sm px-2 py-1 mt-2"
                                href="https://www.youtube.com/watch?v=wTcNUOmCoJ8"
                                target="_blank"
                                rel="noopener noreferrer">
 
-                                Watch Now
+                                @(isFrench ? "Regarder" : "Watch Now")
 
                             </a>
 
@@ -390,21 +530,19 @@
 
                 </div>
 
-                <!-- ==========================================
-                     FOLLOW
-                     ========================================== -->
+                <!-- FOLLOW -->
 
                 <div class="col-12 col-md-4">
 
                     <h6 class="footer-heading">
-                        Follow
+
+                        @(isFrench ? "Suivez-nous" : "Follow")
+
                     </h6>
 
                     <ul class="list-unstyled d-flex gap-3 footer-social">
 
                         <li>
-
-                            @* YouTube announcement video *@
 
                             <a class="footer-yt"
                                href="https://www.youtube.com/watch?v=wTcNUOmCoJ8"
@@ -443,8 +581,9 @@
 
                     <p class="mt-3 muted small">
 
-                        Support our work by giving or sharing
-                        resources with your community.
+                        @(isFrench
+                            ? "Soutenez notre travail en donnant ou en partageant nos ressources avec votre communauté."
+                            : "Support our work by giving or sharing resources with your community.")
 
                     </p>
 
@@ -456,21 +595,42 @@
 
             <div class="row pt-3 align-items-center">
 
-                <div class="col-6 text-start small muted">
+                <div class="col-12 col-md-6 text-start small muted">
 
-                    © 2026 Sengele Ministries
-
-                </div>
-
-                <div class="col-6 text-end small muted d-none d-md-block">
-
-                    HOPE • PRAYER • THE WORD
+                    © @DateTime.UtcNow.Year Sengele Ministries
 
                 </div>
 
-                <div class="col-12 text-center small muted d-block d-md-none mt-2">
+                <div class="col-12 col-md-6 text-md-end small muted">
 
-                    HOPE • PRAYER • THE WORD
+                    <a asp-area=""
+                       asp-controller="Home"
+                       asp-action="Privacy"
+                       class="text-reset me-3">
+
+                        @(isFrench
+                            ? "Confidentialité"
+                            : "Privacy Policy")
+
+                    </a>
+
+                    <button type="button"
+                            id="sm-cookie-settings"
+                            class="sm-privacy-settings">
+
+                        @(isFrench
+                            ? "Préférences de confidentialité"
+                            : "Privacy Preferences")
+
+                    </button>
+
+                </div>
+
+                <div class="col-12 text-center small muted mt-3">
+
+                    @(isFrench
+                        ? "ESPÉRANCE • PRIÈRE • LA PAROLE"
+                        : "HOPE • PRAYER • THE WORD")
 
                 </div>
 
@@ -479,6 +639,66 @@
         </div>
 
     </footer>
+
+    <!-- ==========================================
+         PRIVACY AND COOKIE CONSENT BANNER
+         ========================================== -->
+
+    <section id="sm-cookie-banner"
+             aria-labelledby="sm-cookie-title"
+             hidden>
+
+        <h5 id="sm-cookie-title">
+
+            @(isFrench
+                ? "Votre confidentialité"
+                : "Your Privacy")
+
+        </h5>
+
+        <p>
+
+            @(isFrench
+                ? "Avec votre accord, nous utilisons Google Analytics, Google Tag Manager et Microsoft Clarity pour comprendre comment notre site est utilisé et améliorer votre expérience. Vous pouvez accepter ou refuser ces outils facultatifs. Votre choix n'affecte pas l'accès au site."
+                : "With your permission, we use Google Analytics, Google Tag Manager and Microsoft Clarity to understand how our website is used and improve your experience. You can accept or reject these optional tools. Your choice does not affect access to our website.")
+
+        </p>
+
+        <p>
+
+            <a asp-area=""
+               asp-controller="Home"
+               asp-action="Privacy">
+
+                @(isFrench
+                    ? "Politique de confidentialité"
+                    : "Privacy Policy")
+
+            </a>
+
+        </p>
+
+        <div class="sm-cookie-actions">
+
+            <button type="button"
+                    id="sm-cookie-accept"
+                    class="sm-cookie-choice">
+
+                @(isFrench ? "Accepter" : "Accept")
+
+            </button>
+
+            <button type="button"
+                    id="sm-cookie-reject"
+                    class="sm-cookie-choice">
+
+                @(isFrench ? "Refuser" : "Reject")
+
+            </button>
+
+        </div>
+
+    </section>
 
     <!-- ==========================================
          JAVASCRIPT
@@ -492,10 +712,541 @@
             asp-append-version="true"></script>
 
     <!-- ==========================================
+         PRIVACY-FIRST ANALYTICS
+         GOOGLE ANALYTICS
+         GOOGLE TAG MANAGER
+         MICROSOFT CLARITY
+         ========================================== -->
+
+    <script>
+
+        (function () {
+
+            "use strict";
+
+            const consentKey =
+                "sm_analytics_consent_v2";
+
+            const consentDuration =
+                180 * 24 * 60 * 60 * 1000;
+
+            const googleId =
+                "G-BJ5LK350KR";
+
+            const googleTagManagerId =
+                "GTM-KFBZ8PNS";
+
+            const clarityId =
+                "zubjqlxn5b";
+
+            const analyticsAllowed =
+                document.body.dataset.analyticsAllowed === "true";
+
+            const banner =
+                document.getElementById("sm-cookie-banner");
+
+            const acceptButton =
+                document.getElementById("sm-cookie-accept");
+
+            const rejectButton =
+                document.getElementById("sm-cookie-reject");
+
+            const settingsButton =
+                document.getElementById("sm-cookie-settings");
+
+            let analyticsStarted = false;
+
+            // ==========================================
+            // READ CONSENT
+            // ==========================================
+
+            function readConsent() {
+
+                try {
+
+                    const stored =
+                        localStorage.getItem(consentKey);
+
+                    if (!stored) {
+                        return null;
+                    }
+
+                    const consent =
+                        JSON.parse(stored);
+
+                    if (
+                        !consent ||
+                        !consent.expiresAt ||
+                        Date.now() >= consent.expiresAt
+                    ) {
+
+                        localStorage.removeItem(consentKey);
+
+                        return null;
+                    }
+
+                    if (
+                        consent.status !== "accepted" &&
+                        consent.status !== "rejected"
+                    ) {
+                        return null;
+                    }
+
+                    return consent.status;
+
+                } catch (error) {
+
+                    return null;
+
+                }
+
+            }
+
+            // ==========================================
+            // SAVE CONSENT
+            // ==========================================
+
+            function saveConsent(status) {
+
+                try {
+
+                    localStorage.setItem(
+                        consentKey,
+                        JSON.stringify({
+                            status: status,
+                            expiresAt:
+                                Date.now() + consentDuration
+                        })
+                    );
+
+                    return true;
+
+                } catch (error) {
+
+                    console.warn(
+                        "Privacy preference could not be saved."
+                    );
+
+                    return false;
+
+                }
+
+            }
+
+            // ==========================================
+            // REMOVE ANALYTICS COOKIES
+            // ==========================================
+
+            function clearAnalyticsCookies() {
+
+                const cookies =
+                    document.cookie.split(";");
+
+                const domains = [
+                    "",
+                    window.location.hostname,
+                    "sengeleministries.com",
+                    ".sengeleministries.com"
+                ];
+
+                cookies.forEach(function (cookie) {
+
+                    const name =
+                        cookie.split("=")[0].trim();
+
+                    const isAnalyticsCookie =
+                        name === "_ga" ||
+                        name.startsWith("_ga_") ||
+                        name === "_gid" ||
+                        name.startsWith("_gat") ||
+                        name === "_clck" ||
+                        name === "_clsk";
+
+                    if (!isAnalyticsCookie) {
+                        return;
+                    }
+
+                    domains.forEach(function (domain) {
+
+                        document.cookie =
+                            name +
+                            "=; Max-Age=0; path=/; SameSite=Lax" +
+                            (domain ? "; domain=" + domain : "");
+
+                    });
+
+                });
+
+            }
+
+            // ==========================================
+            // GOOGLE CONSENT CONFIGURATION
+            // ==========================================
+
+            window["ga-disable-" + googleId] = true;
+
+            window["dataLayer"] =
+                window["dataLayer"] || [];
+
+            window["gtag"] = function () {
+
+                window["dataLayer"].push(arguments);
+
+            };
+
+            window["gtag"]("consent", "default", {
+
+                analytics_storage: "denied",
+                ad_storage: "denied",
+                ad_user_data: "denied",
+                ad_personalization: "denied"
+
+            });
+
+            // ==========================================
+            // GOOGLE ANALYTICS
+            // ==========================================
+
+            function loadGoogleAnalytics() {
+
+                window["ga-disable-" + googleId] = false;
+
+                window["gtag"]("consent", "update", {
+
+                    analytics_storage: "granted",
+                    ad_storage: "denied",
+                    ad_user_data: "denied",
+                    ad_personalization: "denied"
+
+                });
+
+                window["gtag"]("js", new Date());
+
+                window["gtag"]("config", googleId, {
+
+                    allow_google_signals: false,
+                    allow_ad_personalization_signals: false,
+
+                    page_location:
+                        window.location.origin +
+                        window.location.pathname,
+
+                    page_referrer: ""
+
+                });
+
+                const script =
+                    document.createElement("script");
+
+                script.id =
+                    "sm-google-analytics";
+
+                script.async = true;
+
+                script.src =
+                    "https://www.googletagmanager.com/gtag/js?id=" +
+                    googleId;
+
+                document.head.appendChild(script);
+
+            }
+
+            // ==========================================
+            // GOOGLE TAG MANAGER
+            // ==========================================
+
+            function loadGoogleTagManager() {
+
+                if (
+                    document.getElementById(
+                        "sm-google-tag-manager"
+                    )
+                ) {
+                    return;
+                }
+
+                window["dataLayer"] =
+                    window["dataLayer"] || [];
+
+                window["dataLayer"].push({
+
+                    "gtm.start": new Date().getTime(),
+
+                    event: "gtm.js"
+
+                });
+
+                const script =
+                    document.createElement("script");
+
+                script.id =
+                    "sm-google-tag-manager";
+
+                script.async = true;
+
+                script.src =
+                    "https://www.googletagmanager.com/gtm.js?id=" +
+                    googleTagManagerId;
+
+                document.head.appendChild(script);
+
+            }
+
+            // ==========================================
+            // MICROSOFT CLARITY
+            // ==========================================
+
+            function loadMicrosoftClarity() {
+
+                window["clarity"] =
+                    window["clarity"] || function () {
+
+                        (window["clarity"].q =
+                            window["clarity"].q || [])
+                            .push(arguments);
+
+                    };
+
+                window["clarity"]("consentv2", {
+
+                    analytics_Storage: "granted",
+                    ad_Storage: "denied"
+
+                });
+
+                const script =
+                    document.createElement("script");
+
+                script.id =
+                    "sm-microsoft-clarity";
+
+                script.async = true;
+
+                script.src =
+                    "https://www.clarity.ms/tag/" +
+                    clarityId;
+
+                document.head.appendChild(script);
+
+            }
+
+            // ==========================================
+            // START ANALYTICS ONLY AFTER CONSENT
+            // ==========================================
+
+            function startAnalytics() {
+
+                if (
+                    !analyticsAllowed ||
+                    analyticsStarted ||
+                    readConsent() !== "accepted"
+                ) {
+                    return;
+                }
+
+                analyticsStarted = true;
+
+                loadGoogleAnalytics();
+
+                loadGoogleTagManager();
+
+                loadMicrosoftClarity();
+
+            }
+
+            // ==========================================
+            // ACCEPT CONSENT
+            // ==========================================
+
+            acceptButton.addEventListener(
+                "click",
+                function () {
+
+                    const saved =
+                        saveConsent("accepted");
+
+                    banner.hidden = true;
+
+                    if (saved) {
+
+                        startAnalytics();
+
+                    }
+
+                }
+            );
+
+            // ==========================================
+            // STOP ANALYTICS
+            // ==========================================
+
+            function stopAnalytics() {
+
+                window["ga-disable-" + googleId] = true;
+
+                if (typeof window["gtag"] === "function") {
+
+                    window["gtag"]("consent", "update", {
+
+                        analytics_storage: "denied",
+                        ad_storage: "denied",
+                        ad_user_data: "denied",
+                        ad_personalization: "denied"
+
+                    });
+
+                }
+
+                if (typeof window["clarity"] === "function") {
+
+                    window["clarity"]("consentv2", {
+
+                        analytics_Storage: "denied",
+                        ad_Storage: "denied"
+
+                    });
+
+                }
+
+                clearAnalyticsCookies();
+
+            }
+
+            // ==========================================
+            // REJECT OR WITHDRAW CONSENT
+            // ==========================================
+
+            rejectButton.addEventListener(
+                "click",
+                function () {
+
+                    const saved =
+                        saveConsent("rejected");
+
+                    banner.hidden = true;
+
+                    stopAnalytics();
+
+                    if (!saved) {
+
+                        try {
+
+                            localStorage.removeItem(consentKey);
+
+                        } catch (error) {
+
+                            console.warn(
+                                "Privacy preference could not be removed."
+                            );
+
+                        }
+
+                    }
+
+                    if (analyticsStarted) {
+
+                        if (readConsent() !== "accepted") {
+
+                            window.location.reload();
+
+                        } else {
+
+                            banner.hidden = false;
+
+                            console.warn(
+                                "Consent withdrawal could not be saved."
+                            );
+
+                        }
+
+                    }
+
+                }
+            );
+
+            // ==========================================
+            // CHANGE PRIVACY PREFERENCES
+            // ==========================================
+
+            settingsButton.addEventListener(
+                "click",
+                function () {
+
+                    banner.hidden = false;
+
+                    acceptButton.focus();
+
+                }
+            );
+
+            // ==========================================
+            // SYNCHRONIZE CONSENT BETWEEN TABS
+            // ==========================================
+
+            window.addEventListener(
+                "storage",
+                function (event) {
+
+                    if (
+                        event.key !== consentKey &&
+                        event.key !== null
+                    ) {
+                        return;
+                    }
+
+                    const consent = readConsent();
+
+                    if (consent !== "accepted") {
+
+                        stopAnalytics();
+
+                        if (analyticsStarted) {
+
+                            window.location.reload();
+
+                        }
+
+                    }
+
+                }
+            );
+
+            // ==========================================
+            // INITIALIZE PRIVACY SETTINGS
+            // ==========================================
+
+            const existingConsent = readConsent();
+
+            if (existingConsent === "accepted") {
+
+                startAnalytics();
+
+            } else if (existingConsent === "rejected") {
+
+                clearAnalyticsCookies();
+
+            } else {
+
+                clearAnalyticsCookies();
+
+                if (analyticsAllowed) {
+
+                    banner.hidden = false;
+
+                }
+
+            }
+
+        })();
+
+    </script>
+
+    <!-- ==========================================
          PWA SERVICE WORKER
          ========================================== -->
 
     <script>
+
         if ('serviceWorker' in navigator) {
 
             window.addEventListener('load', function () {
@@ -523,9 +1274,8 @@
             });
 
         }
-    </script>
 
-    <!-- End PWA Service Worker -->
+    </script>
 
     @await RenderSectionAsync("Scripts", required: false)
 
