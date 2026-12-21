@@ -240,6 +240,56 @@
 
                 </div>
 
+                <div class="admin-form-group" id="conditionSection">
+
+                    <label asp-for="Condition" class="form-label">
+                        Product Condition / État du produit
+                    </label>
+
+                    <select asp-for="Condition"
+                            class="form-control"
+                            id="productCondition">
+
+                        <option value="">
+                            Select condition / Choisir l'état
+                        </option>
+
+                        <option value="New">
+                            New - Neuf
+                        </option>
+
+                        <option value="LikeNew">
+                            Used - Like New / Comme neuf
+                        </option>
+
+                        <option value="VeryGood">
+                            Used - Very Good / Très bon état
+                        </option>
+
+                        <option value="Good">
+                            Used - Good / Bon état
+                        </option>
+
+                        <option value="Fair">
+                            Used - Fair / État acceptable
+                        </option>
+
+                        <option value="Refurbished">
+                            Refurbished / Reconditionné
+                        </option>
+
+                    </select>
+
+                    <span asp-validation-for="Condition"
+                          class="text-danger">
+                    </span>
+
+                    <p class="admin-form-note">
+                        Select the actual condition of the product.
+                        Choisissez l'état réel du produit.
+                    </p>
+
+                </div>
                 @* =====================================
                    SHORT DESCRIPTION
                    ===================================== *@
@@ -1120,6 +1170,19 @@
 
                 const isAmazon =
                     productType.value === "AmazonAffiliate";
+
+                const conditionSection =
+                    document.getElementById("conditionSection");
+
+                const conditionInput =
+                    document.getElementById("productCondition");
+
+                conditionSection.style.display =
+                    isAmazon ? "none" : "block";
+
+                conditionInput.disabled = isAmazon;
+
+                conditionInput.required = !isAmazon;
 
                 // AMAZON LINK
 
