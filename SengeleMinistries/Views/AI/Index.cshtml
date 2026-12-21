@@ -1,0 +1,681 @@
+﻿
+@using System.Globalization
+@using Microsoft.AspNetCore.Hosting
+@using Microsoft.Extensions.Hosting
+@inject IWebHostEnvironment HostingEnvironment
+
+@{
+    Layout = null;
+
+    bool isFrench =
+        CultureInfo.CurrentUICulture
+            .TwoLetterISOLanguageName == "fr";
+
+    string T(string en, string fr) =>
+        isFrench ? fr : en;
+
+    bool isDevelopment =
+        HostingEnvironment.IsDevelopment();
+
+    ViewData["Title"] = "Sengele Intelligence";
+}
+
+<!DOCTYPE html>
+<html lang="@(isFrench ? "fr" : "en")"
+      data-theme="dark">
+
+<head>
+    <meta charset="utf-8" />
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0" />
+
+    <meta name="robots"
+          content="noindex, nofollow" />
+
+    <title>Sengele Intelligence</title>
+
+    <link rel="icon"
+          type="image/x-icon"
+          href="/favicon.ico" />
+
+    <link rel="stylesheet"
+          href="~/lib/bootstrap-icons/font/bootstrap-icons.css" />
+
+    <link rel="stylesheet"
+          href="~/css/ai-assistant.css"
+          asp-append-version="true" />
+</head>
+
+<body>
+
+    <div id="aiApp"
+         class="ai-app"
+         data-chat-url="@Url.Action("Chat", "AI")"
+         data-language="@(isFrench ? "fr" : "en")"
+         data-enabled="@(isDevelopment ? "true" : "false")">
+
+        @Html.AntiForgeryToken()
+
+        <!-- MOBILE SIDEBAR OVERLAY -->
+
+        <div id="sidebarOverlay"
+             class="sidebar-overlay"
+             hidden>
+        </div>
+
+        <!-- SIDEBAR -->
+
+        <aside id="aiSidebar"
+               class="ai-sidebar">
+
+            <div class="sidebar-brand">
+
+                <div class="brand-monogram">
+                    SM
+                </div>
+
+                <div class="brand-text">
+                    <strong>SENGELE</strong>
+                    <span>INTELLIGENCE</span>
+                </div>
+
+                <button id="closeSidebar"
+                        class="icon-button mobile-only"
+                        type="button"
+                        aria-label="@T("Close menu", "Fermer le menu")">
+                    ×
+                </button>
+
+            </div>
+
+            <button id="newChatButton"
+                    class="new-chat-button"
+                    type="button">
+
+                <span class="button-symbol">+</span>
+
+                @T("New conversation",
+                   "Nouvelle conversation")
+
+            </button>
+
+            <div class="sidebar-section">
+
+                <span class="sidebar-label">
+                    @T("WORKSPACE", "ESPACE DE TRAVAIL")
+                </span>
+
+                <button class="sidebar-link active"
+                        id="exploreButton"
+                        type="button">
+
+                    <span class="nav-symbol">✦</span>
+
+                    @T("Explore AI", "Explorer l'IA")
+
+                </button>
+
+                <button class="sidebar-link prompt-button"
+                        type="button"
+                        data-prompt="@T(
+                            "Help me understand the Bible.",
+                            "Aide-moi à comprendre la Bible.")">
+
+                    <span class="nav-symbol">▤</span>
+
+                    @T("Bible study", "Étude biblique")
+
+                </button>
+
+                <button class="sidebar-link prompt-button"
+                        type="button"
+                        data-prompt="@T(
+                            "Share a message of hope and faith.",
+                            "Partage un message d'espérance et de foi.")">
+
+                    <span class="nav-symbol">♡</span>
+
+                    @T("Faith and hope", "Foi et espérance")
+
+                </button>
+
+                <button class="sidebar-link prompt-button"
+                        type="button"
+                        data-prompt="@T(
+                            "Tell me about Sengele Ministries.",
+                            "Parle-moi de Sengele Ministries.")">
+
+                    <span class="nav-symbol">◎</span>
+
+                    @T("Our ministry", "Notre ministère")
+
+                </button>
+
+                <button class="sidebar-link prompt-button"
+                        type="button"
+                        data-prompt="@T(
+                            "How can I explore the online store?",
+                            "Comment explorer la boutique en ligne ?")">
+
+                    <span class="nav-symbol">◇</span>
+
+                    @T("Online store", "Boutique en ligne")
+
+                </button>
+
+            </div>
+
+            <div class="sidebar-section">
+
+                <span class="sidebar-label">
+                    @T("QUICK ACCESS", "ACCÈS RAPIDE")
+                </span>
+
+                <a class="sidebar-link"
+                   href="@Url.Action("Index", "Home")">
+
+                    <span class="nav-symbol">↗</span>
+
+                    @T("Visit website", "Visiter le site")
+
+                </a>
+
+                <a class="sidebar-link"
+                   href="@Url.Action("Donate", "Home")">
+
+                    <span class="nav-symbol">♡</span>
+
+                    @T("Support the ministry",
+                       "Soutenir le ministère")
+
+                </a>
+
+                <a class="sidebar-link"
+                   href="@Url.Action("Register", "Member")">
+
+                    <span class="nav-symbol">＋</span>
+
+                    @T("Become a member",
+                       "Devenir membre")
+
+                </a>
+
+            </div>
+
+            <div class="sidebar-bottom">
+
+                <div class="sidebar-divider"></div>
+
+                <button id="themeToggle"
+                        class="sidebar-link"
+                        type="button">
+
+                    <span id="themeIcon"
+                          class="nav-symbol">☼</span>
+
+                    <span id="themeLabel">
+                        @T("Light mode", "Mode clair")
+                    </span>
+
+                </button>
+
+                <div class="language-display">
+
+                    <span class="@(!isFrench ? "selected" : "")">
+                        EN
+                    </span>
+
+                    <span class="language-separator">
+                        /
+                    </span>
+
+                    <span class="@(isFrench ? "selected" : "")">
+                        FR
+                    </span>
+
+                </div>
+
+                <div class="sidebar-copyright">
+                    © @DateTime.UtcNow.Year Sengele Ministries
+                </div>
+
+            </div>
+
+        </aside>
+
+        <!-- MAIN APPLICATION -->
+
+        <main class="ai-main">
+
+            <!-- TOP HEADER -->
+
+            <header class="ai-topbar">
+
+                <div class="topbar-left">
+
+                    <button id="openSidebar"
+                            class="icon-button"
+                            type="button"
+                            aria-label="@T("Toggle menu", "Afficher le menu")"
+                            aria-controls="aiSidebar"
+                            aria-expanded="true">
+
+                        ☰
+
+                    </button>
+
+                    <span class="topbar-title">
+                        Sengele Intelligence
+                    </span>
+
+                    <span class="version-label">
+                        BETA
+                    </span>
+
+                </div>
+
+                <div class="topbar-right">
+
+                    <span class="experience-label">
+                        ✦ AI EXPERIENCE
+                    </span>
+
+                    <a href="@Url.Action("Index", "Home")"
+                       class="back-to-site">
+
+                        @T("Back to website",
+                           "Retour au site")
+
+                        ↗
+
+                    </a>
+
+                </div>
+
+            </header>
+
+            <!-- CHAT WORKSPACE -->
+
+            <section id="chatWorkspace"
+                     class="chat-workspace"
+                     aria-label="@T("AI workspace", "Espace IA")">
+
+                <!-- WELCOME SCREEN -->
+
+                <div id="welcomeScreen"
+                     class="welcome-screen">
+
+                    <div class="ai-orb-container"
+                         aria-hidden="true">
+
+                        <div class="orb-glow"></div>
+
+                        <div class="orb-ring ring-one"></div>
+
+                        <div class="orb-ring ring-two"></div>
+
+                        <div class="orb-ring ring-three"></div>
+
+                        <div class="orb-core">
+
+                            <svg viewBox="0 0 100 100"
+                                 xmlns="http://www.w3.org/2000/svg">
+
+                                <path d="M50 5
+                                         Q55 45 95 50
+                                         Q55 55 50 95
+                                         Q45 55 5 50
+                                         Q45 45 50 5Z"
+                                      fill="currentColor" />
+
+                            </svg>
+
+                        </div>
+
+                    </div>
+
+                    <div class="welcome-eyebrow">
+
+                        SENGELE MINISTRIES
+
+                    </div>
+
+                    <h1 class="welcome-title">
+
+                        @T("Welcome to a place",
+                           "Bienvenue dans un lieu")
+
+                        <span>
+                            @T("of hope.",
+                               "d'espérance.")
+                        </span>
+
+                    </h1>
+
+                    <p class="welcome-description">
+
+                        @T(
+                            "Discover. Learn. Grow in faith.",
+                            "Découvrez. Apprenez. Grandissez dans la foi.")
+
+                    </p>
+
+                    <div class="welcome-subtitle">
+
+                        @T(
+                            "A new way to explore faith, knowledge and our ministry through artificial intelligence.",
+                            "Une nouvelle manière d'explorer la foi, la connaissance et notre ministère grâce à l'intelligence artificielle.")
+
+                    </div>
+
+                    <!-- SUGGESTION CARDS -->
+
+                    <div class="suggestion-grid">
+
+                        <button class="suggestion-card prompt-button"
+                                type="button"
+                                data-prompt="@T(
+                                    "What does the Bible teach about hope?",
+                                    "Que nous enseigne la Bible sur l'espérance ?")">
+
+                            <span class="suggestion-icon">
+                                ✧
+                            </span>
+
+                            <strong>
+                                @T("Explore the Word",
+                                   "Explorer la Parole")
+                            </strong>
+
+                            <span class="suggestion-description">
+                                @T(
+                                    "Discover biblical teachings",
+                                    "Découvrez les enseignements bibliques")
+                            </span>
+
+                            <span class="suggestion-arrow">
+                                ↗
+                            </span>
+
+                        </button>
+
+                        <button class="suggestion-card prompt-button"
+                                type="button"
+                                data-prompt="@T(
+                                    "Give me a biblical message of encouragement.",
+                                    "Donne-moi un message biblique d'encouragement.")">
+
+                            <span class="suggestion-icon">
+                                ♡
+                            </span>
+
+                            <strong>
+                                @T("Faith and hope",
+                                   "Foi et espérance")
+                            </strong>
+
+                            <span class="suggestion-description">
+                                @T(
+                                    "Find encouragement",
+                                    "Trouvez de l'encouragement")
+                            </span>
+
+                            <span class="suggestion-arrow">
+                                ↗
+                            </span>
+
+                        </button>
+
+                        <button class="suggestion-card prompt-button"
+                                type="button"
+                                data-prompt="@T(
+                                    "What is the mission of Sengele Ministries?",
+                                    "Quelle est la mission de Sengele Ministries ?")">
+
+                            <span class="suggestion-icon">
+                                ◎
+                            </span>
+
+                            <strong>
+                                @T("Our ministry",
+                                   "Notre ministère")
+                            </strong>
+
+                            <span class="suggestion-description">
+                                @T(
+                                    "Discover our mission",
+                                    "Découvrez notre mission")
+                            </span>
+
+                            <span class="suggestion-arrow">
+                                ↗
+                            </span>
+
+                        </button>
+
+                        <button class="suggestion-card prompt-button"
+                                type="button"
+                                data-prompt="@T(
+                                    "How can I find resources in the online store?",
+                                    "Comment trouver des ressources dans la boutique ?")">
+
+                            <span class="suggestion-icon">
+                                ◇
+                            </span>
+
+                            <strong>
+                                @T("Explore the store",
+                                   "Explorer la boutique")
+                            </strong>
+
+                            <span class="suggestion-description">
+                                @T(
+                                    "Find useful resources",
+                                    "Trouvez des ressources utiles")
+                            </span>
+
+                            <span class="suggestion-arrow">
+                                ↗
+                            </span>
+
+                        </button>
+
+                    </div>
+
+                </div>
+
+                <!-- CONVERSATION MESSAGES -->
+
+                <div id="chatMessages"
+                     class="chat-messages"
+                     role="log"
+                     aria-live="polite"
+                     aria-relevant="additions"
+                     hidden>
+                </div>
+
+                <!-- LOADING ANIMATION -->
+
+                <div id="typingIndicator"
+                     class="typing-indicator"
+                     role="status"
+                     hidden>
+
+                    <div class="message-avatar">
+                        ✦
+                    </div>
+
+                    <div class="typing-content">
+
+                        <span>
+                            @T(
+                                "Sengele Intelligence is thinking...",
+                                "Sengele Intelligence réfléchit...")
+                        </span>
+
+                        <div class="typing-dots"
+                             aria-hidden="true">
+
+                            <span></span>
+                            <span></span>
+                            <span></span>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </section>
+
+            <!-- MESSAGE COMPOSER -->
+
+            <section class="composer-section">
+
+                <div class="composer-container">
+
+                    @if (!isDevelopment)
+                    {
+                        <div class="development-notice">
+
+                            @T(
+                                "Sengele Intelligence is currently under development.",
+                                "Sengele Intelligence est actuellement en développement.")
+
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="privacy-notice">
+
+                            @T(
+                                "Experimental AI for adults 18+. Messages are sent to Google Gemini and may be reviewed or used to improve its services. Do not share personal or confidential information.",
+                                "IA expérimentale réservée aux adultes de 18 ans et plus. Les messages sont transmis à Google Gemini et peuvent être examinés ou utilisés pour améliorer ses services. Ne partagez aucune information personnelle ou confidentielle.")
+
+                        </div>
+
+                        <label class="consent-label">
+
+                            <input id="adultConsent"
+                                   type="checkbox" />
+
+                            <span>
+                                @T(
+                                    "I am 18 or older and understand this notice.",
+                                    "J'ai 18 ans ou plus et je comprends cet avertissement.")
+                            </span>
+
+                        </label>
+                    }
+
+                    <div id="chatError"
+                         class="chat-error"
+                         role="alert"
+                         hidden>
+                    </div>
+
+                    <form id="chatForm"
+                          class="chat-form">
+
+                        <div class="composer-box">
+
+                            <textarea id="messageInput"
+                                      name="message"
+                                      rows="2"
+                                      maxlength="2000"
+                                      aria-label="@T("Your message", "Votre message")"
+                                      placeholder="@T(
+                                          "How can I help you today?",
+                                          "Comment puis-je vous aider aujourd'hui ?")"
+                                      disabled></textarea>
+
+                            <div class="composer-toolbar">
+
+                                <div class="composer-brand">
+
+                                    <span class="composer-sparkle">
+                                        ✦
+                                    </span>
+
+                                    Sengele AI
+
+                                </div>
+
+                                <div class="composer-actions">
+
+                                    <span id="characterCount"
+                                          class="character-count">
+
+                                        0 / 2000
+
+                                    </span>
+
+                                    <button id="sendButton"
+                                            class="send-button"
+                                            type="submit"
+                                            aria-label="@T("Send message", "Envoyer le message")"
+                                            disabled>
+
+                                        <svg viewBox="0 0 24 24"
+                                             width="22"
+                                             height="22"
+                                             fill="none"
+                                             stroke="currentColor"
+                                             stroke-width="2"
+                                             stroke-linecap="round"
+                                             stroke-linejoin="round">
+
+                                            <path d="M12 19V5" />
+
+                                            <path d="m5 12 7-7 7 7" />
+
+                                        </svg>
+
+                                    </button>
+
+                                </div>
+
+                            </div>
+
+                        </div>
+
+                    </form>
+
+                    <div class="ai-disclaimer">
+
+                        @T(
+                            "AI can make mistakes. Always verify important information.",
+                            "L'IA peut faire des erreurs. Vérifiez toujours les informations importantes.")
+
+                    </div>
+
+                    <footer class="ai-footer">
+
+                        <span>HOPE</span>
+
+                        <span class="footer-dot">•</span>
+
+                        <span>PRAYER</span>
+
+                        <span class="footer-dot">•</span>
+
+                        <span>THE WORD</span>
+
+                    </footer>
+
+                </div>
+
+            </section>
+
+        </main>
+
+    </div>
+
+    <script src="~/js/ai-assistant.js"
+            asp-append-version="true"
+            defer></script>
+
+</body>
+
+</html>
