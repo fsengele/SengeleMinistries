@@ -266,6 +266,39 @@
                     </p>
                 }
 
+                @* PRODUCT CONDITION *@
+
+                @if (isOwnProduct && !string.IsNullOrWhiteSpace(Model.Condition))
+                {
+                    var conditionLabel = Model.Condition switch
+                    {
+                        "New" => T("New", "Neuf"),
+
+                        "LikeNew" => T("Used - Like New", "Occasion - Comme neuf"),
+
+                        "VeryGood" => T("Used - Very Good", "Occasion - Très bon état"),
+
+                        "Good" => T("Used - Good", "Occasion - Bon état"),
+
+                        "Fair" => T("Used - Fair", "Occasion - État acceptable"),
+
+                        "Refurbished" => T("Refurbished", "Reconditionné"),
+
+                        _ => T("Not specified", "Non précisé")
+                    };
+
+                    <div class="mb-3">
+                        <strong>@T("Condition:", "État du produit :")</strong>
+
+                        <span class="badge bg-light text-dark border ms-2"
+                              style="font-size:0.9rem; padding:8px 12px;">
+
+                            @conditionLabel
+
+                        </span>
+                    </div>
+                }
+
                 @* PRODUCT DESCRIPTION *@
 
                 @if (!string.IsNullOrWhiteSpace(Model.Description))
