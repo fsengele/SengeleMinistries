@@ -1,6 +1,1388 @@
-﻿@{
-    ViewData["Title"] = "Privacy Policy";
-}
-<h1>@ViewData["Title"]</h1>
+﻿@using System.Globalization
 
-<p>Use this page to detail your site's privacy policy.</p>
+@{
+    var isFrench =
+        CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "fr";
+
+    string T(string english, string french) =>
+        isFrench ? french : english;
+
+    ViewData["Title"] =
+        T("Privacy Policy", "Politique de confidentialité");
+
+    ViewData["MetaDescription"] =
+        T(
+            "Learn how Sengele Ministries collects, uses and protects your personal information.",
+            "Découvrez comment Sengele Ministries collecte, utilise et protège vos informations personnelles."
+        );
+}
+
+<style>
+
+    .privacy-page {
+        background: #f5f6f8;
+        color: #222;
+        min-height: 100vh;
+        padding-bottom: 70px;
+    }
+
+    .privacy-hero {
+        background: linear-gradient( 135deg, #080808, #202020 );
+        color: #fff;
+        padding: 90px 20px 65px;
+        text-align: center;
+        border-bottom: 4px solid #c9a227;
+    }
+
+        .privacy-hero h1 {
+            color: #fff;
+            font-size: clamp(2rem, 5vw, 3.5rem);
+            font-weight: 800;
+            margin-bottom: 20px;
+        }
+
+        .privacy-hero p {
+            color: #ddd;
+            max-width: 750px;
+            margin: 0 auto;
+            line-height: 1.8;
+        }
+
+    .privacy-label {
+        display: inline-block;
+        color: #e3c56c;
+        font-size: 13px;
+        font-weight: 700;
+        letter-spacing: 3px;
+        text-transform: uppercase;
+        margin-bottom: 18px;
+    }
+
+    .privacy-container {
+        max-width: 1100px;
+        margin: 45px auto 0;
+        padding: 0 15px;
+    }
+
+    .privacy-navigation {
+        background: #fff;
+        border: 1px solid #e5e5e5;
+        border-radius: 12px;
+        padding: 25px;
+        margin-bottom: 25px;
+    }
+
+        .privacy-navigation h3 {
+            font-size: 18px;
+            font-weight: 700;
+            color: #111;
+            margin-bottom: 18px;
+        }
+
+        .privacy-navigation a {
+            display: block;
+            color: #333;
+            padding: 9px 0;
+            text-decoration: none;
+            border-bottom: 1px solid #eee;
+            font-size: 14px;
+            transition: color 0.2s ease;
+        }
+
+            .privacy-navigation a:hover {
+                color: #927019;
+            }
+
+    .privacy-section {
+        background: #fff;
+        border: 1px solid #e5e5e5;
+        border-radius: 12px;
+        padding: 30px;
+        margin-bottom: 22px;
+        scroll-margin-top: 110px;
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.03);
+    }
+
+        .privacy-section h2 {
+            font-size: 23px;
+            font-weight: 750;
+            color: #111;
+            border-left: 4px solid #c9a227;
+            padding-left: 14px;
+            margin-bottom: 22px;
+        }
+
+        .privacy-section h3 {
+            font-size: 17px;
+            color: #222;
+            font-weight: 700;
+            margin-top: 25px;
+            margin-bottom: 12px;
+        }
+
+        .privacy-section p,
+        .privacy-section li {
+            color: #444;
+            font-size: 15px;
+            line-height: 1.9;
+        }
+
+        .privacy-section li {
+            margin-bottom: 8px;
+        }
+
+        .privacy-section a {
+            color: #795c14;
+            overflow-wrap: anywhere;
+        }
+
+    .privacy-notice {
+        background: #faf7ed;
+        border-left: 4px solid #c9a227;
+        border-radius: 6px;
+        padding: 18px;
+        margin-top: 20px;
+    }
+
+        .privacy-notice p {
+            margin-bottom: 0;
+        }
+
+    .privacy-date {
+        font-size: 13px;
+        color: #666;
+        margin-bottom: 20px;
+    }
+
+    .privacy-button {
+        display: inline-block;
+        background: #111;
+        color: #fff !important;
+        border: 1px solid #111;
+        border-radius: 7px;
+        padding: 12px 24px;
+        text-decoration: none;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.2s ease;
+    }
+
+        .privacy-button:hover {
+            background: #c9a227;
+            border-color: #c9a227;
+            color: #111 !important;
+        }
+
+    .privacy-sticky {
+        position: sticky;
+        top: 110px;
+    }
+
+    @@media (max-width: 991px) {
+
+        .privacy-sticky {
+            position: static;
+        }
+    }
+
+    @@media (max-width: 576px) {
+
+        .privacy-hero {
+            padding: 65px 15px 45px;
+        }
+
+        .privacy-section {
+            padding: 22px 18px;
+        }
+
+            .privacy-section h2 {
+                font-size: 20px;
+            }
+
+        .privacy-container {
+            margin-top: 25px;
+        }
+
+        .privacy-button {
+            width: 100%;
+            text-align: center;
+        }
+    }
+</style>
+
+<div class="privacy-page">
+
+    <!-- HERO -->
+
+    <section class="privacy-hero">
+
+        <span class="privacy-label">
+
+            SENGELE MINISTRIES
+
+        </span>
+
+        <h1>
+
+            @T(
+                "Privacy Policy",
+                "Politique de confidentialité"
+            )
+
+        </h1>
+
+        <p>
+
+            @T(
+                "Your privacy matters. Learn how we handle your personal information and how you can manage your privacy preferences.",
+                "Votre confidentialité est importante. Découvrez comment nous traitons vos informations personnelles et comment gérer vos préférences de confidentialité."
+            )
+
+        </p>
+
+    </section>
+
+    <div class="privacy-container">
+
+        <div class="row g-4">
+
+            <!-- TABLE OF CONTENTS -->
+
+            <aside class="col-lg-4">
+
+                <div class="privacy-navigation privacy-sticky">
+
+                    <h3>
+
+                        @T(
+                            "On this page",
+                            "Sur cette page"
+                        )
+
+                    </h3>
+
+                    <a href="#introduction">
+                        @T("1. Introduction", "1. Introduction")
+                    </a>
+
+                    <a href="#information">
+                        @T("2. Information We Collect", "2. Informations collectées")
+                    </a>
+
+                    <a href="#usage">
+                        @T("3. How We Use Information", "3. Utilisation des informations")
+                    </a>
+
+                    <a href="#accounts">
+                        @T("4. Member Accounts", "4. Comptes membres")
+                    </a>
+
+                    <a href="#prayer">
+                        @T("5. Prayer Requests", "5. Demandes de prière")
+                    </a>
+
+                    <a href="#payments">
+                        @T("6. Donations and Payments", "6. Dons et paiements")
+                    </a>
+
+                    <a href="#affiliates">
+                        @T("7. Affiliate Products", "7. Produits affiliés")
+                    </a>
+
+                    <a href="#cookies">
+                        @T("8. Cookies and Analytics", "8. Cookies et statistiques")
+                    </a>
+
+                    <a href="#services">
+                        @T("9. Third-Party Services", "9. Services tiers")
+                    </a>
+
+                    <a href="#sharing">
+                        @T("10. Information Sharing", "10. Partage des informations")
+                    </a>
+
+                    <a href="#security">
+                        @T("11. Data Security", "11. Sécurité des données")
+                    </a>
+
+                    <a href="#retention">
+                        @T("12. Data Retention", "12. Conservation des données")
+                    </a>
+
+                    <a href="#rights">
+                        @T("13. Your Privacy Rights", "13. Vos droits")
+                    </a>
+
+                    <a href="#children">
+                        @T("14. Children's Privacy", "14. Confidentialité des enfants")
+                    </a>
+
+                    <a href="#international">
+                        @T("15. International Visitors", "15. Visiteurs internationaux")
+                    </a>
+
+                    <a href="#changes">
+                        @T("16. Policy Updates", "16. Mises à jour")
+                    </a>
+
+                    <a href="#contact">
+                        @T("17. Contact Us", "17. Nous contacter")
+                    </a>
+
+                </div>
+
+            </aside>
+
+            <!-- MAIN CONTENT -->
+
+            <div class="col-lg-8">
+
+                <div class="privacy-date">
+
+                    @T(
+                        "Last updated: December 17, 2026",
+                        "Dernière mise à jour : 17 décembre 2026"
+                    )
+
+                </div>
+
+                <!-- 1. INTRODUCTION -->
+
+                <section id="introduction"
+                         class="privacy-section">
+
+                    <h2>
+
+                        @T("1. Introduction", "1. Introduction")
+
+                    </h2>
+
+                    <p>
+
+                        @T(
+                            "Sengele Ministries respects the privacy of its visitors, members, donors, customers and community. This Privacy Policy explains how personal information may be collected, used, shared and protected when you use our website and related services.",
+                            "Sengele Ministries respecte la confidentialité de ses visiteurs, membres, donateurs, clients et de sa communauté. Cette politique explique comment les informations personnelles peuvent être collectées, utilisées, partagées et protégées lorsque vous utilisez notre site et nos services."
+                        )
+
+                    </p>
+
+                    <p>
+
+                        @T(
+                            "This policy applies to the services available through www.sengeleministries.com. External websites may have their own privacy policies.",
+                            "Cette politique s'applique aux services disponibles sur www.sengeleministries.com. Les sites externes peuvent disposer de leurs propres politiques de confidentialité."
+                        )
+
+                    </p>
+
+                </section>
+
+                <!-- 2. INFORMATION -->
+
+                <section id="information"
+                         class="privacy-section">
+
+                    <h2>
+
+                        @T(
+                            "2. Information We Collect",
+                            "2. Informations collectées"
+                        )
+
+                    </h2>
+
+                    <p>
+
+                        @T(
+                            "Depending on the services you use, we may collect information that you voluntarily provide, including:",
+                            "Selon les services que vous utilisez, nous pouvons collecter les informations que vous fournissez volontairement, notamment :"
+                        )
+
+                    </p>
+
+                    <ul>
+
+                        <li>
+                            @T("First and last name.", "Nom et prénom.")
+                        </li>
+
+                        <li>
+                            @T("Email address.", "Adresse électronique.")
+                        </li>
+
+                        <li>
+                            @T("Phone number.", "Numéro de téléphone.")
+                        </li>
+
+                        <li>
+                            @T("Member account information.", "Informations du compte membre.")
+                        </li>
+
+                        <li>
+                            @T("Contact messages and volunteer applications.", "Messages de contact et candidatures de bénévolat.")
+                        </li>
+
+                        <li>
+                            @T("Prayer requests you choose to submit.", "Demandes de prière que vous choisissez de soumettre.")
+                        </li>
+
+                        <li>
+                            @T("Donation and transaction information.", "Informations relatives aux dons et transactions.")
+                        </li>
+
+                        <li>
+                            @T("Order and shipping information, when applicable.", "Informations de commande et de livraison, le cas échéant.")
+                        </li>
+
+                    </ul>
+
+                    <p>
+
+                        @T(
+                            "Technical information, such as IP addresses, browser information and server logs, may also be processed to operate and protect the website. Optional analytics information is collected according to your privacy preferences.",
+                            "Des informations techniques, telles que les adresses IP, les informations du navigateur et les journaux du serveur, peuvent également être traitées pour assurer le fonctionnement et la sécurité du site. Les statistiques facultatives sont collectées selon vos préférences de confidentialité."
+                        )
+
+                    </p>
+
+                </section>
+
+                <!-- 3. USAGE -->
+
+                <section id="usage"
+                         class="privacy-section">
+
+                    <h2>
+
+                        @T(
+                            "3. How We Use Information",
+                            "3. Utilisation des informations"
+                        )
+
+                    </h2>
+
+                    <ul>
+
+                        <li>
+                            @T("Operate and maintain our website.", "Exploiter et maintenir notre site.")
+                        </li>
+
+                        <li>
+                            @T("Manage member accounts.", "Gérer les comptes membres.")
+                        </li>
+
+                        <li>
+                            @T("Respond to questions and contact requests.", "Répondre aux questions et demandes de contact.")
+                        </li>
+
+                        <li>
+                            @T("Respond to prayer and ministry requests.", "Répondre aux demandes de prière et de ministère.")
+                        </li>
+
+                        <li>
+                            @T("Process donations and orders.", "Traiter les dons et commandes.")
+                        </li>
+
+                        <li>
+                            @T("Improve website performance with your permission where required.", "Améliorer les performances du site avec votre autorisation lorsque nécessaire.")
+                        </li>
+
+                        <li>
+                            @T("Prevent fraud and protect website security.", "Prévenir la fraude et protéger la sécurité du site.")
+                        </li>
+
+                        <li>
+                            @T("Comply with applicable legal obligations.", "Respecter les obligations légales applicables.")
+                        </li>
+
+                    </ul>
+
+                </section>
+
+                <!-- 4. ACCOUNTS -->
+
+                <section id="accounts"
+                         class="privacy-section">
+
+                    <h2>
+
+                        @T(
+                            "4. Member Accounts",
+                            "4. Comptes membres"
+                        )
+
+                    </h2>
+
+                    <p>
+
+                        @T(
+                            "When you create an account, your information is used to manage authentication, provide access to member services and maintain your account.",
+                            "Lorsque vous créez un compte, vos informations sont utilisées pour gérer l'authentification, fournir l'accès aux services membres et maintenir votre compte."
+                        )
+
+                    </p>
+
+                    <p>
+
+                        @T(
+                            "You are responsible for keeping your login credentials confidential. Never share your password with another person.",
+                            "Vous êtes responsable de la confidentialité de vos identifiants de connexion. Ne partagez jamais votre mot de passe avec une autre personne."
+                        )
+
+                    </p>
+
+                </section>
+
+                <!-- 5. PRAYER -->
+
+                <section id="prayer"
+                         class="privacy-section">
+
+                    <h2>
+
+                        @T(
+                            "5. Prayer Requests",
+                            "5. Demandes de prière"
+                        )
+
+                    </h2>
+
+                    <p>
+
+                        @T(
+                            "Prayer requests may contain sensitive personal information, including information about health, family circumstances or religious beliefs.",
+                            "Les demandes de prière peuvent contenir des informations personnelles sensibles, notamment concernant la santé, la situation familiale ou les convictions religieuses."
+                        )
+
+                    </p>
+
+                    <p>
+
+                        @T(
+                            "Please share only information that is necessary for your request. Avoid submitting another person's sensitive information without their permission.",
+                            "Veuillez partager uniquement les informations nécessaires à votre demande. Évitez de transmettre les informations sensibles d'une autre personne sans son autorisation."
+                        )
+
+                    </p>
+
+                    <div class="privacy-notice">
+
+                        <p>
+
+                            @T(
+                                "Our website is designed to exclude prayer request pages from the optional analytics tools managed through our main website layout. Prayer request contents must not be used for advertising or analytics.",
+                                "Notre site est conçu pour exclure les pages de demandes de prière des outils statistiques facultatifs gérés par notre mise en page principale. Le contenu des demandes de prière ne doit pas être utilisé à des fins publicitaires ou statistiques."
+                            )
+
+                        </p>
+
+                    </div>
+
+                </section>
+
+                <!-- 6. PAYMENTS -->
+
+                <section id="payments"
+                         class="privacy-section">
+
+                    <h2>
+
+                        @T(
+                            "6. Donations and Payments",
+                            "6. Dons et paiements"
+                        )
+
+                    </h2>
+
+                    <p>
+
+                        @T(
+                            "Sengele Ministries uses Stripe for supported online payment services. Payment information submitted through Stripe payment components is processed by Stripe according to its own privacy policy.",
+                            "Sengele Ministries utilise Stripe pour les services de paiement en ligne pris en charge. Les informations de paiement transmises par les composants Stripe sont traitées par Stripe conformément à sa propre politique de confidentialité."
+                        )
+
+                    </p>
+
+                    <p>
+
+                        @T(
+                            "Transaction records, payment status, donation amounts and contact information may be retained for administrative, accounting, security and legal purposes.",
+                            "Les historiques de transactions, statuts de paiement, montants des dons et coordonnées peuvent être conservés à des fins administratives, comptables, de sécurité et légales."
+                        )
+
+                    </p>
+
+                    <p>
+
+                        <a href="https://stripe.com/privacy"
+                           target="_blank"
+                           rel="noopener noreferrer">
+
+                            @T(
+                                "Stripe Privacy Policy",
+                                "Politique de confidentialité de Stripe"
+                            )
+
+                        </a>
+
+                    </p>
+
+                </section>
+
+                <!-- 7. AFFILIATES -->
+
+                <section id="affiliates"
+                         class="privacy-section">
+
+                    <h2>
+
+                        @T(
+                            "7. Affiliate Products",
+                            "7. Produits affiliés"
+                        )
+
+                    </h2>
+
+                    <p>
+
+                        @T(
+                            "Our website may display products from affiliate merchants and networks, including Awin, Amazon and other participating partners.",
+                            "Notre site peut présenter des produits provenant de commerçants et réseaux affiliés, notamment Awin, Amazon et d'autres partenaires participants."
+                        )
+
+                    </p>
+
+                    <p>
+
+                        @T(
+                            "When you click an affiliate link, you may be redirected to an external merchant or affiliate network. These third parties may use cookies, tracking identifiers or other technologies to attribute purchases and commissions.",
+                            "Lorsque vous cliquez sur un lien affilié, vous pouvez être redirigé vers un commerçant ou un réseau affilié externe. Ces tiers peuvent utiliser des cookies, des identifiants de suivi ou d'autres technologies pour attribuer les achats et commissions."
+                        )
+
+                    </p>
+
+                    <p>
+
+                        @T(
+                            "Sengele Ministries may receive a commission from qualifying purchases. External merchants are responsible for their own payment processing, privacy practices, shipping and return policies.",
+                            "Sengele Ministries peut recevoir une commission sur les achats admissibles. Les commerçants externes sont responsables de leurs propres traitements de paiement, pratiques de confidentialité, livraisons et politiques de retour."
+                        )
+
+                    </p>
+
+                    <ul>
+
+                        <li>
+
+                            <a href="https://www.awin.com/us/privacy"
+                               target="_blank"
+                               rel="noopener noreferrer">
+
+                                Awin
+
+                            </a>
+
+                        </li>
+
+                        <li>
+
+                            <a href="https://www.amazon.com/privacy"
+                               target="_blank"
+                               rel="noopener noreferrer">
+
+                                Amazon
+
+                            </a>
+
+                        </li>
+
+                        <li>
+
+                            <a href="https://impact.com/privacy-policy/"
+                               target="_blank"
+                               rel="noopener noreferrer">
+
+                                Impact
+
+                            </a>
+
+                        </li>
+
+                    </ul>
+
+                </section>
+
+                <!-- 8. COOKIES -->
+
+                <section id="cookies"
+                         class="privacy-section">
+
+                    <h2>
+
+                        @T(
+                            "8. Cookies and Analytics",
+                            "8. Cookies et statistiques"
+                        )
+
+                    </h2>
+
+                    <h3>
+
+                        @T(
+                            "Essential technologies",
+                            "Technologies essentielles"
+                        )
+
+                    </h3>
+
+                    <p>
+
+                        @T(
+                            "Essential cookies and similar technologies may be used for authentication, security, shopping cart functionality, language preferences and other necessary website operations.",
+                            "Les cookies essentiels et technologies similaires peuvent être utilisés pour l'authentification, la sécurité, le panier, les préférences linguistiques et les autres opérations nécessaires du site."
+                        )
+
+                    </p>
+
+                    <h3>
+
+                        @T(
+                            "Optional analytics",
+                            "Statistiques facultatives"
+                        )
+
+                    </h3>
+
+                    <p>
+
+                        @T(
+                            "Our website is configured to request your permission before loading optional analytics tools on eligible public pages.",
+                            "Notre site est configuré pour demander votre autorisation avant de charger les outils statistiques facultatifs sur les pages publiques autorisées."
+                        )
+
+                    </p>
+
+                    <ul>
+
+                        <li>
+
+                            <strong>Google Analytics:</strong>
+
+                            @T(
+                                "Helps measure website visits, navigation and general usage.",
+                                "Permet de mesurer les visites, la navigation et l'utilisation générale du site."
+                            )
+
+                        </li>
+
+                        <li>
+
+                            <strong>Google Tag Manager:</strong>
+
+                            @T(
+                                "Helps manage and deploy website measurement tags.",
+                                "Permet de gérer et de déployer les balises de mesure du site."
+                            )
+
+                        </li>
+
+                        <li>
+
+                            <strong>Microsoft Clarity:</strong>
+
+                            @T(
+                                "May provide interaction measurements, heatmaps and session recordings to help understand website usability.",
+                                "Peut fournir des mesures d'interaction, des cartes thermiques et des enregistrements de sessions pour mieux comprendre l'utilisation du site."
+                            )
+
+                        </li>
+
+                    </ul>
+
+                    <p>
+
+                        @T(
+                            "These tools may process technical information such as device information, browser type, page URLs, approximate location and interactions with eligible pages.",
+                            "Ces outils peuvent traiter des informations techniques telles que les informations de l'appareil, le type de navigateur, les URL des pages, la localisation approximative et les interactions avec les pages autorisées."
+                        )
+
+                    </p>
+
+                    <h3>
+
+                        @T(
+                            "Managing your consent",
+                            "Gestion de votre consentement"
+                        )
+
+                    </h3>
+
+                    <p>
+
+                        @T(
+                            "You may accept or reject optional analytics. Your choice does not affect your ability to access the website. Your preference is stored locally in your browser for up to 180 days, unless you change or clear it earlier.",
+                            "Vous pouvez accepter ou refuser les statistiques facultatives. Votre choix n'affecte pas votre accès au site. Votre préférence est enregistrée localement dans votre navigateur pendant une durée maximale de 180 jours, sauf modification ou suppression anticipée."
+                        )
+
+                    </p>
+
+                    <p>
+
+                        @T(
+                            "You can change your preference or withdraw your consent at any time using the Privacy Preferences button below or in the website footer.",
+                            "Vous pouvez modifier votre préférence ou retirer votre consentement à tout moment à l'aide du bouton Préférences de confidentialité ci-dessous ou dans le pied de page."
+                        )
+
+                    </p>
+
+                    <button type="button"
+                            id="privacy-manage-consent"
+                            class="privacy-button">
+
+                        @T(
+                            "Manage Privacy Preferences",
+                            "Gérer mes préférences de confidentialité"
+                        )
+
+                    </button>
+
+                    <div class="privacy-notice">
+
+                        <p>
+
+                            @T(
+                                "Advertising storage and personalized advertising consent are denied in our current analytics configuration. Optional analytics consent does not authorize advertising tracking.",
+                                "Le stockage publicitaire et le consentement à la publicité personnalisée sont refusés dans notre configuration statistique actuelle. Le consentement aux statistiques facultatives n'autorise pas le suivi publicitaire."
+                            )
+
+                        </p>
+
+                    </div>
+
+                </section>
+
+                <!-- 9. THIRD-PARTY SERVICES -->
+
+                <section id="services"
+                         class="privacy-section">
+
+                    <h2>
+
+                        @T(
+                            "9. Third-Party Services",
+                            "9. Services tiers"
+                        )
+
+                    </h2>
+
+                    <p>
+
+                        @T(
+                            "We use external technology providers to support website hosting, database services, communications, payments and optional analytics.",
+                            "Nous utilisons des fournisseurs technologiques externes pour assurer l'hébergement, les services de base de données, les communications, les paiements et les statistiques facultatives."
+                        )
+
+                    </p>
+
+                    <ul>
+
+                        <li>
+
+                            <strong>Microsoft Azure</strong> —
+
+                            @T(
+                                "Cloud hosting and database services.",
+                                "Hébergement cloud et services de base de données."
+                            )
+
+                        </li>
+
+                        <li>
+
+                            <strong>Stripe</strong> —
+
+                            @T(
+                                "Payment processing.",
+                                "Traitement des paiements."
+                            )
+
+                        </li>
+
+                        <li>
+
+                            <strong>Google Analytics</strong> —
+
+                            @T(
+                                "Optional website analytics.",
+                                "Statistiques facultatives du site."
+                            )
+
+                        </li>
+
+                        <li>
+
+                            <strong>Google Tag Manager</strong> —
+
+                            @T(
+                                "Website tag management.",
+                                "Gestion des balises du site."
+                            )
+
+                        </li>
+
+                        <li>
+
+                            <strong>Microsoft Clarity</strong> —
+
+                            @T(
+                                "Optional website usability analytics.",
+                                "Analyse facultative de l'utilisation du site."
+                            )
+
+                        </li>
+
+                    </ul>
+
+                    <h3>
+
+                        @T(
+                            "External privacy policies",
+                            "Politiques de confidentialité externes"
+                        )
+
+                    </h3>
+
+                    <ul>
+
+                        <li>
+
+                            <a href="https://privacy.microsoft.com/privacystatement"
+                               target="_blank"
+                               rel="noopener noreferrer">
+
+                                Microsoft
+
+                            </a>
+
+                        </li>
+
+                        <li>
+
+                            <a href="https://policies.google.com/privacy"
+                               target="_blank"
+                               rel="noopener noreferrer">
+
+                                Google
+
+                            </a>
+
+                        </li>
+
+                        <li>
+
+                            <a href="https://stripe.com/privacy"
+                               target="_blank"
+                               rel="noopener noreferrer">
+
+                                Stripe
+
+                            </a>
+
+                        </li>
+
+                        <li>
+
+                            <a href="https://policy.pinterest.com/privacy-policy"
+                               target="_blank"
+                               rel="noopener noreferrer">
+
+                                Pinterest
+
+                            </a>
+
+                        </li>
+
+                    </ul>
+
+                    <p>
+
+                        @T(
+                            "Our website may also contain links to social media platforms, videos and external websites. Their privacy practices are governed by their respective policies.",
+                            "Notre site peut également contenir des liens vers des réseaux sociaux, des vidéos et des sites externes. Leurs pratiques de confidentialité sont régies par leurs politiques respectives."
+                        )
+
+                    </p>
+
+                </section>
+
+                <!-- 10. SHARING -->
+
+                <section id="sharing"
+                         class="privacy-section">
+
+                    <h2>
+
+                        @T(
+                            "10. Information Sharing",
+                            "10. Partage des informations"
+                        )
+
+                    </h2>
+
+                    <p>
+
+                        @T(
+                            "Personal information may be shared when necessary to provide requested services, process transactions, maintain website operations, protect security or comply with applicable legal obligations.",
+                            "Les informations personnelles peuvent être partagées lorsque cela est nécessaire pour fournir les services demandés, traiter les transactions, maintenir le fonctionnement du site, protéger la sécurité ou respecter les obligations légales applicables."
+                        )
+
+                    </p>
+
+                    <p>
+
+                        @T(
+                            "External service providers may process information according to their applicable terms and privacy policies.",
+                            "Les fournisseurs de services externes peuvent traiter les informations conformément à leurs conditions et politiques de confidentialité applicables."
+                        )
+
+                    </p>
+
+                </section>
+
+                <!-- 11. SECURITY -->
+
+                <section id="security"
+                         class="privacy-section">
+
+                    <h2>
+
+                        @T(
+                            "11. Data Security",
+                            "11. Sécurité des données"
+                        )
+
+                    </h2>
+
+                    <p>
+
+                        @T(
+                            "We use technical and organizational measures intended to protect personal information, including HTTPS connections, authentication and restricted access to administrative services.",
+                            "Nous utilisons des mesures techniques et organisationnelles destinées à protéger les informations personnelles, notamment les connexions HTTPS, l'authentification et l'accès restreint aux services administratifs."
+                        )
+
+                    </p>
+
+                    <p>
+
+                        @T(
+                            "However, no method of electronic transmission or storage can guarantee absolute security.",
+                            "Cependant, aucune méthode de transmission ou de stockage électronique ne peut garantir une sécurité absolue."
+                        )
+
+                    </p>
+
+                </section>
+
+                <!-- 12. RETENTION -->
+
+                <section id="retention"
+                         class="privacy-section">
+
+                    <h2>
+
+                        @T(
+                            "12. Data Retention",
+                            "12. Conservation des données"
+                        )
+
+                    </h2>
+
+                    <p>
+
+                        @T(
+                            "Retention periods depend on the type of information, the purpose for which it is collected, operational requirements and applicable legal obligations.",
+                            "Les durées de conservation dépendent du type d'information, de la finalité de sa collecte, des besoins opérationnels et des obligations légales applicables."
+                        )
+
+                    </p>
+
+                    <p>
+
+                        @T(
+                            "You may contact us to request information about retention or deletion of your personal information. Some records may need to be retained for legal, accounting or security reasons.",
+                            "Vous pouvez nous contacter pour demander des informations sur la conservation ou la suppression de vos données personnelles. Certains documents peuvent devoir être conservés pour des raisons légales, comptables ou de sécurité."
+                        )
+
+                    </p>
+
+                </section>
+
+                <!-- 13. RIGHTS -->
+
+                <section id="rights"
+                         class="privacy-section">
+
+                    <h2>
+
+                        @T(
+                            "13. Your Privacy Rights",
+                            "13. Vos droits"
+                        )
+
+                    </h2>
+
+                    <p>
+
+                        @T(
+                            "Depending on your location and applicable law, you may have the right to:",
+                            "Selon votre lieu de résidence et la législation applicable, vous pouvez avoir le droit de :"
+                        )
+
+                    </p>
+
+                    <ul>
+
+                        <li>
+                            @T("Request access to your personal information.", "Demander l'accès à vos informations personnelles.")
+                        </li>
+
+                        <li>
+                            @T("Request correction of inaccurate information.", "Demander la correction des informations inexactes.")
+                        </li>
+
+                        <li>
+                            @T("Request deletion of personal information.", "Demander la suppression des informations personnelles.")
+                        </li>
+
+                        <li>
+                            @T("Withdraw your consent.", "Retirer votre consentement.")
+                        </li>
+
+                        <li>
+                            @T("Object to or restrict certain processing.", "Vous opposer à certains traitements ou demander leur limitation.")
+                        </li>
+
+                        <li>
+                            @T("Request a copy of eligible personal information.", "Demander une copie des informations personnelles admissibles.")
+                        </li>
+
+                        <li>
+                            @T("Submit a complaint to an applicable privacy authority.", "Déposer une plainte auprès d'une autorité compétente en matière de confidentialité.")
+                        </li>
+
+                    </ul>
+
+                    <p>
+
+                        @T(
+                            "We may need to verify your identity before responding to a request. Requests are subject to applicable legal requirements and exceptions.",
+                            "Nous pouvons devoir vérifier votre identité avant de répondre à une demande. Les demandes sont soumises aux exigences et exceptions légales applicables."
+                        )
+
+                    </p>
+
+                </section>
+
+                <!-- 14. CHILDREN -->
+
+                <section id="children"
+                         class="privacy-section">
+
+                    <h2>
+
+                        @T(
+                            "14. Children's Privacy",
+                            "14. Confidentialité des enfants"
+                        )
+
+                    </h2>
+
+                    <p>
+
+                        @T(
+                            "Our account registration, donation and purchasing services are not intended for independent use by children under 13.",
+                            "Nos services d'inscription, de dons et d'achats ne sont pas destinés à une utilisation autonome par les enfants de moins de 13 ans."
+                        )
+
+                    </p>
+
+                    <p>
+
+                        @T(
+                            "Parents and legal guardians may contact us if they believe a child has submitted personal information without appropriate authorization.",
+                            "Les parents et représentants légaux peuvent nous contacter s'ils pensent qu'un enfant a transmis des informations personnelles sans autorisation appropriée."
+                        )
+
+                    </p>
+
+                </section>
+
+                <!-- 15. INTERNATIONAL -->
+
+                <section id="international"
+                         class="privacy-section">
+
+                    <h2>
+
+                        @T(
+                            "15. International Visitors",
+                            "15. Visiteurs internationaux"
+                        )
+
+                    </h2>
+
+                    <p>
+
+                        @T(
+                            "Our website is accessible internationally. Information may be processed in the United States or other countries where our technology providers operate.",
+                            "Notre site est accessible à l'international. Les informations peuvent être traitées aux États-Unis ou dans d'autres pays où nos fournisseurs technologiques exercent leurs activités."
+                        )
+
+                    </p>
+
+                    <p>
+
+                        @T(
+                            "Applicable privacy rights and international data transfer requirements may vary depending on your country of residence.",
+                            "Les droits applicables en matière de confidentialité et les exigences relatives aux transferts internationaux de données peuvent varier selon votre pays de résidence."
+                        )
+
+                    </p>
+
+                </section>
+
+                <!-- 16. CHANGES -->
+
+                <section id="changes"
+                         class="privacy-section">
+
+                    <h2>
+
+                        @T(
+                            "16. Policy Updates",
+                            "16. Mises à jour"
+                        )
+
+                    </h2>
+
+                    <p>
+
+                        @T(
+                            "We may update this Privacy Policy as our services, technologies or legal obligations change. The latest version will be available on this page.",
+                            "Nous pouvons actualiser cette politique lorsque nos services, technologies ou obligations légales évoluent. La version la plus récente sera disponible sur cette page."
+                        )
+
+                    </p>
+
+                    <p>
+
+                        @T(
+                            "When required, we will request new consent before introducing additional optional processing.",
+                            "Lorsque cela est nécessaire, nous demanderons un nouveau consentement avant d'introduire des traitements facultatifs supplémentaires."
+                        )
+
+                    </p>
+
+                </section>
+
+                <!-- 17. CONTACT -->
+
+                <section id="contact"
+                         class="privacy-section">
+
+                    <h2>
+
+                        @T(
+                            "17. Contact Us",
+                            "17. Nous contacter"
+                        )
+
+                    </h2>
+
+                    <p>
+
+                        @T(
+                            "If you have questions about this Privacy Policy, your personal information or your privacy rights, please contact Sengele Ministries through our official contact page.",
+                            "Si vous avez des questions concernant cette politique, vos informations personnelles ou vos droits, veuillez contacter Sengele Ministries via notre page officielle de contact."
+                        )
+
+                    </p>
+
+                    <p>
+
+                        <strong>Sengele Ministries</strong>
+
+                    </p>
+
+                    <p>
+
+                        <a href="https://www.sengeleministries.com">
+
+                            www.sengeleministries.com
+
+                        </a>
+
+                    </p>
+
+                    <a asp-area=""
+                       asp-controller="Contact"
+                       asp-action="Index"
+                       class="privacy-button">
+
+                        @T(
+                            "Contact Sengele Ministries",
+                            "Contacter Sengele Ministries"
+                        )
+
+                    </a>
+
+                </section>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+@section Scripts {
+
+    <script>
+
+        (function() {
+
+            "use strict";
+
+            const manageButton =
+                document.getElementById(
+                    "privacy-manage-consent"
+                );
+
+            if (!manageButton) {
+                return;
+            }
+
+            manageButton.addEventListener(
+                "click",
+                function() {
+
+                    const settingsButton =
+                        document.getElementById(
+                            "sm-cookie-settings"
+                        );
+
+                    if (settingsButton) {
+
+                        settingsButton.click();
+
+                    }
+
+                }
+            );
+
+        })();
+
+    </script>
+
+}
