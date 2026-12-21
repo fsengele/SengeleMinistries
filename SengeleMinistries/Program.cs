@@ -131,6 +131,29 @@ builder.Services
 
 
 // =========================================================
+// SHIPPO SHIPPING SERVICE
+// Shipping rates and carrier integration.
+// Test mode is enforced inside ShippoService.
+// =========================================================
+
+builder.Services
+    .AddHttpClient<ShippoService>(client =>
+    {
+        client.Timeout = TimeSpan.FromSeconds(30);
+    })
+    .RemoveAllLoggers();
+
+
+// =========================================================
+// STRIPE TAX SERVICE
+// Automatic sales tax calculation for shop orders.
+// Uses a separate StripeShop secret key.
+// =========================================================
+
+builder.Services.AddScoped<StripeTaxService>();
+
+
+// =========================================================
 // AZURE STORAGE
 // =========================================================
 
