@@ -1,33 +1,295 @@
-﻿
-@model SengeleMinistries.Models.Order
+﻿@model SengeleMinistries.Models.Order
+@using System.Globalization
+@inject Microsoft.AspNetCore.Hosting.IWebHostEnvironment HostingEnvironment
+@inject Microsoft.Extensions.Configuration.IConfiguration Configuration
 
 @{
-    ViewData["Title"] = "Checkout";
+    bool isFrench =
+        CultureInfo.CurrentUICulture
+            .TwoLetterISOLanguageName == "fr";
+
+    string T(string en, string fr) =>
+        isFrench ? fr : en;
+
+    bool isProduction =
+        HostingEnvironment.EnvironmentName == "Production";
+
+    bool isDevelopment = !isProduction;
+    string expectedMode = isProduction ? "LIVE" : "TEST";
+    string keyPrefix = isProduction ? "pk_live_" : "pk_test_";
+    string publishableKey = Configuration["StripeShop:PublishableKey"]?.Trim() ?? "";
+    if (!publishableKey.StartsWith(keyPrefix, StringComparison.Ordinal))
+    {
+        publishableKey = "";
+    }
+
+    ViewData["Title"] =
+        T("Checkout", "Finaliser la commande");
 }
 
-<div class="container py-5 mt-5">
+<style>
+    .checkout-page {
+        padding-top: 70px;
+        padding-bottom: 70px;
+    }
+
+    .checkout-card {
+        background: #ffffff;
+        color: #212529;
+        border: 1px solid #e5e7eb;
+        border-radius: 16px;
+        padding: 28px;
+        box-shadow: 0 5px 20px rgba(0,0,0,.05);
+    }
+
+        .checkout-card .form-control {
+            min-height: 46px;
+            border-radius: 8px;
+        }
+
+            .checkout-card .form-control:focus {
+                border-color: #b99745;
+                box-shadow: 0 0 0 3px rgba(185,151,69,.15);
+            }
+
+    .checkout-heading {
+        font-size: 1.3rem;
+        font-weight: 700;
+        margin-bottom: 22px;
+    }
+
+    .checkout-summary {
+        position: sticky;
+        top: 110px;
+    }
+
+    .checkout-summary-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 15px;
+        margin-bottom: 18px;
+    }
+
+    .shipping-provider {
+        display: inline-block;
+        padding: 9px 18px;
+        border: 1px solid #dee2e6;
+        border-radius: 8px;
+        background: #fff;
+        font-weight: 700;
+        margin: 4px;
+    }
+
+    .shipping-usps {
+        color: #333366;
+    }
+
+    .shipping-ups {
+        color: #79501d;
+    }
+
+    .shipping-fedex {
+        color: #4d148c;
+    }
+
+    .payment-box {
+        background: #f8f9fa;
+        border: 1px solid #e5e7eb;
+        border-radius: 12px;
+        padding: 20px;
+    }
+
+    .payment-card {
+        display: inline-block;
+        background: white;
+        border: 1px solid #ddd;
+        border-radius: 6px;
+        padding: 7px 12px;
+        font-size: .85rem;
+        font-weight: 700;
+        margin: 3px;
+    }
+
+    .checkout-button {
+        background: #171717;
+        color: white;
+        border: none;
+        border-radius: 10px;
+        min-height: 55px;
+        font-weight: 700;
+        transition: all .25s ease;
+    }
+
+        .checkout-button:hover {
+            background: #b99745;
+            color: #fff;
+        }
+
+        .checkout-button:disabled {
+            opacity: .65;
+            cursor: not-allowed;
+        }
+
+    .checkout-total {
+        font-size: 1.7rem;
+        font-weight: 800;
+    }
+
+    .calculate-shipping-button {
+        background: #171717;
+        color: white;
+        border: none;
+        border-radius: 10px;
+        padding: 14px 20px;
+        font-weight: 700;
+        transition: all .25s ease;
+    }
+
+        .calculate-shipping-button:hover {
+            background: #b99745;
+            color: white;
+        }
+
+        .calculate-shipping-button:disabled {
+            opacity: .65;
+            cursor: not-allowed;
+        }
+
+    .shipping-rate-option {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        background: #fff;
+        border: 2px solid #e5e7eb;
+        border-radius: 12px;
+        padding: 16px;
+        margin-bottom: 12px;
+        cursor: pointer;
+        transition: all .2s ease;
+    }
+
+        .shipping-rate-option:hover {
+            border-color: #b99745;
+            transform: translateY(-2px);
+        }
+
+        .shipping-rate-option.selected {
+            border-color: #198754;
+            background: #f0fff5;
+        }
+
+        .shipping-rate-option input {
+            width: 19px;
+            height: 19px;
+            flex-shrink: 0;
+            accent-color: #198754;
+        }
+
+    .shipping-rate-details {
+        flex: 1;
+        min-width: 0;
+    }
+
+    .shipping-rate-provider {
+        font-size: 1rem;
+        font-weight: 800;
+    }
+
+    .shipping-rate-service {
+        font-size: .9rem;
+        color: #495057;
+        overflow-wrap: anywhere;
+    }
+
+    .shipping-rate-price {
+        font-size: 1.1rem;
+        font-weight: 800;
+        color: #198754;
+        white-space: nowrap;
+    }
+
+    .shipping-test-badge {
+        display: inline-block;
+        padding: 6px 12px;
+        border-radius: 20px;
+        background: #fff3cd;
+        color: #664d03;
+        font-size: .75rem;
+        font-weight: 700;
+    }
+
+    @@media (max-width: 991px) {
+        .checkout-summary {
+            position: static;
+        }
+
+        .checkout-card {
+            padding: 20px;
+        }
+    }
+
+    @@media (max-width: 576px) {
+        .checkout-page {
+            padding-top: 40px;
+            padding-bottom: 40px;
+        }
+
+        .shipping-rate-option {
+            padding: 12px;
+            gap: 10px;
+        }
+
+        .checkout-total {
+            font-size: 1.4rem;
+        }
+    }
+</style>
+
+<div class="container checkout-page mt-5">
 
     <div class="text-center mb-5">
+
         <p class="text-uppercase small mb-2">
             Sengele Ministries Shop
         </p>
 
-        <h1 class="fw-bold">CHECKOUT</h1>
+        <h1 class="fw-bold">
+            @T("CHECKOUT", "FINALISER LA COMMANDE")
+        </h1>
 
         <p class="text-muted">
-            Complete your information to place your order.
+            @T(
+                "Complete your information to prepare your order.",
+                "Complétez vos informations pour préparer votre commande."
+            )
         </p>
+
+        @if (isDevelopment)
+        {
+            <span class="shipping-test-badge">
+                @T(
+                    "SHIPPING TEST MODE",
+                    "MODE TEST DE LIVRAISON"
+                )
+            </span>
+        }
+
     </div>
 
-    <div class="row g-5">
+    <div class="row g-4">
 
-        <!-- CUSTOMER INFORMATION -->
+        @* CUSTOMER INFORMATION *@
+
         <div class="col-lg-7">
 
-            <div class="border rounded p-4 bg-white">
+            <div class="checkout-card">
 
-                <h3 class="mb-4">
-                    Customer Information
+                <h3 class="checkout-heading">
+                    1. @T(
+                                            "Customer Information",
+                                            "Informations du client"
+                                        )
                 </h3>
 
                 <div asp-validation-summary="All"
@@ -37,170 +299,367 @@
                 <form asp-controller="Checkout"
                       asp-action="PlaceOrder"
                       method="post"
-                      id="checkout-form">
+                      id="checkout-form"
+                      data-shipping-url="@Url.Action("GetShippingRates", "Checkout")"
+                      data-language="@(isFrench ? "fr" : "en")"
+                      data-subtotal="@Model.Subtotal.ToString("0.00", CultureInfo.InvariantCulture)">
 
                     @Html.AntiForgeryToken()
 
                     <div class="row">
 
                         <div class="col-md-6 mb-3">
+
                             <label asp-for="FirstName"
                                    class="form-label">
-                                First Name
+                                @T("First Name", "Prénom")
                             </label>
 
                             <input asp-for="FirstName"
                                    class="form-control"
                                    readonly />
+
                         </div>
 
                         <div class="col-md-6 mb-3">
+
                             <label asp-for="LastName"
                                    class="form-label">
-                                Last Name
+                                @T("Last Name", "Nom")
                             </label>
 
                             <input asp-for="LastName"
                                    class="form-control"
                                    readonly />
+
                         </div>
 
                     </div>
 
                     <div class="mb-3">
+
                         <label asp-for="Email"
                                class="form-label">
-                            Email
+                            @T("Email", "Adresse e-mail")
                         </label>
 
                         <input asp-for="Email"
                                class="form-control"
                                readonly />
+
                     </div>
 
                     <div class="mb-3">
+
                         <label asp-for="Phone"
                                class="form-label">
-                            Phone Number
+                            @T(
+                                "Phone Number",
+                                "Numéro de téléphone"
+                            )
                         </label>
 
                         <input asp-for="Phone"
+                               type="tel"
+                               autocomplete="tel"
+                               maxlength="30"
                                class="form-control"
-                               placeholder="Phone number"
+                               placeholder="@T(
+                                   "Phone number",
+                                   "Numéro de téléphone"
+                               )"
                                required />
 
                         <span asp-validation-for="Phone"
                               class="text-danger">
                         </span>
+
+                    </div>
+
+                    <hr class="my-4" />
+
+                    @* SHIPPING ADDRESS *@
+
+                    <h3 class="checkout-heading">
+                        2. @T(
+                                                    "Shipping Address",
+                                                    "Adresse de livraison"
+                                                )
+                    </h3>
+
+                    <div class="mb-3">
+
+                        <label class="form-label">
+                            @T("Country", "Pays")
+                        </label>
+
+                        <input type="text"
+                               class="form-control"
+                               value="@T(
+                                   "United States",
+                                   "États-Unis"
+                               )"
+                               readonly />
+
+                        <small class="text-muted">
+                            @T(
+                                "Shipping within the United States only.",
+                                "Livraison uniquement aux États-Unis."
+                            )
+                        </small>
+
                     </div>
 
                     <div class="mb-3">
+
                         <label asp-for="Address"
                                class="form-label">
-                            Street Address
+                            @T(
+                                "Street Address",
+                                "Adresse"
+                            )
                         </label>
 
                         <input asp-for="Address"
                                class="form-control"
-                               placeholder="Street address"
+                               autocomplete="street-address"
+                               maxlength="250"
+                               placeholder="@T(
+                                   "Street address",
+                                   "Adresse complète"
+                               )"
                                required />
 
                         <span asp-validation-for="Address"
                               class="text-danger">
                         </span>
+
                     </div>
 
                     <div class="row">
 
                         <div class="col-md-5 mb-3">
+
                             <label asp-for="City"
                                    class="form-label">
-                                City
+                                @T("City", "Ville")
                             </label>
 
                             <input asp-for="City"
                                    class="form-control"
-                                   placeholder="City"
+                                   autocomplete="address-level2"
+                                   maxlength="100"
+                                   placeholder="@T("City", "Ville")"
                                    required />
 
                             <span asp-validation-for="City"
                                   class="text-danger">
                             </span>
+
                         </div>
 
                         <div class="col-md-3 mb-3">
+
                             <label asp-for="State"
                                    class="form-label">
-                                State
+                                @T("State", "État")
                             </label>
 
                             <input asp-for="State"
                                    class="form-control"
+                                   autocomplete="address-level1"
+                                   maxlength="2"
+                                   minlength="2"
+                                   pattern="[A-Za-z]{2}"
+                                   style="text-transform:uppercase;"
                                    placeholder="WA"
                                    required />
 
                             <span asp-validation-for="State"
                                   class="text-danger">
                             </span>
+
                         </div>
 
                         <div class="col-md-4 mb-3">
+
                             <label asp-for="ZipCode"
                                    class="form-label">
-                                ZIP Code
+                                @T("ZIP Code", "Code postal")
                             </label>
 
                             <input asp-for="ZipCode"
                                    class="form-control"
-                                   placeholder="ZIP Code"
+                                   autocomplete="postal-code"
+                                   maxlength="10"
+                                   pattern="[0-9]{5}(-[0-9]{4})?"
+                                   placeholder="98374"
                                    required />
 
                             <span asp-validation-for="ZipCode"
                                   class="text-danger">
                             </span>
+
                         </div>
 
                     </div>
 
                     <hr class="my-4" />
 
-                    <!-- PAYMENT INFORMATION -->
-                    <h4 class="mb-3">
-                        Payment Information
-                    </h4>
+                    @* SHIPPING METHOD *@
 
-                    <div class="border rounded p-3 mb-4">
+                    <h3 class="checkout-heading">
+                        3. @T(
+                                                    "Shipping Method",
+                                                    "Mode de livraison"
+                                                )
+                    </h3>
 
-                        <p class="mb-2">
-                            Your order will be saved securely.
+                    <div class="payment-box mb-4">
+
+                        <div class="text-center mb-3">
+
+                            <span class="shipping-provider shipping-usps">
+                                USPS
+                            </span>
+
+                            <span class="shipping-provider shipping-ups">
+                                UPS
+                            </span>
+
+                            <span class="shipping-provider shipping-fedex">
+                                FedEx
+                            </span>
+
+                        </div>
+
+                        <p class="small text-muted text-center">
+                            @T("Enter your shipping address to compare available shipping rates.", "Saisissez votre adresse de livraison pour comparer les tarifs disponibles.")
+                        </p>
+                        <button type="button" id="calculate-shipping" class="btn calculate-shipping-button w-100">
+                            @T("CALCULATE SHIPPING", "CALCULER LA LIVRAISON")
+                        </button>
+                        <p class="small text-muted mt-3 mb-0">
+                            @T("Your shipping information will be sent to Shippo to calculate rates.", "Vos informations de livraison seront transmises à Shippo pour calculer les tarifs.")
                         </p>
 
+                        <div id="shipping-loading"
+                             class="text-center py-4"
+                             role="status"
+                             hidden>
+
+                            <div class="spinner-border text-success">
+                                <span class="visually-hidden">
+                                    @T("Loading...", "Chargement...")
+                                </span>
+                            </div>
+
+                            <p class="small text-muted mt-3 mb-0">
+
+                                @T(
+                                    "Searching for available shipping rates...",
+                                    "Recherche des tarifs de livraison disponibles..."
+                                )
+
+                            </p>
+
+                        </div>
+
+                        <div id="shipping-error"
+                             class="alert alert-danger mt-3 mb-0"
+                             role="alert"
+                             hidden>
+                        </div>
+
+                        <div id="shipping-success"
+                             class="alert alert-success mt-3 mb-0"
+                             role="status"
+                             hidden>
+                        </div>
+
+                        <div id="shipping-rates"
+                             class="mt-3"
+                             aria-live="polite">
+                        </div>
+
+                    </div>
+
+                    <hr class="my-4" />
+
+                    @* PAYMENT INFORMATION *@
+
+                    <h3 class="checkout-heading">
+                        4. @T(
+                                                    "Payment Information",
+                                                    "Informations de paiement"
+                                                )
+                    </h3>
+
+                    <div class="payment-box mb-4">
+
+                        <h5 class="fw-bold">
+
+                            @T(
+                                "Secure Stripe Payment",
+                                "Paiement sécurisé Stripe"
+                            )
+
+                        </h5>
+
+                        <div class="my-3">
+
+                            <span class="payment-card"
+                                  style="color:#1a1f71;">
+                                VISA
+                            </span>
+
+                            <span class="payment-card"
+                                  style="color:#eb001b;">
+                                Mastercard
+                            </span>
+
+                            <span class="payment-card"
+                                  style="color:#006fcf;">
+                                AMEX
+                            </span>
+
+                            <span class="payment-card"
+                                  style="color:#635bff;">
+                                stripe
+                            </span>
+
+                        </div>
+
                         <p class="small text-muted mb-0">
-                            Payment is not collected at this step.
-                            Your order will remain pending until
-                            secure online payment is available.
+
+                            @T(
+                                "Select shipping before continuing to secure payment.",
+                                "Sélectionnez la livraison avant de continuer au paiement sécurisé."
+                            )
+
                         </p>
 
                     </div>
 
-                    <input type="hidden"
-                           asp-for="MemberId" />
-
-                    <input type="hidden"
-                           asp-for="Subtotal" />
-
-                    <input type="hidden"
-                           asp-for="Total" />
-
-                    <button type="submit"
+                    <button type="button"
                             id="checkout-submit"
-                            class="btn btn-dark btn-lg w-100">
-                        PLACE ORDER - PAYMENT PENDING
+                            class="btn checkout-button w-100"
+                            disabled>
+
+                        @T(
+                            "PAY WITH CARD",
+                            "PAYER PAR CARTE"
+                        )
+
                     </button>
 
                     <p class="small text-muted text-center mt-3">
-                        No payment will be charged when you
-                        submit this order.
+
+                        @T(
+                            "Payment will become available after shipping and tax calculations are validated.",
+                            "Le paiement sera disponible après validation des frais de livraison et des taxes."
+                        )
+
                     </p>
 
                 </form>
@@ -209,48 +668,136 @@
 
         </div>
 
-        <!-- ORDER SUMMARY -->
+        @* ORDER SUMMARY *@
+
         <div class="col-lg-5">
 
-            <div class="border rounded p-4 bg-light">
+            <div class="checkout-summary">
 
-                <h3 class="mb-4">
-                    Order Summary
-                </h3>
+                <div class="checkout-card">
 
-                <div class="d-flex justify-content-between mb-3">
-                    <span>Subtotal</span>
+                    <h3 class="checkout-heading">
 
-                    <strong>
-                        $@Model.Subtotal.ToString("0.00")
-                    </strong>
+                        @T(
+                            "Order Summary",
+                            "Résumé de la commande"
+                        )
+
+                    </h3>
+
+                    <div class="checkout-summary-row">
+
+                        <span>
+                            @T("Subtotal", "Sous-total")
+                        </span>
+
+                        <strong id="summary-subtotal">
+
+                            $@Model.Subtotal.ToString(
+                                                            "0.00",
+                                                            CultureInfo.InvariantCulture
+                                                        )
+
+                        </strong>
+
+                    </div>
+
+                    <div class="checkout-summary-row">
+
+                        <span>
+                            @T("Shipping", "Livraison")
+                        </span>
+
+                        <strong id="summary-shipping"
+                                class="text-muted">
+
+                            @T(
+                                "Not calculated",
+                                "Non calculée"
+                            )
+
+                        </strong>
+
+                    </div>
+
+                    <div id="selected-shipping-details"
+                         class="small text-success mb-3"
+                         hidden>
+                    </div>
+
+                    <div class="checkout-summary-row">
+
+                        <span>
+                            @T("Sales Tax", "Taxes")
+                        </span>
+
+                        <strong id="summary-tax"
+                                class="text-muted">
+
+                            @T(
+                                "Not calculated",
+                                "Non calculées"
+                            )
+
+                        </strong>
+
+                    </div>
+
+                    <hr />
+
+                    <div class="checkout-summary-row">
+
+                        <strong>
+
+                            @T(
+                                "Estimated Total Before Tax",
+                                "Total estimé hors taxes"
+                            )
+
+                        </strong>
+
+                        <strong id="summary-total"
+                                class="checkout-total">
+
+                            $@Model.Subtotal.ToString(
+                                                            "0.00",
+                                                            CultureInfo.InvariantCulture
+                                                        )
+
+                        </strong>
+
+                    </div>
+
+                    <p class="small text-muted">
+                        USD
+                    </p>
+
+                    <div class="alert alert-warning small mb-0">
+
+                        @T(
+                            "Shipping estimates are not final. Applicable taxes must be calculated before payment.",
+                            "Les frais de livraison sont estimatifs. Les taxes applicables doivent être calculées avant le paiement."
+                        )
+
+                    </div>
+
                 </div>
 
-                <hr />
+                <div class="mt-3">
 
-                <div class="d-flex justify-content-between">
+                    <a asp-controller="Cart"
+                       asp-action="Index"
+                       class="btn btn-outline-dark w-100 py-3">
 
-                    <strong>Total</strong>
+                        @T(
+                            "BACK TO CART",
+                            "RETOUR AU PANIER"
+                        )
 
-                    <strong class="fs-4">
-                        $@Model.Total.ToString("0.00")
-                    </strong>
+                    </a>
 
                 </div>
 
-                <p class="small text-muted mt-4 mb-0">
-                    Your order will remain pending
-                    until payment is completed.
-                </p>
-
-            </div>
-
-            <div class="mt-3">
-                <a asp-controller="Cart"
-                   asp-action="Index"
-                   class="btn btn-outline-dark w-100">
-                    BACK TO CART
-                </a>
             </div>
 
         </div>
@@ -258,7 +805,1410 @@
     </div>
 
 </div>
-
 @section Scripts {
+
     <partial name="_ValidationScriptsPartial" />
+
+    <script src="https://js.stripe.com/v3/"></script>
+
+    <script>
+
+        document.addEventListener("DOMContentLoaded", function () {
+
+            const form = document.getElementById("checkout-form");
+
+            if (!form) return;
+
+            const calculateButton =
+                document.getElementById("calculate-shipping");
+
+            const checkoutButton =
+                document.getElementById("checkout-submit");
+
+            const loading =
+                document.getElementById("shipping-loading");
+
+            const errorBox =
+                document.getElementById("shipping-error");
+
+            const successBox =
+                document.getElementById("shipping-success");
+
+            const ratesContainer =
+                document.getElementById("shipping-rates");
+
+            const summarySubtotal =
+                document.getElementById("summary-subtotal");
+
+            const summaryShipping =
+                document.getElementById("summary-shipping");
+
+            const summaryTax =
+                document.getElementById("summary-tax");
+
+            const summaryTotal =
+                document.getElementById("summary-total");
+
+            const selectedDetails =
+                document.getElementById("selected-shipping-details");
+
+            const isFrench =
+                form.dataset.language === "fr";
+
+            const publishableKey =
+                @Html.Raw(System.Text.Json.JsonSerializer.Serialize(
+                    publishableKey));
+
+            const expectedMode = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(expectedMode));
+            const keyPrefix = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(keyPrefix));
+            const decimalSeparator = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(CultureInfo.CurrentCulture.NumberFormat.NumberDecimalSeparator));
+
+            const paymentUrl =
+                @Html.Raw(System.Text.Json.JsonSerializer.Serialize(
+                    Url.Action("CreateShopPayment", "Checkout")));
+
+            function T(en, fr) {
+                return isFrench ? fr : en;
+            }
+
+            let subtotal =
+                Number(form.dataset.subtotal) || 0;
+
+            let selectedRate = null;
+
+            let requestController = null;
+
+            let requestVersion = 0;
+
+            let stripe = null;
+
+            let elements = null;
+
+            let paymentElement = null;
+
+            let paymentData = null;
+
+            let paymentBusy = false;
+
+            let paymentReady = false;
+
+            let paymentLocked = false;
+
+            const moneyFormatter =
+                new Intl.NumberFormat(
+                    isFrench ? "fr-FR" : "en-US",
+                    {
+                        style: "currency",
+                        currency: "USD"
+                    }
+                );
+
+            function money(amount) {
+                return moneyFormatter.format(amount);
+            }
+
+            function cents(amount) {
+                return Math.round(Number(amount) * 100);
+            }
+
+            // ======================================
+            // PREVENT NORMAL FORM SUBMISSION
+            // ======================================
+
+            form.addEventListener("submit", function (event) {
+                event.preventDefault();
+            });
+
+            if (!calculateButton || !checkoutButton) {
+                return;
+            }
+
+            // ======================================
+            // STRIPE PAYMENT CONFIGURATION
+            // ======================================
+
+            if (
+                publishableKey.startsWith(keyPrefix) &&
+                typeof window.Stripe === "function"
+            ) {
+                try {
+                    stripe = window.Stripe(
+                        publishableKey,
+                        {
+                            locale: isFrench ? "fr" : "en"
+                        }
+                    );
+                } catch {
+                    stripe = null;
+                }
+            }
+
+            // ======================================
+            // CREATE PAYMENT INTERFACE
+            // ======================================
+
+            const paymentBox =
+                checkoutButton.previousElementSibling;
+
+            const paymentContainer =
+                document.createElement("div");
+
+            paymentContainer.className =
+                "mt-4";
+
+            paymentContainer.hidden = true;
+
+            const paymentTitle =
+                document.createElement("h6");
+
+            paymentTitle.className =
+                "fw-bold mb-3";
+
+            paymentTitle.textContent =
+                T(
+                    "Enter your payment information",
+                    "Saisissez vos informations de paiement"
+                );
+
+            const paymentMount =
+                document.createElement("div");
+
+            paymentMount.id =
+                "stripe-payment-element";
+
+            paymentContainer.appendChild(paymentTitle);
+
+            paymentContainer.appendChild(paymentMount);
+
+            paymentBox.appendChild(paymentContainer);
+
+            const paymentError =
+                document.createElement("div");
+
+            paymentError.className =
+                "alert alert-danger mt-3";
+
+            paymentError.setAttribute("role", "alert");
+
+            paymentError.hidden = true;
+
+            checkoutButton.before(paymentError);
+
+            const paymentStatus =
+                document.createElement("div");
+
+            paymentStatus.className =
+                "alert alert-info mt-3";
+
+            paymentStatus.setAttribute("role", "status");
+
+            paymentStatus.hidden = true;
+
+            checkoutButton.before(paymentStatus);
+
+            const paymentDescription =
+                paymentBox.querySelector("p");
+
+            if (paymentDescription) {
+
+                paymentDescription.textContent = expectedMode === "LIVE"
+                    ? T("Secure Stripe payment. Review your total before paying.", "Paiement sécurisé Stripe. Vérifiez le total avant de payer.")
+                    : T(
+                        "Secure Stripe test payment. No real money will be charged.",
+                        "Paiement sécurisé Stripe en mode test. Aucun argent réel ne sera prélevé."
+                    );
+            }
+
+            const paymentFooter =
+                checkoutButton.nextElementSibling;
+
+            if (paymentFooter) {
+
+                paymentFooter.textContent =
+                    T(
+                        "Select your shipping method before continuing to payment.",
+                        "Sélectionnez votre mode de livraison avant de continuer au paiement."
+                    );
+            }
+
+            // ======================================
+            // UPDATE TOTAL LABEL
+            // ======================================
+
+            const totalRow =
+                summaryTotal.closest(".checkout-summary-row");
+
+            const totalLabel =
+                totalRow
+                    ? totalRow.querySelector("strong")
+                    : null;
+
+            if (totalLabel && totalLabel !== summaryTotal) {
+
+                totalLabel.textContent =
+                    T("Estimated Total", "Total estimé");
+            }
+
+            // ======================================
+            // PAYMENT BUTTON STATE
+            // ======================================
+
+            function updatePaymentButton() {
+
+                if (paymentBusy || paymentLocked) {
+
+                    checkoutButton.disabled = true;
+
+                    return;
+                }
+
+                if (!stripe) {
+
+                    checkoutButton.disabled = true;
+
+                    checkoutButton.textContent =
+                        T(
+                            "STRIPE PAYMENT UNAVAILABLE",
+                            "PAIEMENT STRIPE INDISPONIBLE"
+                        );
+
+                    return;
+                }
+
+                if (!selectedRate) {
+
+                    checkoutButton.disabled = true;
+
+                    checkoutButton.textContent =
+                        T(
+                            "SELECT SHIPPING FIRST",
+                            "CHOISISSEZ LA LIVRAISON"
+                        );
+
+                    return;
+                }
+
+                if (paymentData) {
+
+                    checkoutButton.disabled =
+                        !paymentReady;
+
+                    checkoutButton.textContent =
+                        T("PAY ", "PAYER ") +
+                        money(paymentData.total);
+
+                    return;
+                }
+
+                checkoutButton.disabled = false;
+
+                checkoutButton.textContent =
+                    T(
+                        "CONTINUE TO PAYMENT",
+                        "CONTINUER AU PAIEMENT"
+                    );
+            }
+
+            // ======================================
+            // PAYMENT MESSAGES
+            // ======================================
+
+            function showPaymentError(message) {
+
+                paymentError.textContent = message;
+
+                paymentError.hidden = false;
+
+                paymentStatus.hidden = true;
+            }
+
+            function showPaymentStatus(message) {
+
+                paymentStatus.textContent = message;
+
+                paymentStatus.hidden = false;
+
+                paymentError.hidden = true;
+            }
+
+            function clearPaymentMessages() {
+
+                paymentError.hidden = true;
+
+                paymentStatus.hidden = true;
+            }
+
+            // ======================================
+            // LOCK SHIPPING DURING PAYMENT
+            // ======================================
+
+            const addressFields = [
+                "Phone",
+                "Address",
+                "City",
+                "State",
+                "ZipCode"
+            ];
+
+            function lockShipping(locked) {
+
+                addressFields.forEach(function (name) {
+
+                    const field =
+                        form.elements.namedItem(name);
+
+                    if (field) {
+                        field.readOnly = locked;
+                    }
+                });
+
+                calculateButton.disabled = locked;
+
+                ratesContainer
+                    .querySelectorAll("input[type='radio']")
+                    .forEach(function (radio) {
+
+                        radio.disabled = locked;
+                    });
+            }
+
+            // ======================================
+            // RESET PAYMENT INTERFACE
+            // ======================================
+
+            function resetPayment() {
+
+                if (paymentElement) {
+
+                    paymentElement.destroy();
+                }
+
+                paymentElement = null;
+
+                elements = null;
+
+                paymentData = null;
+
+                paymentReady = false;
+
+                paymentContainer.hidden = true;
+
+                paymentMount.replaceChildren();
+
+                clearPaymentMessages();
+
+                updatePaymentButton();
+            }
+
+            // ======================================
+            // SHIPPING ERROR
+            // ======================================
+
+            function showError(message) {
+
+                errorBox.textContent = message;
+
+                errorBox.hidden = false;
+
+                successBox.hidden = true;
+            }
+
+            // ======================================
+            // RESET SHIPPING AND TAX
+            // ======================================
+
+            function resetShipping() {
+
+                selectedRate = null;
+
+                resetPayment();
+
+                ratesContainer.replaceChildren();
+
+                errorBox.hidden = true;
+
+                successBox.hidden = true;
+
+                selectedDetails.hidden = true;
+
+                selectedDetails.textContent = "";
+
+                summaryShipping.textContent =
+                    T("Not calculated", "Non calculée");
+
+                summaryShipping.classList.add("text-muted");
+
+                summaryShipping.classList.remove("text-success");
+
+                summaryTax.textContent =
+                    T("Not calculated", "Non calculées");
+
+                summaryTax.classList.add("text-muted");
+
+                summaryTax.classList.remove("text-success");
+
+                summarySubtotal.textContent =
+                    money(subtotal);
+
+                summaryTotal.textContent =
+                    money(subtotal);
+
+                if (totalLabel) {
+
+                    totalLabel.textContent =
+                        T("Estimated Total", "Total estimé");
+                }
+
+                updatePaymentButton();
+            }
+
+            // ======================================
+            // UPDATE ORDER SUMMARY
+            // ======================================
+
+            function updateSummary(
+                shippingAmount,
+                taxAmount,
+                total
+            ) {
+
+                summarySubtotal.textContent =
+                    money(subtotal);
+
+                summaryShipping.textContent =
+                    money(shippingAmount);
+
+                summaryShipping.classList.remove("text-muted");
+
+                summaryShipping.classList.add("text-success");
+
+                summaryTax.textContent =
+                    money(taxAmount);
+
+                summaryTax.classList.remove("text-muted");
+
+                summaryTax.classList.add("text-success");
+
+                summaryTotal.textContent =
+                    money(total);
+            }
+
+            // ======================================
+            // SELECT SHIPPING RATE
+            // ======================================
+
+            function selectRate(rate, option) {
+
+                if (paymentBusy || paymentData || paymentLocked) {
+                    return;
+                }
+
+                selectedRate = rate;
+
+                ratesContainer
+                    .querySelectorAll(".shipping-rate-option")
+                    .forEach(function (item) {
+
+                        item.classList.remove("selected");
+                    });
+
+                option.classList.add("selected");
+
+                updateSummary(
+                    Number(rate.amount),
+                    rate.taxAmount,
+                    rate.total
+                );
+
+                selectedDetails.textContent =
+                    rate.provider + " - " + rate.service;
+
+                selectedDetails.hidden = false;
+
+                successBox.textContent =
+                    T(
+                        "Shipping and sales tax calculated successfully.",
+                        "Les frais de livraison et les taxes ont été calculés."
+                    );
+
+                successBox.hidden = false;
+
+                errorBox.hidden = true;
+
+                clearPaymentMessages();
+
+                updatePaymentButton();
+            }
+
+            // ======================================
+            // CREATE SHIPPING RATE OPTION
+            // ======================================
+
+            function createRateOption(rate, index) {
+
+                const option =
+                    document.createElement("label");
+
+                option.className =
+                    "shipping-rate-option";
+
+                const radio =
+                    document.createElement("input");
+
+                radio.type = "radio";
+
+                radio.name = "shippingRatePreview";
+
+                radio.id = "shipping-rate-" + index;
+
+                radio.value = rate.rateId;
+
+                const details =
+                    document.createElement("div");
+
+                details.className =
+                    "shipping-rate-details";
+
+                const provider =
+                    document.createElement("div");
+
+                provider.className =
+                    "shipping-rate-provider";
+
+                provider.textContent =
+                    rate.provider ||
+                    T("Carrier", "Transporteur");
+
+                if (rate.provider === "USPS") {
+
+                    provider.classList.add("shipping-usps");
+
+                } else if (rate.provider === "UPS") {
+
+                    provider.classList.add("shipping-ups");
+
+                } else if (rate.provider === "FedEx") {
+
+                    provider.classList.add("shipping-fedex");
+                }
+
+                const service =
+                    document.createElement("div");
+
+                service.className =
+                    "shipping-rate-service";
+
+                service.textContent =
+                    rate.service ||
+                    T("Shipping service", "Service de livraison");
+
+                const delivery =
+                    document.createElement("small");
+
+                delivery.className =
+                    "text-muted";
+
+                const days =
+                    Number(rate.estimatedDays);
+
+                if (Number.isFinite(days) && days > 0) {
+
+                    delivery.textContent =
+                        T(
+                            "Estimated delivery: ",
+                            "Livraison estimée : "
+                        ) +
+                        days +
+                        (
+                            days === 1
+                                ? T(" business day", " jour ouvrable")
+                                : T(" business days", " jours ouvrables")
+                        );
+
+                } else {
+
+                    delivery.textContent =
+                        T(
+                            "Delivery time unavailable",
+                            "Délai de livraison indisponible"
+                        );
+                }
+
+                details.appendChild(provider);
+
+                details.appendChild(service);
+
+                details.appendChild(delivery);
+
+                const price =
+                    document.createElement("div");
+
+                price.className =
+                    "shipping-rate-price";
+
+                price.textContent =
+                    money(Number(rate.amount));
+
+                option.appendChild(radio);
+
+                option.appendChild(details);
+
+                option.appendChild(price);
+
+                radio.addEventListener("change", function () {
+
+                    if (radio.checked) {
+
+                        selectRate(rate, option);
+                    }
+                });
+
+                return option;
+            }
+
+            // ======================================
+            // VALIDATE CUSTOMER INFORMATION
+            // ======================================
+
+            function validateCustomer() {
+
+                if (!form.reportValidity()) {
+                    return false;
+                }
+
+                if (
+                    window.jQuery &&
+                    window.jQuery.validator &&
+                    !window.jQuery(form).valid()
+                ) {
+                    return false;
+                }
+
+                return true;
+            }
+
+            // ======================================
+            // READ SERVER JSON RESPONSE
+            // ======================================
+
+            async function readResponse(response) {
+
+                const contentType =
+                    response.headers.get("content-type") || "";
+
+                if (!contentType.includes("application/json")) {
+
+                    throw new Error(
+                        T(
+                            "Unable to connect. Please check your session.",
+                            "Impossible de se connecter. Vérifiez votre session."
+                        )
+                    );
+                }
+
+                const data = await response.json();
+
+                if (!response.ok || data.success !== true) {
+
+                    throw new Error(
+                        data.error ||
+                        T(
+                            "The request could not be completed.",
+                            "La demande n'a pas pu être effectuée."
+                        )
+                    );
+                }
+
+                if (data.mode !== expectedMode) {
+
+                    throw new Error(
+                        T(
+                            "Payment environment mismatch.",
+                            "Le mode de paiement ne correspond pas à cet environnement."
+                        )
+                    );
+                }
+
+                return data;
+            }
+
+            // ======================================
+            // RESET WHEN ADDRESS CHANGES
+            // ======================================
+
+            addressFields.forEach(function (fieldName) {
+
+                const field =
+                    form.elements.namedItem(fieldName);
+
+                if (!field) return;
+
+                field.addEventListener("input", function () {
+
+                    if (paymentBusy || paymentData || paymentLocked) {
+                        return;
+                    }
+
+                    requestVersion++;
+
+                    if (requestController) {
+
+                        requestController.abort();
+
+                        requestController = null;
+                    }
+
+                    loading.hidden = true;
+
+                    calculateButton.disabled = false;
+
+                    calculateButton.textContent =
+                        T(
+                            "CALCULATE SHIPPING",
+                            "CALCULER LA LIVRAISON"
+                        );
+
+                    resetShipping();
+                });
+            });
+
+            // ======================================
+            // CALCULATE SHIPPING AND TAX
+            // ======================================
+
+            calculateButton.addEventListener(
+                "click",
+                async function () {
+
+                    if (
+                        paymentBusy ||
+                        paymentData ||
+                        paymentLocked ||
+                        !validateCustomer()
+                    ) {
+                        return;
+                    }
+
+                    if (requestController) {
+
+                        requestController.abort();
+                    }
+
+                    const currentRequest =
+                        ++requestVersion;
+
+                    const controller =
+                        new AbortController();
+
+                    requestController = controller;
+
+                    resetShipping();
+
+                    loading.hidden = false;
+
+                    calculateButton.disabled = true;
+
+                    calculateButton.textContent =
+                        T(
+                            "CALCULATING SHIPPING AND TAX...",
+                            "CALCUL DE LA LIVRAISON ET DES TAXES..."
+                        );
+
+                    try {
+
+                        const response =
+                            await fetch(
+                                form.dataset.shippingUrl,
+                                {
+                                    method: "POST",
+
+                                    body: new FormData(form),
+
+                                    credentials: "same-origin",
+
+                                    signal: controller.signal,
+
+                                    cache: "no-store",
+
+                                    headers: {
+                                        "Accept": "application/json"
+                                    }
+                                }
+                            );
+
+                        const data =
+                            await readResponse(response);
+
+                        if (currentRequest !== requestVersion) {
+                            return;
+                        }
+
+                        const serverSubtotal =
+                            Number(data.subtotal);
+
+                        if (
+                            !Number.isFinite(serverSubtotal) ||
+                            serverSubtotal <= 0
+                        ) {
+
+                            throw new Error(
+                                T(
+                                    "Invalid order subtotal.",
+                                    "Sous-total invalide."
+                                )
+                            );
+                        }
+
+                        subtotal = serverSubtotal;
+
+                        summarySubtotal.textContent =
+                            money(subtotal);
+
+                        if (
+                            data.taxCalculated !== true ||
+                            data.requiresShipping !== true ||
+                            !Array.isArray(data.rates)
+                        ) {
+
+                            throw new Error(
+                                T(
+                                    "Shipping and tax calculation is unavailable.",
+                                    "Le calcul de livraison et des taxes est indisponible."
+                                )
+                            );
+                        }
+
+                        const rates =
+                            data.rates.filter(function (rate) {
+
+                                if (!rate) return false;
+
+                                return (
+                                    typeof rate.rateId === "string" &&
+                                    rate.rateId.length > 0 &&
+                                    rate.currency === "USD" &&
+                                    rate.amount !== null &&
+                                    rate.amount !== "" &&
+                                    Number.isFinite(Number(rate.amount)) &&
+                                    Number(rate.amount) >= 0 &&
+
+                                    typeof rate.taxAmount === "number" &&
+                                    Number.isFinite(rate.taxAmount) &&
+                                    rate.taxAmount >= 0 &&
+
+                                    typeof rate.total === "number" &&
+                                    Number.isFinite(rate.total) &&
+
+                                    typeof rate.taxCalculationId === "string" &&
+                                    rate.taxCalculationId.length > 0 &&
+
+                                    cents(rate.total) ===
+                                    cents(subtotal) +
+                                    cents(rate.amount) +
+                                    cents(rate.taxAmount)
+                                );
+                            });
+
+                        if (rates.length === 0) {
+
+                            throw new Error(
+                                T(
+                                    "No valid shipping options were returned.",
+                                    "Aucune option de livraison valide."
+                                )
+                            );
+                        }
+
+                        rates.sort(function (a, b) {
+
+                            return Number(a.amount) -
+                                Number(b.amount);
+                        });
+
+                        const heading =
+                            document.createElement("h6");
+
+                        heading.className =
+                            "fw-bold mb-3";
+
+                        heading.textContent =
+                            T(
+                                "Choose your shipping method",
+                                "Choisissez votre mode de livraison"
+                            );
+
+                        ratesContainer.appendChild(heading);
+
+                        rates.forEach(function (rate, index) {
+
+                            ratesContainer.appendChild(
+                                createRateOption(rate, index)
+                            );
+                        });
+
+                        successBox.textContent =
+                            rates.length +
+                            T(
+                                " shipping options found.",
+                                " options de livraison trouvées."
+                            );
+
+                        successBox.hidden = false;
+
+                    } catch (error) {
+
+                        if (
+                            currentRequest !== requestVersion ||
+                            error.name === "AbortError"
+                        ) {
+                            return;
+                        }
+
+                        resetShipping();
+
+                        showError(
+                            error.message ||
+                            T(
+                                "Shipping calculation failed.",
+                                "Le calcul de livraison a échoué."
+                            )
+                        );
+
+                    } finally {
+
+                        if (currentRequest === requestVersion) {
+
+                            requestController = null;
+
+                            loading.hidden = true;
+
+                            calculateButton.disabled = false;
+
+                            calculateButton.textContent =
+                                T(
+                                    "RECALCULATE SHIPPING",
+                                    "RECALCULER LA LIVRAISON"
+                                );
+                        }
+                    }
+                }
+            );
+
+            // ======================================
+            // CREATE STRIPE PAYMENT INTENT
+            // ======================================
+
+            async function preparePayment() {
+
+                if (
+                    !stripe ||
+                    !selectedRate ||
+                    !validateCustomer() ||
+                    paymentBusy ||
+                    paymentData ||
+                    paymentLocked
+                ) {
+                    return;
+                }
+
+                paymentBusy = true;
+
+                checkoutButton.disabled = true;
+
+                checkoutButton.textContent =
+                    T(
+                        "PREPARING PAYMENT...",
+                        "PRÉPARATION DU PAIEMENT..."
+                    );
+
+                clearPaymentMessages();
+
+                showPaymentStatus(
+                    T(
+                        "Verifying shipping, taxes and order total...",
+                        "Vérification de la livraison, des taxes et du total..."
+                    )
+                );
+
+                const formData =
+                    new FormData(form);
+
+                formData.set(
+                    "shippingProvider",
+                    selectedRate.provider
+                );
+
+                formData.set(
+                    "shippingService",
+                    selectedRate.service
+                );
+
+                formData.set(
+                    "expectedTotal",
+                    Number(selectedRate.total).toFixed(2).replace(".", decimalSeparator)
+                );
+
+                lockShipping(true);
+
+                try {
+
+                    const response =
+                        await fetch(
+                            paymentUrl,
+                            {
+                                method: "POST",
+
+                                body: formData,
+
+                                credentials: "same-origin",
+
+                                cache: "no-store",
+
+                                headers: {
+                                    "Accept": "application/json"
+                                }
+                            }
+                        );
+
+                    const data =
+                        await readResponse(response);
+
+                    if (
+                        typeof data.clientSecret !== "string" ||
+                        !data.clientSecret ||
+                        !Number.isInteger(data.orderId) ||
+                        data.orderId <= 0 ||
+                        data.currency !== "USD" ||
+
+                        !Number.isFinite(data.subtotal) ||
+                        !Number.isFinite(data.shippingAmount) ||
+                        !Number.isFinite(data.taxAmount) ||
+                        !Number.isFinite(data.total) ||
+
+                        cents(data.total) !==
+                        cents(selectedRate.total) ||
+
+                        cents(data.subtotal) +
+                        cents(data.shippingAmount) +
+                        cents(data.taxAmount) !==
+                        cents(data.total) ||
+
+                        typeof data.confirmationUrl !== "string" ||
+                        !data.confirmationUrl
+                    ) {
+
+                        throw new Error(
+                            T(
+                                "The payment amount could not be verified.",
+                                "Le montant du paiement n'a pas pu être vérifié."
+                            )
+                        );
+                    }
+
+                    const confirmationUrl =
+                        new URL(
+                            data.confirmationUrl,
+                            window.location.origin
+                        );
+
+                    if (
+                        confirmationUrl.origin !==
+                        window.location.origin
+                    ) {
+
+                        throw new Error(
+                            T(
+                                "Invalid confirmation address.",
+                                "Adresse de confirmation invalide."
+                            )
+                        );
+                    }
+
+                    paymentData = data;
+
+                    subtotal = data.subtotal;
+
+                    updateSummary(
+                        data.shippingAmount,
+                        data.taxAmount,
+                        data.total
+                    );
+
+                    if (totalLabel) {
+
+                        totalLabel.textContent =
+                            T("Order Total", "Total de la commande");
+                    }
+
+                    elements = stripe.elements(
+                        {
+                            clientSecret: data.clientSecret,
+
+                            appearance: {
+                                theme: "stripe",
+
+                                variables: {
+                                    colorPrimary: "#b99745",
+
+                                    colorText: "#212529",
+
+                                    borderRadius: "10px"
+                                }
+                            }
+                        }
+                    );
+
+                    paymentElement =
+                        elements.create(
+                            "payment",
+                            {
+                                layout: "tabs"
+                            }
+                        );
+
+                    paymentElement.on(
+                        "ready",
+                        function () {
+
+                            paymentReady = true;
+
+                            showPaymentStatus(
+                                T(
+                                    "Enter your card information.",
+                                    "Saisissez les informations de votre carte."
+                                )
+                            );
+
+                            updatePaymentButton();
+                        }
+                    );
+
+                    paymentElement.on(
+                        "loaderror",
+                        function () {
+
+                            paymentReady = false;
+
+                            paymentLocked = true;
+
+                            showPaymentError(
+                                T(
+                                    "The payment form could not load. Do not submit another payment from this page.",
+                                    "Le formulaire de paiement n'a pas pu charger. Ne soumettez pas un autre paiement depuis cette page."
+                                )
+                            );
+
+                            updatePaymentButton();
+                        }
+                    );
+
+                    paymentContainer.hidden = false;
+
+                    paymentElement.mount(
+                        "#stripe-payment-element"
+                    );
+
+                    paymentContainer.scrollIntoView(
+                        {
+                            behavior: "smooth",
+                            block: "center"
+                        }
+                    );
+
+                } catch (error) {
+
+                    paymentLocked = true;
+
+                    showPaymentError(
+                        (error.message ||
+                            T(
+                                "Unable to prepare payment.",
+                                "Impossible de préparer le paiement."
+                            )) +
+                        " " +
+                        T(
+                            "Check your order before trying again.",
+                            "Vérifiez votre commande avant de réessayer."
+                        )
+                    );
+
+                } finally {
+
+                    paymentBusy = false;
+
+                    updatePaymentButton();
+                }
+            }
+
+            // ======================================
+            // CONFIRM STRIPE PAYMENT
+            // ======================================
+
+            async function confirmPayment() {
+
+                if (
+                    !stripe ||
+                    !elements ||
+                    !paymentData ||
+                    !paymentReady ||
+                    paymentBusy ||
+                    paymentLocked
+                ) {
+                    return;
+                }
+
+                paymentBusy = true;
+
+                checkoutButton.disabled = true;
+
+                checkoutButton.textContent =
+                    T(
+                        "PROCESSING PAYMENT...",
+                        "PAIEMENT EN COURS..."
+                    );
+
+                showPaymentStatus(
+                    T(
+                        "Please wait. Do not close this page.",
+                        "Veuillez patienter. Ne fermez pas cette page."
+                    )
+                );
+
+                try {
+
+                    const confirmationUrl =
+                        new URL(
+                            paymentData.confirmationUrl,
+                            window.location.origin
+                        );
+
+                    const result =
+                        await stripe.confirmPayment(
+                            {
+                                elements: elements,
+
+                                confirmParams: {
+                                    return_url:
+                                        confirmationUrl.href
+                                },
+
+                                redirect: "if_required"
+                            }
+                        );
+
+                    if (result.error) {
+
+                        if (
+                            result.error.type !== "card_error" &&
+                            result.error.type !== "validation_error"
+                        ) {
+                            paymentLocked = true;
+                        }
+
+                        showPaymentError(
+                            result.error.message ||
+                            T(
+                                "Payment could not be completed.",
+                                "Le paiement n'a pas pu être effectué."
+                            )
+                        );
+
+                        return;
+                    }
+
+                    if (
+                        result.paymentIntent &&
+                        (
+                            result.paymentIntent.status === "succeeded" ||
+                            result.paymentIntent.status === "processing"
+                        )
+                    ) {
+
+                        paymentLocked = true;
+
+                        showPaymentStatus(
+                            T(
+                                "Payment submitted. Checking order confirmation...",
+                                "Paiement soumis. Vérification de la commande..."
+                            )
+                        );
+
+                        window.location.assign(
+                            confirmationUrl.href
+                        );
+
+                        return;
+                    }
+
+                    paymentLocked = true;
+
+                    showPaymentStatus(
+                        T(
+                            "Payment status requires verification. Do not pay again.",
+                            "Le statut du paiement doit être vérifié. Ne payez pas une deuxième fois."
+                        )
+                    );
+
+                } catch (error) {
+
+                    paymentLocked = true;
+
+                    showPaymentError(
+                        T(
+                            "Payment status is uncertain. Check Stripe before trying again.",
+                            "Le statut du paiement est incertain. Vérifiez Stripe avant de réessayer."
+                        )
+                    );
+
+                } finally {
+
+                    paymentBusy = false;
+
+                    updatePaymentButton();
+                }
+            }
+
+            // ======================================
+            // PAYMENT BUTTON CLICK
+            // ======================================
+
+            checkoutButton.addEventListener(
+                "click",
+                async function () {
+
+                    if (paymentBusy || paymentLocked) {
+                        return;
+                    }
+
+                    if (!paymentData) {
+
+                        await preparePayment();
+
+                    } else {
+
+                        await confirmPayment();
+                    }
+                }
+            );
+
+            // ======================================
+            // RESET WHEN RETURNING TO CHECKOUT
+            // ======================================
+
+            window.addEventListener(
+                "pageshow",
+                function (event) {
+
+                    if (event.persisted) {
+
+                        window.location.reload();
+                    }
+                }
+            );
+
+            updatePaymentButton();
+
+        });
+
+    </script>
 }
