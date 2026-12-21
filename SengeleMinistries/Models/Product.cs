@@ -36,6 +36,18 @@ namespace SengeleMinistries.Models
         public string? Brand { get; set; }
 
         // ==========================================
+        // PRODUCT CONDITION
+        // ==========================================
+
+        // New, LikeNew, VeryGood, Good, Fair, Refurbished
+        [StringLength(30)]
+        [RegularExpression(
+            "^(New|LikeNew|VeryGood|Good|Fair|Refurbished)$",
+            ErrorMessage = "Please select a valid product condition.")]
+        [Display(Name = "Product Condition")]
+        public string? Condition { get; set; }
+
+        // ==========================================
         // PRODUCT AUDIENCE
         // ==========================================
 
