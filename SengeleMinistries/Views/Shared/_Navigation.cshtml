@@ -1,4 +1,5 @@
-
+@using Microsoft.AspNetCore.Hosting
+@using Microsoft.Extensions.Hosting
 @using Microsoft.Extensions.Localization
 @using Microsoft.EntityFrameworkCore
 @using System.Globalization
@@ -6,6 +7,7 @@
 
 @inject IStringLocalizer<SharedResource> Localizer
 @inject ApplicationDbContext Db
+@inject IWebHostEnvironment HostingEnvironment
 
 @{
     var currentCulture =
@@ -498,6 +500,22 @@
                         </li>
 
                         <li>
+                        
+                            <a class="dropdown-item"
+                               asp-area=""
+                               asp-controller="Events"
+                               asp-action="Index">
+                        
+                                @Translate(
+                                    "Event",
+                                    "Events",
+                                    "Événements")
+                        
+                            </a>
+                        
+                        </li>
+
+                        <li>
 
                             <a class="dropdown-item"
                                asp-area=""
@@ -562,26 +580,6 @@
                         </li>
 
                     </ul>
-
-                </li>
-
-                @* =================================================
-                   EVENTS
-                   ================================================= *@
-
-                <li class="nav-item">
-
-                    <a class="nav-link"
-                       asp-area=""
-                       asp-controller="Events"
-                       asp-action="Index">
-
-                        @Translate(
-                            "Event",
-                            "Events",
-                            "Événements")
-
-                    </a>
 
                 </li>
 
@@ -676,6 +674,19 @@
                     </ul>
 
                 </li>
+
+                @* SENGELE INTELLIGENCE - DEVELOPMENT ONLY *@
+                @if (HostingEnvironment.IsDevelopment())
+                {
+                    <li class="nav-item">
+                        <a class="nav-link sm-intelligence-link"
+                           asp-area=""
+                           asp-controller="AI"
+                           asp-action="Index">
+                            <span aria-hidden="true">✦</span> Intelligence
+                        </a>
+                    </li>
+                }
 
                 @* =================================================
                    MY ACCOUNT
@@ -1017,6 +1028,18 @@
    ===================================================== *@
 
 <style>
+    #mainNavbar .sm-intelligence-link {
+        color: #c9a24d;
+        font-weight: 700;
+        white-space: nowrap;
+    }
+
+        #mainNavbar .sm-intelligence-link:hover,
+        #mainNavbar .sm-intelligence-link:focus-visible {
+            color: #dfbd68;
+            text-decoration: underline;
+        }
+
 
     #mainNavbar .shop-navigation-dropdown {
         min-width: 270px;
@@ -1069,17 +1092,16 @@
         white-space: normal;
         overflow-wrap: anywhere;
         line-height: 1.5;
-        transition: background-color 0.2s ease,
-                    color 0.2s ease;
+        transition: background-color 0.2s ease, color 0.2s ease;
     }
 
-    #mainNavbar .shop-category-link:hover,
-    #mainNavbar .shop-category-link:focus,
-    #mainNavbar .shop-all-products-link:hover,
-    #mainNavbar .shop-all-products-link:focus {
-        background-color: rgba(201, 162, 77, 0.15);
-        color: #8a6a2f;
-    }
+        #mainNavbar .shop-category-link:hover,
+        #mainNavbar .shop-category-link:focus,
+        #mainNavbar .shop-all-products-link:hover,
+        #mainNavbar .shop-all-products-link:focus {
+            background-color: rgba(201, 162, 77, 0.15);
+            color: #8a6a2f;
+        }
 
     #mainNavbar .shop-navigation-dropdown::-webkit-scrollbar {
         width: 6px;
@@ -1112,9 +1134,7 @@
             max-height: calc(100dvh - 80px);
             overflow-y: auto;
         }
-
     }
-
 </style>
 
 @* =====================================================
