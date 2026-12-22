@@ -3,6 +3,7 @@
 @using Microsoft.AspNetCore.Hosting
 @using Microsoft.Extensions.Hosting
 @inject IWebHostEnvironment HostingEnvironment
+@inject Microsoft.Extensions.Configuration.IConfiguration Configuration
 
 @{
     Layout = null;
@@ -13,9 +14,9 @@
 
     string T(string en, string fr) =>
         isFrench ? fr : en;
-
+    
     bool isDevelopment =
-        HostingEnvironment.IsDevelopment();
+    Configuration.GetValue<bool>("AI:Enabled");
 
     ViewData["Title"] = "Sengele Intelligence";
 }
