@@ -6,11 +6,11 @@
 
     var isFrench = currentCulture == "fr";
 
-    ViewData["Title"] = isFrench
-        ? "Messages"
-        : "Messages";
-}
+    ViewData["Title"] = "Messages";
 
+    var youtubeUrl =
+        "https://www.youtube.com/watch?v=wTcNUOmCoJ8";
+}
 
 <!-- =====================================================
      MESSAGES HERO
@@ -22,28 +22,28 @@
 
         <div class="sm-messages-hero-grid">
 
-            <!-- LEFT CONTENT -->
-
             <div class="sm-messages-hero-content">
 
                 <p class="sm-messages-eyebrow">
                     SENGELE MINISTRIES •
-                    @(isFrench ? "MESSAGES" : "MESSAGES")
+                    @(isFrench
+                        ? "PRIÈRE ET ESPÉRANCE"
+                        : "PRAYER AND HOPE")
                 </p>
 
                 <h1>
                     @if (isFrench)
                     {
                         <text>
-                            UNE PAROLE QUI
-                            <span>TRANSFORME.</span>
+                            APRÈS LA TEMPÊTE,
+                            <span>IL Y A LA VIE.</span>
                         </text>
                     }
                     else
                     {
                         <text>
-                            A WORD THAT
-                            <span>TRANSFORMS.</span>
+                            AFTER THE STORM,
+                            <span>THERE IS LIFE.</span>
                         </text>
                     }
                 </h1>
@@ -52,17 +52,21 @@
                     @if (isFrench)
                     {
                         <text>
-                            La Parole de Dieu n'est pas seulement destinée
-                            à être entendue. Elle produit la foi,
-                            relève l'espérance et transforme des vies.
+                            Les réalités présentes ne définissent pas
+                            toute votre existence. Après l'épreuve,
+                            Dieu est capable d'écrire une nouvelle
+                            histoire. Persévérez dans la prière
+                            et gardez votre espérance en Jésus-Christ.
                         </text>
                     }
                     else
                     {
                         <text>
-                            The Word of God is not only meant to be heard.
-                            It produces faith, restores hope
-                            and transforms lives.
+                            Present circumstances do not define
+                            your entire existence. After the trial,
+                            God is able to write a new story.
+                            Persevere in prayer and keep your
+                            hope in Jesus Christ.
                         </text>
                     }
                 </p>
@@ -71,12 +75,12 @@
 
                 <p class="sm-messages-hero-note">
                     @(isFrench
-                        ? "Découvrez les messages et enseignements du Pasteur Francis Sengele, centrés sur l'espérance, la prière et la Parole de Dieu."
-                        : "Discover messages and teachings from Pastor Francis Sengele, centered on hope, prayer and the Word of God.")
+                        ? "Découvrez les enseignements du Pasteur Francis Sengele, fondés sur les deux piliers de notre ministère : la prière et l'espérance."
+                        : "Discover the teachings of Pastor Francis Sengele, founded on the two pillars of our ministry: prayer and hope.")
                 </p>
 
                 <a class="sm-messages-watch"
-                   href="https://www.youtube.com/watch?v=wTcNUOmCoJ8"
+                   href="@youtubeUrl"
                    target="_blank"
                    rel="noopener noreferrer">
 
@@ -85,12 +89,10 @@
                         : "WATCH THE MESSAGES")
 
                     <span>→</span>
+
                 </a>
 
             </div>
-
-
-            <!-- HERO IMAGE -->
 
             <div class="sm-messages-hero-image">
 
@@ -102,7 +104,6 @@
                     <div class="sm-messages-image-label">
 
                         <span>SENGELE</span>
-
                         <strong>MINISTRIES</strong>
 
                     </div>
@@ -121,14 +122,12 @@
 <main>
 
     <!-- =====================================================
-         LATEST MESSAGES
+         MINISTRY TEACHINGS
          ===================================================== -->
 
     <section class="sm-messages-latest">
 
         <div class="container-wide">
-
-            <!-- HEADING -->
 
             <div class="sm-messages-section-heading">
 
@@ -136,23 +135,23 @@
 
                     <p class="sm-messages-small-title">
                         @(isFrench
-                            ? "DERNIERS MESSAGES"
-                            : "LATEST MESSAGES")
+                            ? "NOS DEUX PILIERS"
+                            : "OUR TWO PILLARS")
                     </p>
 
                     <h2>
                         @if (isFrench)
                         {
                             <text>
-                                Une Parole pour<br />
-                                votre marche avec Dieu.
+                                La prière et<br />
+                                l'espérance.
                             </text>
                         }
                         else
                         {
                             <text>
-                                A Word for<br />
-                                your walk with God.
+                                Prayer and<br />
+                                Hope.
                             </text>
                         }
                     </h2>
@@ -161,19 +160,18 @@
 
                 <p class="sm-messages-heading-text">
                     @(isFrench
-                        ? "Des enseignements pour fortifier votre foi, nourrir votre vie de prière et vous aider à marcher dans l'espérance."
-                        : "Teachings to strengthen your faith, nourish your prayer life and help you walk in hope.")
+                        ? "Jésus-Christ est notre fondement. La prière nous maintient dans la communion avec Dieu, et l'espérance nous permet de regarder au-delà des circonstances présentes."
+                        : "Jesus Christ is our foundation. Prayer keeps us in communion with God, and hope allows us to look beyond our present circumstances.")
                 </p>
 
             </div>
 
 
-            <!-- MESSAGE GRID -->
-
             <div class="sm-messages-grid">
 
-
-                <!-- MESSAGE 01 -->
+                <!-- =========================================
+                     MESSAGE 01 - HOPE AFTER THE STORM
+                     ========================================= -->
 
                 <article class="sm-message-card sm-message-card-featured">
 
@@ -182,27 +180,37 @@
                     </div>
 
                     <p class="sm-message-type">
-                        @(isFrench ? "MESSAGE" : "MESSAGE")
+                        @(isFrench ? "ESPÉRANCE" : "HOPE")
                     </p>
 
                     <h3>
                         @(isFrench
-                            ? "L'espérance après la tempête"
-                            : "Hope After the Storm")
+                            ? "Après la tempête, il y a la vie."
+                            : "After the Storm, There Is Life.")
                     </h3>
 
                     <p>
                         @(isFrench
-                            ? "Un message d'encouragement sur la restauration, la foi et l'espérance au milieu de l'adversité."
-                            : "An encouraging message about restoration, faith and hope in the midst of adversity.")
+                            ? "La feuille d'olivier rapportée par la colombe de Noé nous rappelle que la vie peut continuer après la tempête. Ne définissez pas votre avenir par les réalités présentes. Dieu est capable d'écrire une nouvelle histoire."
+                            : "The olive leaf brought back by Noah's dove reminds us that life can continue after the storm. Do not define your future by your present circumstances. God is able to write a new story.")
                     </p>
 
-                    <a href="https://www.youtube.com/watch?v=wTcNUOmCoJ8"
+                    <p>
+                        <strong>
+                            @(isFrench
+                                ? "Genèse 8:6-12"
+                                : "Genesis 8:6-12")
+                        </strong>
+                    </p>
+
+                    <a href="@youtubeUrl"
                        target="_blank"
                        rel="noopener noreferrer"
                        class="sm-message-link">
 
-                        @(isFrench ? "REGARDER" : "WATCH")
+                        @(isFrench
+                            ? "NOS MESSAGES"
+                            : "OUR MESSAGES")
 
                         <span>→</span>
 
@@ -211,7 +219,9 @@
                 </article>
 
 
-                <!-- MESSAGE 02 -->
+                <!-- =========================================
+                     MESSAGE 02 - COMMUNION WITH CHRIST
+                     ========================================= -->
 
                 <article class="sm-message-card">
 
@@ -220,27 +230,37 @@
                     </div>
 
                     <p class="sm-message-type">
-                        @(isFrench ? "ENSEIGNEMENT" : "TEACHING")
+                        @(isFrench ? "PRIÈRE" : "PRAYER")
                     </p>
 
                     <h3>
                         @(isFrench
-                            ? "La puissance de la prière"
-                            : "The Power of Prayer")
+                            ? "La prière, une communion avec Jésus-Christ."
+                            : "Prayer, Communion with Jesus Christ.")
                     </h3>
 
                     <p>
                         @(isFrench
-                            ? "Un enseignement pratique sur la prière persévérante, l'intercession et la confiance en Dieu."
-                            : "Practical teaching on persistent prayer, intercession and trusting God.")
+                            ? "Avant de rechercher ce que Dieu peut nous donner, recherchons sa présence. La prière n'est pas seulement une réaction aux difficultés. Elle est un mode de vie, une communion et une expression de notre dépendance envers Jésus-Christ."
+                            : "Before seeking what God can give us, let us seek His presence. Prayer is not merely a reaction to difficulties. It is a way of life, communion and an expression of our dependence on Jesus Christ.")
                     </p>
 
-                    <a href="https://www.youtube.com/watch?v=wTcNUOmCoJ8"
+                    <p>
+                        <strong>
+                            @(isFrench
+                                ? "Marc 1:35"
+                                : "Mark 1:35")
+                        </strong>
+                    </p>
+
+                    <a href="@youtubeUrl"
                        target="_blank"
                        rel="noopener noreferrer"
                        class="sm-message-link">
 
-                        @(isFrench ? "REGARDER" : "WATCH")
+                        @(isFrench
+                            ? "NOS MESSAGES"
+                            : "OUR MESSAGES")
 
                         <span>→</span>
 
@@ -249,7 +269,9 @@
                 </article>
 
 
-                <!-- MESSAGE 03 -->
+                <!-- =========================================
+                     MESSAGE 03 - LOOK BEYOND
+                     ========================================= -->
 
                 <article class="sm-message-card">
 
@@ -258,27 +280,339 @@
                     </div>
 
                     <p class="sm-message-type">
-                        @(isFrench ? "MÉDITATION" : "DEVOTIONAL")
+                        @(isFrench ? "ESPÉRANCE" : "HOPE")
                     </p>
 
                     <h3>
                         @(isFrench
-                            ? "Marcher dans l'espérance"
-                            : "Walking in Hope")
+                            ? "Sors de ta maison et regarde les étoiles."
+                            : "Step Outside and Look at the Stars.")
                     </h3>
 
                     <p>
                         @(isFrench
-                            ? "Une courte méditation pour vous encourager à continuer à marcher avec Dieu chaque jour."
-                            : "A short devotional to encourage you to continue walking with God each day.")
+                            ? "Dieu fit sortir Abraham pour lui faire regarder les étoiles. Dans notre enseignement, la maison représente les limites de la perception humaine. Ne laissez pas les difficultés présentes limiter votre vision de l'avenir. Ce que vous voyez aujourd'hui ne définit pas tout ce que Dieu peut faire demain."
+                            : "God brought Abraham outside to look at the stars. In our teaching, the house represents the limits of human perception. Do not allow present difficulties to limit your vision of the future. What you see today does not define everything God can do tomorrow.")
                     </p>
 
-                    <a href="https://www.youtube.com/watch?v=wTcNUOmCoJ8"
+                    <p>
+                        <strong>
+                            @(isFrench
+                                ? "Genèse 15:2-6"
+                                : "Genesis 15:2-6")
+                        </strong>
+                    </p>
+
+                    <a href="@youtubeUrl"
                        target="_blank"
                        rel="noopener noreferrer"
                        class="sm-message-link">
 
-                        @(isFrench ? "REGARDER" : "WATCH")
+                        @(isFrench
+                            ? "NOS MESSAGES"
+                            : "OUR MESSAGES")
+
+                        <span>→</span>
+
+                    </a>
+
+                </article>
+
+
+                <!-- =========================================
+                     MESSAGE 04 - THE INVISIBLE WORLD
+                     ========================================= -->
+
+                <article class="sm-message-card">
+
+                    <div class="sm-message-number">
+                        04
+                    </div>
+
+                    <p class="sm-message-type">
+                        @(isFrench ? "PRIÈRE" : "PRAYER")
+                    </p>
+
+                    <h3>
+                        @(isFrench
+                            ? "Le visible et le monde invisible."
+                            : "The Visible and the Invisible World.")
+                    </h3>
+
+                    <p>
+                        @(isFrench
+                            ? "Nous croyons que de nombreuses réalités visibles peuvent trouver leur origine dans le monde invisible. Notre compréhension ne doit pas se limiter aux apparences. Par la prière, recherchons le discernement spirituel, dans l'humilité et la soumission à Jésus-Christ, qui seul connaît parfaitement toutes choses."
+                            : "We believe that many visible realities may have their origin in the invisible world. Our understanding must not be limited to appearances. Through prayer, let us seek spiritual discernment with humility and submission to Jesus Christ, who alone knows all things perfectly.")
+                    </p>
+
+                    <p>
+                        <strong>
+                            @(isFrench
+                                ? "Hébreux 11:3"
+                                : "Hebrews 11:3")
+                        </strong>
+                    </p>
+
+                    <a href="@youtubeUrl"
+                       target="_blank"
+                       rel="noopener noreferrer"
+                       class="sm-message-link">
+
+                        @(isFrench
+                            ? "NOS MESSAGES"
+                            : "OUR MESSAGES")
+
+                        <span>→</span>
+
+                    </a>
+
+                </article>
+
+
+                <!-- =========================================
+                     MESSAGE 05 - SPIRITUAL WARFARE
+                     ========================================= -->
+
+                <article class="sm-message-card">
+
+                    <div class="sm-message-number">
+                        05
+                    </div>
+
+                    <p class="sm-message-type">
+                        @(isFrench ? "PRIÈRE" : "PRAYER")
+                    </p>
+
+                    <h3>
+                        @(isFrench
+                            ? "Le bois, le serpent et le feu."
+                            : "The Wood, the Serpent and the Fire.")
+                    </h3>
+
+                    <p>
+                        @(isFrench
+                            ? "Dans notre interprétation spirituelle d'Actes 28, le bois représente la vie humaine, le serpent symbolise l'opposition spirituelle cachée et le feu représente la puissance de la prière. Notre combat n'est pas contre la chair et le sang. Nous plaçons notre confiance dans l'autorité de Jésus-Christ."
+                            : "In our spiritual interpretation of Acts 28, the wood represents human life, the serpent symbolizes hidden spiritual opposition, and the fire represents the power of prayer. Our struggle is not against flesh and blood. We place our trust in the authority of Jesus Christ.")
+                    </p>
+
+                    <p>
+                        <strong>
+                            @(isFrench
+                                ? "Actes 28:3-5 • Éphésiens 6:12"
+                                : "Acts 28:3-5 • Ephesians 6:12")
+                        </strong>
+                    </p>
+
+                    <a href="@youtubeUrl"
+                       target="_blank"
+                       rel="noopener noreferrer"
+                       class="sm-message-link">
+
+                        @(isFrench
+                            ? "NOS MESSAGES"
+                            : "OUR MESSAGES")
+
+                        <span>→</span>
+
+                    </a>
+
+                </article>
+
+
+                <!-- =========================================
+                     MESSAGE 06 - RESTORATION
+                     ========================================= -->
+
+                <article class="sm-message-card">
+
+                    <div class="sm-message-number">
+                        06
+                    </div>
+
+                    <p class="sm-message-type">
+                        @(isFrench ? "ESPÉRANCE" : "HOPE")
+                    </p>
+
+                    <h3>
+                        @(isFrench
+                            ? "Les années perdues ne signifient pas un avenir perdu."
+                            : "Lost Years Do Not Mean a Lost Future.")
+                    </h3>
+
+                    <p>
+                        @(isFrench
+                            ? "Dieu est capable de restaurer les années perdues et d'ouvrir de nouvelles possibilités. Les échecs, les pertes et les occasions manquées ne doivent pas devenir la définition définitive de votre existence. Avec Dieu, une nouvelle histoire est possible."
+                            : "God is able to restore lost years and open new possibilities. Failures, losses and missed opportunities must not become the final definition of your existence. With God, a new story is possible.")
+                    </p>
+
+                    <p>
+                        <strong>
+                            @(isFrench
+                                ? "Joël 2:25"
+                                : "Joel 2:25")
+                        </strong>
+                    </p>
+
+                    <a href="@youtubeUrl"
+                       target="_blank"
+                       rel="noopener noreferrer"
+                       class="sm-message-link">
+
+                        @(isFrench
+                            ? "NOS MESSAGES"
+                            : "OUR MESSAGES")
+
+                        <span>→</span>
+
+                    </a>
+
+                </article>
+
+
+                <!-- =========================================
+                     MESSAGE 07 - DIVINE INTERVENTION
+                     ========================================= -->
+
+                <article class="sm-message-card">
+
+                    <div class="sm-message-number">
+                        07
+                    </div>
+
+                    <p class="sm-message-type">
+                        @(isFrench ? "PRIÈRE" : "PRAYER")
+                    </p>
+
+                    <h3>
+                        @(isFrench
+                            ? "La délivrance appartient à l'Éternel."
+                            : "Deliverance Belongs to the Lord.")
+                    </h3>
+
+                    <p>
+                        @(isFrench
+                            ? "Le cheval est équipé pour le jour de la bataille, mais la délivrance appartient à l'Éternel. L'homme doit travailler, réfléchir, se préparer et agir. La prière ne remplace pas la responsabilité humaine. Elle exprime notre dépendance envers Dieu au-delà de nos propres capacités."
+                            : "The horse is prepared for the day of battle, but deliverance belongs to the Lord. We must work, think, prepare and act. Prayer does not replace human responsibility. It expresses our dependence on God beyond our own abilities.")
+                    </p>
+
+                    <p>
+                        <strong>
+                            @(isFrench
+                                ? "Proverbes 21:31"
+                                : "Proverbs 21:31")
+                        </strong>
+                    </p>
+
+                    <a href="@youtubeUrl"
+                       target="_blank"
+                       rel="noopener noreferrer"
+                       class="sm-message-link">
+
+                        @(isFrench
+                            ? "NOS MESSAGES"
+                            : "OUR MESSAGES")
+
+                        <span>→</span>
+
+                    </a>
+
+                </article>
+
+
+                <!-- =========================================
+                     MESSAGE 08 - HOPE AGAINST HOPE
+                     ========================================= -->
+
+                <article class="sm-message-card">
+
+                    <div class="sm-message-number">
+                        08
+                    </div>
+
+                    <p class="sm-message-type">
+                        @(isFrench ? "ESPÉRANCE" : "HOPE")
+                    </p>
+
+                    <h3>
+                        @(isFrench
+                            ? "Espérer contre toute espérance."
+                            : "Hope Against All Hope.")
+                    </h3>
+
+                    <p>
+                        @(isFrench
+                            ? "Abraham crut, espérant contre toute espérance. Les limites humaines ne définissent pas les possibilités de Dieu. Même lorsque les circonstances semblent impossibles, demeurez attachés à Jésus-Christ. L'espérance ne nie pas la douleur, mais refuse d'en faire la définition finale de notre existence."
+                            : "Abraham believed in hope against all hope. Human limitations do not define God's possibilities. Even when circumstances seem impossible, remain connected to Jesus Christ. Hope does not deny suffering, but refuses to make it the final definition of our existence.")
+                    </p>
+
+                    <p>
+                        <strong>
+                            @(isFrench
+                                ? "Romains 4:17-18"
+                                : "Romans 4:17-18")
+                        </strong>
+                    </p>
+
+                    <a href="@youtubeUrl"
+                       target="_blank"
+                       rel="noopener noreferrer"
+                       class="sm-message-link">
+
+                        @(isFrench
+                            ? "NOS MESSAGES"
+                            : "OUR MESSAGES")
+
+                        <span>→</span>
+
+                    </a>
+
+                </article>
+
+
+                <!-- =========================================
+                     MESSAGE 09 - PRAYER AND HOPE
+                     ========================================= -->
+
+                <article class="sm-message-card">
+
+                    <div class="sm-message-number">
+                        09
+                    </div>
+
+                    <p class="sm-message-type">
+                        @(isFrench
+                            ? "PRIÈRE ET ESPÉRANCE"
+                            : "PRAYER AND HOPE")
+                    </p>
+
+                    <h3>
+                        @(isFrench
+                            ? "Persévérer lorsque le chemin ne se voit plus."
+                            : "Persevere When the Way Is No Longer Visible.")
+                    </h3>
+
+                    <p>
+                        @(isFrench
+                            ? "Lorsque les réponses tardent, lorsque les circonstances deviennent difficiles et que le chemin ne se voit plus, continuez à prier et à espérer en Jésus-Christ. La prière nourrit notre espérance et l'espérance nous donne la force de persévérer dans la prière."
+                            : "When answers are delayed, when circumstances become difficult and the way forward is no longer visible, continue praying and hoping in Jesus Christ. Prayer nourishes our hope, and hope gives us the strength to persevere in prayer.")
+                    </p>
+
+                    <p>
+                        <strong>
+                            @(isFrench
+                                ? "Romains 12:12"
+                                : "Romans 12:12")
+                        </strong>
+                    </p>
+
+                    <a href="@youtubeUrl"
+                       target="_blank"
+                       rel="noopener noreferrer"
+                       class="sm-message-link">
+
+                        @(isFrench
+                            ? "NOS MESSAGES"
+                            : "OUR MESSAGES")
 
                         <span>→</span>
 
@@ -295,19 +629,20 @@
 
                 <p>
                     @(isFrench
-                        ? "Retrouvez davantage de messages et d'enseignements sur notre chaîne YouTube."
-                        : "Discover more messages and teachings on our YouTube channel.")
+                        ? "Fortifiez votre foi, développez votre vie de prière et découvrez notre message d'espérance."
+                        : "Strengthen your faith, develop your prayer life and discover our message of hope.")
                 </p>
 
-                <a href="https://www.youtube.com/watch?v=wTcNUOmCoJ8"
+                <a href="@youtubeUrl"
                    target="_blank"
                    rel="noopener noreferrer">
 
                     @(isFrench
-                        ? "VOIR TOUS LES MESSAGES"
-                        : "VIEW ALL MESSAGES")
+                        ? "DÉCOUVRIR NOS MESSAGES"
+                        : "DISCOVER OUR MESSAGES")
 
                     <span>→</span>
+
                 </a>
 
             </div>
@@ -318,46 +653,41 @@
 
 
     <!-- =====================================================
-         WORD OF GOD
+         PRAYER AND HOPE - ROMANS 12:12
          ===================================================== -->
 
     <section class="sm-messages-word">
 
         <div class="container-wide sm-messages-word-grid">
 
-            <!-- LEFT -->
-
             <div class="sm-messages-word-intro">
 
                 <p class="sm-messages-side-label">
                     @(isFrench
-                        ? "LA PAROLE DE DIEU"
-                        : "THE WORD OF GOD")
+                        ? "LE FONDEMENT DE NOTRE VISION"
+                        : "THE FOUNDATION OF OUR VISION")
                 </p>
 
                 <h2>
                     @if (isFrench)
                     {
                         <text>
-                            Sa Parole<br />
-                            ne revient pas<br />
-                            <span>sans effet.</span>
+                            Persévérez dans<br />
+                            la prière.<br />
+                            <span>Gardez l'espérance.</span>
                         </text>
                     }
                     else
                     {
                         <text>
-                            His Word<br />
-                            does not return<br />
-                            <span>without effect.</span>
+                            Persevere in<br />
+                            prayer.<br />
+                            <span>Keep your hope.</span>
                         </text>
                     }
                 </h2>
 
             </div>
-
-
-            <!-- RIGHT -->
 
             <div class="sm-messages-scripture">
 
@@ -370,27 +700,26 @@
                     @if (isFrench)
                     {
                         <text>
-                            Ainsi en est-il de ma parole,
-                            qui sort de ma bouche :
-                            elle ne retourne point à moi sans effet,
-                            sans avoir exécuté ma volonté
-                            et accompli mes desseins.
+                            Réjouissez-vous en espérance.
+                            Soyez patients dans l'affliction.
+                            Persévérez dans la prière.
                         </text>
                     }
                     else
                     {
                         <text>
-                            So is my word that goes out from my mouth:
-                            It will not return to me empty,
-                            but will accomplish what I desire
-                            and achieve the purpose for which I sent it.
+                            Rejoice in hope.
+                            Be patient in tribulation.
+                            Persevere in prayer.
                         </text>
                     }
 
                 </blockquote>
 
                 <p class="sm-messages-reference">
-                    @(isFrench ? "ÉSAÏE 55:11" : "ISAIAH 55:11")
+                    @(isFrench
+                        ? "ROMAINS 12:12"
+                        : "ROMANS 12:12")
                 </p>
 
             </div>
@@ -408,8 +737,6 @@
 
         <div class="container-wide sm-messages-messenger-grid">
 
-            <!-- IMAGE -->
-
             <div class="sm-messages-messenger-image">
 
                 <img src="~/images/Home.jpeg"
@@ -418,15 +745,12 @@
                 <div class="sm-messages-pastor-label">
 
                     <span>PASTOR</span>
-
                     <strong>FRANCIS SENGELE</strong>
 
                 </div>
 
             </div>
 
-
-            <!-- CONTENT -->
 
             <div class="sm-messages-messenger-content">
 
@@ -454,16 +778,44 @@
                     {
                         <text>
                             Francis Sengele est pasteur et enseignant,
-                            engagé à proclamer un message d'espérance
-                            à travers la prière et la Parole de Dieu.
+                            porteur d'un message d'espérance né
+                            dans la prière.
                         </text>
                     }
                     else
                     {
                         <text>
-                            Francis Sengele is a pastor and teacher
-                            committed to proclaiming a message of hope
-                            through prayer and the Word of God.
+                            Francis Sengele is a pastor and teacher,
+                            carrying a message of hope born
+                            through prayer.
+                        </text>
+                    }
+                </p>
+
+                <p>
+                    @if (isFrench)
+                    {
+                        <text>
+                            Son ministère repose sur deux piliers :
+                            la prière et l'espérance.
+                            Sa mission est d'encourager l'homme
+                            à regarder au-delà des réalités visibles,
+                            à persévérer dans la prière et à croire
+                            que Dieu est capable de donner une
+                            continuité à son histoire,
+                            même après les plus grandes épreuves.
+                        </text>
+                    }
+                    else
+                    {
+                        <text>
+                            His ministry stands on two pillars:
+                            prayer and hope.
+                            His mission is to encourage people
+                            to look beyond visible circumstances,
+                            persevere in prayer and believe
+                            that God is able to continue their story,
+                            even after the greatest trials of life.
                         </text>
                     }
                 </p>
@@ -471,15 +823,11 @@
                 <div class="sm-messages-foundations">
 
                     <span>
-                        @(isFrench ? "ESPÉRANCE" : "HOPE")
-                    </span>
-
-                    <span>
                         @(isFrench ? "PRIÈRE" : "PRAYER")
                     </span>
 
                     <span>
-                        @(isFrench ? "LA PAROLE" : "THE WORD")
+                        @(isFrench ? "ESPÉRANCE" : "HOPE")
                     </span>
 
                 </div>
@@ -504,7 +852,7 @@
 
 
     <!-- =====================================================
-         BOTTOM
+         FINAL MESSAGE OF HOPE
          ===================================================== -->
 
     <section class="sm-messages-bottom">
@@ -513,31 +861,41 @@
 
             <p class="sm-messages-small-title">
                 @(isFrench
-                    ? "ÉCOUTER • CROIRE • VIVRE"
-                    : "HEAR • BELIEVE • LIVE")
+                    ? "PRIER • ESPÉRER • PERSÉVÉRER"
+                    : "PRAY • HOPE • PERSEVERE")
             </p>
 
             <h2>
                 @(isFrench
-                    ? "La Parole continue d'agir."
-                    : "The Word is still at work.")
+                    ? "Ton histoire peut continuer."
+                    : "Your Story Can Continue.")
             </h2>
 
             <p>
                 @if (isFrench)
                 {
                     <text>
-                        Un message peut être entendu en quelques minutes,
-                        mais la Parole de Dieu peut continuer à travailler
-                        dans un cœur bien après que le message soit terminé.
+                        Ne définis pas toute ton existence
+                        par ce que tu traverses aujourd'hui.
+                        La tempête est une réalité,
+                        mais elle n'est pas nécessairement
+                        la fin de ton histoire.
+                        Continue à prier.
+                        Continue à espérer.
+                        Place ta confiance en Jésus-Christ.
                     </text>
                 }
                 else
                 {
                     <text>
-                        A message may be heard in a few minutes,
-                        but the Word of God can continue working
-                        in a heart long after the message has ended.
+                        Do not define your entire existence
+                        by what you are going through today.
+                        The storm is a reality,
+                        but it is not necessarily
+                        the end of your story.
+                        Keep praying.
+                        Keep hoping.
+                        Place your trust in Jesus Christ.
                     </text>
                 }
             </p>
@@ -549,15 +907,15 @@
                 @if (isFrench)
                 {
                     <text>
-                        « La foi vient de ce qu'on entend. »
-                        <span>— Romains 10:17</span>
+                        « Espérant contre toute espérance, il crut. »
+                        <span>— Romains 4:18</span>
                     </text>
                 }
                 else
                 {
                     <text>
-                        “Faith comes from hearing.”
-                        <span>— Romans 10:17</span>
+                        “Against all hope, Abraham in hope believed.”
+                        <span>— Romans 4:18</span>
                     </text>
                 }
 
