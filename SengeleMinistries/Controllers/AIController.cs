@@ -42,7 +42,7 @@ namespace SengeleMinistries.Controllers
         [HttpPost("Chat")]
         [ValidateAntiForgeryToken]
         [EnableRateLimiting("AIChatPolicy")]
-        [RequestSizeLimit(32768)]
+        [RequestSizeLimit(131072)]
         public async Task<IActionResult> Chat(
             [FromBody] AIChatRequest? request,
             CancellationToken cancellationToken)
@@ -82,15 +82,54 @@ namespace SengeleMinistries.Controllers
                 });
             }
 
+            // Validate conversation history.
+
+            var history = request.History
+                ?? new List<AIChatMessage>();
+
+            if (history.Count > 10 ||
+                history.Any(item =>
+                    item == null ||
+                    (item.Role != "user" &&
+                     item.Role != "model") ||
+                    string.IsNullOrWhiteSpace(item.Content) ||
+                    item.Content.Length > 8000))
+            {
+                return BadRequest(new
+                {
+                    success = false,
+                    message = T(
+                        "Invalid conversation history.",
+                        "Historique de conversation invalide.")
+                });
+            }
+
+            // Limit total conversation size.
+
+            if (history.Sum(item => item.Content.Length) > 12000)
+            {
+                return BadRequest(new
+                {
+                    success = false,
+                    message = T(
+                        "Conversation history is too long.",
+                        "L'historique de conversation est trop long.")
+                });
+            }
+
             string language = IsFrench ? "fr" : "en";
 
             try
             {
+                // Send the current message and previous
+                // conversation messages to the AI service.
+
                 var response = await _aiService
                     .GetResponseAsync(
                         message,
                         language,
-                        cancellationToken);
+                        cancellationToken,
+                        history);
 
                 if (string.IsNullOrWhiteSpace(response))
                 {
