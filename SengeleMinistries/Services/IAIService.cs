@@ -1,4 +1,6 @@
 ﻿
+using SengeleMinistries.Models;
+
 namespace SengeleMinistries.Services
 {
     public interface IAIService
@@ -6,6 +8,7 @@ namespace SengeleMinistries.Services
         Task<string> GetResponseAsync(
             string message,
             string language,
-            CancellationToken cancellationToken = default);
+            CancellationToken cancellationToken = default,
+            List<AIChatMessage>? history = null);
     }
 }
