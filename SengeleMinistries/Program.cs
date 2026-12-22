@@ -1,10 +1,13 @@
+
 using Microsoft.AspNetCore.Localization;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using SengeleMinistries.Data;
 using SengeleMinistries.Models;
 using SengeleMinistries.Services;
 using Stripe;
 using System.Globalization;
+using System.Threading.RateLimiting;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -35,6 +38,16 @@ builder.Services
     .AddControllersWithViews()
     .AddViewLocalization()
     .AddDataAnnotationsLocalization();
+
+
+// =========================================================
+// ANTIFORGERY SECURITY
+// =========================================================
+
+builder.Services.AddAntiforgery(options =>
+{
+    options.HeaderName = "RequestVerificationToken";
+});
 
 
 // =========================================================
@@ -133,7 +146,7 @@ builder.Services
 // =========================================================
 // SHIPPO SHIPPING SERVICE
 // Shipping rates and carrier integration.
-// Test mode is enforced inside ShippoService.
+// Environment validation is handled inside ShippoService.
 // =========================================================
 
 builder.Services
@@ -151,6 +164,91 @@ builder.Services
 // =========================================================
 
 builder.Services.AddScoped<StripeTaxService>();
+
+
+// =========================================================
+// ARTIFICIAL INTELLIGENCE SERVICE
+// Sengele Ministries AI Assistant
+// =========================================================
+
+builder.Services
+    .AddHttpClient<IAIService, AIService>(client =>
+    {
+        client.Timeout = TimeSpan.FromSeconds(60);
+    })
+    .RemoveAllLoggers();
+
+
+// =========================================================
+// AI RATE LIMITING
+// Protect the AI endpoint from excessive requests.
+// =========================================================
+
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode =
+        StatusCodes.Status429TooManyRequests;
+
+    options.AddPolicy("AIChatPolicy", context =>
+    {
+        var userId = context.User.FindFirst(
+            System.Security.Claims.ClaimTypes.NameIdentifier)
+            ?.Value;
+
+        var ipAddress =
+            context.Connection.RemoteIpAddress?.ToString()
+            ?? "unknown";
+
+        var partitionKey =
+            context.User.Identity?.IsAuthenticated == true
+            && !string.IsNullOrWhiteSpace(userId)
+                ? $"member:{userId}"
+                : $"ip:{ipAddress}";
+
+        return RateLimitPartition.GetFixedWindowLimiter(
+            partitionKey: partitionKey,
+            factory: _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 10,
+
+                Window = TimeSpan.FromMinutes(1),
+
+                QueueLimit = 0,
+
+                AutoReplenishment = true
+            });
+    });
+
+    options.OnRejected = async (context, cancellationToken) =>
+    {
+        bool isFrench =
+            CultureInfo.CurrentUICulture
+                .TwoLetterISOLanguageName == "fr";
+
+        context.HttpContext.Response.StatusCode =
+            StatusCodes.Status429TooManyRequests;
+
+        if (context.Lease.TryGetMetadata(
+                MetadataName.RetryAfter,
+                out var retryAfter))
+        {
+            context.HttpContext.Response.Headers["Retry-After"] =
+                Math.Ceiling(retryAfter.TotalSeconds)
+                    .ToString(CultureInfo.InvariantCulture);
+        }
+
+        await context.HttpContext.Response.WriteAsJsonAsync(
+            new
+            {
+                success = false,
+
+                message = isFrench
+                    ? "Trop de requêtes. Veuillez patienter avant de réessayer."
+                    : "Too many requests. Please wait before trying again."
+            },
+            cancellationToken);
+    };
+});
 
 
 // =========================================================
@@ -264,6 +362,14 @@ app.UseSession();
 // =========================================================
 
 app.UseAuthentication();
+
+
+// =========================================================
+// AI RATE LIMITING MIDDLEWARE
+// Must run after routing and authentication.
+// =========================================================
+
+app.UseRateLimiter();
 
 app.UseAuthorization();
 
