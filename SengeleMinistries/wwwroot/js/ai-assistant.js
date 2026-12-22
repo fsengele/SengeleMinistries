@@ -66,6 +66,22 @@
     let isLoading = false;
     let activeRequest = null;
     let conversationVersion = 0;
+    const conversationHistory = [];
+    const maxHistoryMessages = 10;
+    const maxHistoryCharacters = 12000;
+
+    function rememberExchange(message, answer) {
+        conversationHistory.push(
+            { role: "user", content: message },
+            { role: "model", content: answer.slice(0, 8000) }
+        );
+
+        while (conversationHistory.length > maxHistoryMessages ||
+            conversationHistory.reduce((total, item) =>
+                total + item.content.length, 0) > maxHistoryCharacters) {
+            conversationHistory.splice(0, 2);
+        }
+    }
 
     // =====================================================
     // ERROR HANDLING
@@ -123,14 +139,17 @@
 
         if (!hasConsent()) {
             conversationVersion++;
+            conversationHistory.length = 0;
+            elements.messages.replaceChildren();
+            elements.messages.hidden = true;
+            elements.welcome.hidden = false;
 
             if (activeRequest) {
                 activeRequest.abort();
                 activeRequest = null;
             }
 
-            isLoading = false;
-            elements.typing.hidden = true;
+            setLoading(false);
             elements.input.value = "";
         }
 
@@ -464,7 +483,8 @@
                 },
 
                 body: JSON.stringify({
-                    message: message
+                    message: message,
+                    history: conversationHistory
                 }),
 
                 signal: controller.signal
@@ -531,6 +551,7 @@
             }
 
             addMessage("assistant", data.message);
+            rememberExchange(message, data.message);
 
         } catch (error) {
             if (requestVersion !== conversationVersion) {
@@ -576,6 +597,7 @@
 
     function newConversation() {
         conversationVersion++;
+        conversationHistory.length = 0;
 
         if (activeRequest) {
             activeRequest.abort();
