@@ -1,4 +1,6 @@
-﻿/* ==========================================
+﻿@import url("https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;1,600&family=Lora:wght@400;500;600&family=Montserrat:wght@400;500;600;700&display=swap");
+
+/* ==========================================
    SENGELE INTELLIGENCE INSPIRATION
    ========================================== */
 
@@ -590,5 +592,647 @@
 
     .sm-inspiration-card:hover {
         transform: none;
+    }
+}
+
+/* ==========================================
+   SANCTUARY OF HOPE — PHOTO OVERLAYS
+   ========================================== */
+
+.sm-inspiration,
+.sm-inspiration-page {
+    --si-primary: #365544;
+    --si-secondary: #547565;
+    --si-gold: #c8a85b;
+    --si-light: #f7f5ef;
+    --si-text: #252525;
+    --si-muted: #615e55;
+    --si-border: #e5dac5;
+}
+
+    /* Hero: text directly on the photograph */
+    .sm-inspiration-page .sm-inspiration-hero {
+        isolation: isolate;
+        position: relative;
+        display: flex;
+        align-items: center;
+        min-height: clamp(360px, 48vw, 560px);
+        padding: clamp(40px, 7vw, 95px) 20px;
+        background: #e5dac5;
+        text-align: left;
+        overflow: hidden;
+    }
+
+.sm-inspiration-hero-photo,
+.sm-inspiration-card-media,
+.sm-inspiration-card-image {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+    object-fit: cover;
+}
+
+.sm-inspiration-hero-photo {
+    z-index: -2;
+    object-position: center right;
+}
+
+.sm-inspiration-hero::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: linear-gradient(90deg, rgba(247,245,239,.96) 0%, rgba(247,245,239,.88) 35%, rgba(247,245,239,.25) 68%, transparent 100%);
+    pointer-events: none;
+}
+
+.sm-inspiration-hero-copy {
+    max-width: 570px;
+}
+
+.sm-inspiration-hero-brand {
+    color: #365544;
+}
+
+.sm-inspiration-hero h1 {
+    color: #252525;
+    font-family: Georgia, serif;
+    font-weight: 500;
+    line-height: 1.08;
+}
+
+.sm-inspiration-hero p {
+    color: #393b33;
+    margin: 0;
+}
+
+.sm-inspiration-pillars {
+    justify-content: flex-start;
+    color: #365544;
+}
+
+/* Each message stays entirely inside its photo */
+.sm-inspiration-page .sm-inspiration-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 24px;
+}
+
+.sm-inspiration-page .sm-inspiration-card {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    min-height: 440px;
+    padding: 0;
+    border: 1px solid #d5c4a4;
+    border-radius: 16px;
+    background: #303b2f;
+    color: #fff;
+}
+
+.sm-inspiration-card-media {
+    z-index: -2;
+}
+
+    .sm-inspiration-card-media::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(135deg, rgba(20,32,25,.82), rgba(20,32,25,.72) 55%, rgba(20,32,25,.78));
+        pointer-events: none;
+    }
+
+.sm-inspiration-card-body {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-width: 0;
+    padding: clamp(24px, 3vw, 40px);
+}
+
+.sm-inspiration-card .sm-inspiration-card-title {
+    color: #fff;
+    font-family: Georgia, serif;
+    font-size: clamp(1.5rem, 2.3vw, 2rem);
+    font-weight: 500;
+}
+
+.sm-inspiration-card .sm-inspiration-card-content,
+.sm-inspiration-card .sm-inspiration-card-header time,
+.sm-inspiration-card .sm-inspiration-card-footer small {
+    color: #fff;
+}
+
+.sm-inspiration-card .sm-inspiration-reference {
+    color: #f4dba5;
+    margin-top: 12px;
+}
+
+.sm-inspiration-card .sm-inspiration-category {
+    background: #f7f5ef;
+    color: #365544;
+}
+
+.sm-hope-card .sm-inspiration-category {
+    background: #f4e4be;
+    color: #493c25;
+}
+
+.sm-inspiration-card .sm-inspiration-card-footer {
+    border-color: rgba(255,255,255,.35);
+}
+
+.sm-inspiration-card .sm-inspiration-share {
+    background: #f7f5ef;
+    color: #284535;
+}
+
+    .sm-inspiration-card .sm-inspiration-share:hover {
+        background: #e6d0a0;
+        color: #252525;
+    }
+
+/* Reusable messages on Home, About, Messages, etc. */
+.sm-inspiration {
+    background: linear-gradient(rgba(20,32,25,.78), rgba(20,32,25,.78)), url("../images/inspiration/prayer-01.jpg") center / cover no-repeat;
+    color: #fff;
+}
+
+    .sm-inspiration[data-category="Hope" i] {
+        background: linear-gradient(rgba(20,32,25,.78), rgba(20,32,25,.78)), url("../images/inspiration/hope-03.jpg") center / cover no-repeat;
+    }
+
+    .sm-inspiration .sm-inspiration-brand,
+    .sm-inspiration .sm-inspiration-label,
+    .sm-inspiration .sm-inspiration-title,
+    .sm-inspiration .sm-inspiration-content,
+    .sm-inspiration .sm-inspiration-disclaimer {
+        color: #fff;
+    }
+
+    .sm-inspiration .sm-inspiration-reference,
+    .sm-inspiration .sm-inspiration-link,
+    .sm-inspiration .sm-inspiration-link:hover {
+        color: #f4dba5;
+    }
+
+    .sm-inspiration .sm-inspiration-header,
+    .sm-inspiration .sm-inspiration-footer {
+        border-color: rgba(255,255,255,.35);
+    }
+
+    .sm-inspiration .sm-inspiration-toggle {
+        color: #fff;
+        border-color: rgba(255,255,255,.6);
+    }
+
+    .sm-inspiration .sm-inspiration-dot::before {
+        background: #b9bbb2;
+    }
+
+    .sm-inspiration .sm-inspiration-dot.active::before {
+        background: #f4dba5;
+    }
+
+@media (max-width: 767px) {
+    .sm-inspiration-page .sm-inspiration-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .sm-inspiration-page .sm-inspiration-hero {
+        min-height: 380px;
+    }
+
+    .sm-inspiration-hero::after {
+        background: linear-gradient(90deg, rgba(247,245,239,.94), rgba(247,245,239,.78));
+    }
+
+    .sm-inspiration-card-body {
+        padding: 24px;
+    }
+
+    .sm-inspiration-page .sm-inspiration-card {
+        min-height: 0;
+    }
+}
+
+
+/* ==========================================
+   SANCTUARY OF HOPE — EDITORIAL IDENTITY
+   ========================================== */
+
+.sm-inspiration,
+.sm-inspiration-page {
+    --sm-ivory: #fffcf5;
+    --sm-sage: #b8d5b0;
+    --sm-champagne: #f5e6c8;
+    --sm-gold: #d4b77c;
+    --sm-display-font: "Cormorant Garamond", Georgia, serif;
+    --sm-reading-font: "Lora", Georgia, serif;
+    --sm-interface-font: "Montserrat", Arial, sans-serif;
+}
+
+    /* HERO — keep the Bible and coffee visible on the right */
+
+    .sm-inspiration-page .sm-inspiration-hero {
+        min-height: clamp(450px, 43vw, 610px);
+        background: #292d25;
+    }
+
+.sm-inspiration-hero::after {
+    background: linear-gradient( 90deg, rgba(27, 29, 23, .92) 0%, rgba(27, 29, 23, .86) 29%, rgba(27, 29, 23, .79) 43%, rgba(27, 29, 23, .34) 62%, rgba(27, 29, 23, 0) 85% );
+}
+
+.sm-inspiration-hero-copy {
+    width: 52%;
+    max-width: 600px;
+}
+
+.sm-inspiration-hero .sm-inspiration-hero-brand {
+    display: block;
+    width: fit-content;
+    color: var(--sm-sage);
+    font-family: var(--sm-interface-font);
+    font-size: clamp(.95rem, 1.4vw, 1.2rem);
+    font-weight: 600;
+    letter-spacing: .045em;
+    text-transform: none;
+}
+
+.sm-inspiration-hero-brand::after {
+    content: "";
+    display: block;
+    width: 48px;
+    height: 2px;
+    margin-top: 22px;
+    background: var(--sm-gold);
+}
+
+.sm-inspiration-hero h1 {
+    margin: 22px 0 16px;
+    color: var(--sm-ivory);
+    font-family: var(--sm-display-font);
+    font-size: clamp(2.9rem, 5.2vw, 5.25rem);
+    font-style: italic;
+    font-weight: 600;
+    line-height: .99;
+    letter-spacing: -.025em;
+    text-wrap: balance;
+}
+
+.sm-inspiration-hero p {
+    margin: 0;
+    color: var(--sm-ivory);
+    font-family: var(--sm-reading-font);
+    font-size: clamp(1rem, 1.65vw, 1.3rem);
+    line-height: 1.65;
+}
+
+/* Two pillars — no badges or decorative star */
+
+.sm-inspiration-hero .sm-inspiration-pillars {
+    justify-content: flex-start;
+    align-items: center;
+    gap: clamp(14px, 2vw, 26px);
+    margin-top: 30px;
+    font-family: var(--sm-reading-font);
+    font-size: clamp(1.15rem, 2vw, 1.65rem);
+    font-weight: 500;
+    letter-spacing: 0;
+    text-transform: none;
+}
+
+.sm-inspiration-pillars > span:first-child {
+    color: var(--sm-sage);
+}
+
+.sm-inspiration-pillars > span:last-child {
+    color: var(--sm-champagne);
+}
+
+.sm-inspiration-pillars > span[aria-hidden="true"] {
+    display: block;
+    flex: 0 0 1px;
+    width: 1px;
+    height: 28px;
+    background: var(--sm-gold);
+    font-size: 0;
+    line-height: 0;
+}
+
+/* Keep the same typography on daily blessings and archive cards */
+
+.sm-inspiration .sm-inspiration-brand,
+.sm-inspiration-page .sm-inspiration-filter,
+.sm-inspiration-page .sm-inspiration-category {
+    font-family: var(--sm-interface-font);
+}
+
+.sm-inspiration .sm-inspiration-brand {
+    color: var(--sm-sage);
+}
+
+.sm-inspiration .sm-inspiration-title,
+.sm-inspiration-page .sm-inspiration-card-title,
+.sm-inspiration-page .sm-inspiration-bottom h2 {
+    font-family: var(--sm-display-font);
+    font-weight: 600;
+    line-height: 1.12;
+}
+
+.sm-inspiration-page .sm-inspiration-card-title {
+    font-size: clamp(1.8rem, 2.6vw, 2.35rem);
+}
+
+.sm-inspiration .sm-inspiration-content,
+.sm-inspiration-page .sm-inspiration-card-content {
+    font-family: var(--sm-reading-font);
+    line-height: 1.8;
+}
+
+/* Maintain comfortable contrast and text sizes on smaller screens */
+
+@media (max-width: 991px) {
+    .sm-inspiration-hero-copy {
+        width: 64%;
+    }
+
+    .sm-inspiration-hero::after {
+        background: linear-gradient( 90deg, rgba(27, 29, 23, .94) 0%, rgba(27, 29, 23, .84) 50%, rgba(27, 29, 23, .28) 100% );
+    }
+}
+
+@media (max-width: 767px) {
+    .sm-inspiration-page .sm-inspiration-hero {
+        min-height: 440px;
+    }
+
+    .sm-inspiration-hero-copy {
+        width: 100%;
+        max-width: 480px;
+    }
+
+    .sm-inspiration-hero-photo {
+        object-position: 68% center;
+    }
+
+    .sm-inspiration-hero::after {
+        background: linear-gradient( 90deg, rgba(27, 29, 23, .88), rgba(27, 29, 23, .71) );
+    }
+
+    .sm-inspiration-hero h1 {
+        font-size: clamp(2.75rem, 9vw, 4.25rem);
+    }
+
+    .sm-inspiration-hero .sm-inspiration-pillars {
+        gap: 16px;
+    }
+}
+/* SANCTUARY OF HOPE — EDITORIAL CARDS */
+
+.sm-inspiration-page .sm-inspiration-card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    padding: 0;
+    min-height: 0;
+    overflow: hidden;
+    border: 1px solid #E5DAC5;
+    border-radius: 16px;
+    background: #FFFCF5;
+    color: #365544;
+    box-shadow: 0 8px 24px rgba(54, 85, 68, 0.07);
+}
+
+/* PHOTO AU-DESSUS DU MESSAGE */
+
+.sm-inspiration-card .sm-inspiration-card-media {
+    position: relative;
+    inset: auto;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 16 / 9;
+    overflow: hidden;
+    z-index: auto;
+}
+
+.sm-inspiration-card-media::after {
+    display: none;
+}
+
+.sm-inspiration-card .sm-inspiration-card-image {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 0.5s ease;
+}
+
+.sm-inspiration-card:hover .sm-inspiration-card-image {
+    transform: scale(1.04);
+}
+
+/* MESSAGE SUR FOND IVOIRE */
+
+.sm-inspiration-card .sm-inspiration-card-body {
+    position: relative;
+    flex: 1;
+    padding: 26px;
+    background: #FFFCF5;
+    color: #365544;
+}
+
+.sm-inspiration-card .sm-inspiration-card-title {
+    color: #365544;
+    font-family: "Cormorant Garamond", Georgia, serif;
+    font-size: clamp(1.8rem, 2.5vw, 2.4rem);
+    font-weight: 600;
+    line-height: 1.15;
+    margin-bottom: 18px;
+}
+
+.sm-inspiration-card .sm-inspiration-card-content {
+    color: #3F5548;
+    font-family: "Lora", Georgia, serif;
+    font-size: 1rem;
+    font-weight: 400;
+    line-height: 1.85;
+}
+
+.sm-inspiration-card .sm-inspiration-reference {
+    color: #80652E;
+    font-size: 1rem;
+    font-weight: 600;
+    margin-top: 18px;
+}
+
+.sm-inspiration-card .sm-inspiration-card-header time,
+.sm-inspiration-card .sm-inspiration-card-footer small {
+    color: #627568;
+}
+
+/* CATEGORIES */
+
+.sm-prayer-card .sm-inspiration-category {
+    background: #E5EDDF;
+    color: #365544;
+}
+
+.sm-hope-card .sm-inspiration-category {
+    background: #F5E6C8;
+    color: #705527;
+}
+
+/* PARTAGE */
+
+.sm-inspiration-card .sm-inspiration-card-footer {
+    border-color: #E5DAC5;
+}
+
+.sm-inspiration-card .sm-inspiration-share {
+    background: #E5EDDF;
+    color: #365544;
+}
+
+    .sm-inspiration-card .sm-inspiration-share:hover {
+        background: #365544;
+        color: #FFFFFF;
+    }
+
+/* RESPONSIVE */
+
+@media (min-width: 1400px) {
+    .sm-inspiration-page .sm-inspiration-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 767px) {
+    .sm-inspiration-page .sm-inspiration-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .sm-inspiration-card .sm-inspiration-card-body {
+        padding: 22px;
+    }
+}
+/* DAILY BLESSING — REUSABLE COMPONENT */
+
+.sm-inspiration,
+.sm-inspiration[data-category="Hope" i],
+.sm-inspiration[data-category="Prayer" i] {
+    padding: 0;
+    background: #FFFCF5;
+    color: #365544;
+    border: 1px solid #E5DAC5;
+    border-radius: 18px;
+    overflow: hidden;
+    box-shadow: 0 12px 35px rgba(54, 85, 68, 0.08);
+}
+
+    /* PHOTOGRAPHIE DU MESSAGE */
+
+    .sm-inspiration::before {
+        content: "";
+        display: block;
+        width: 100%;
+        aspect-ratio: 16 / 5;
+        background: url("../images/inspiration/prayer-01.jpg") center / cover no-repeat;
+    }
+
+    .sm-inspiration[data-category="Hope" i]::before {
+        background-image: url("../images/inspiration/hope-03.jpg");
+    }
+
+    /* EN-TETE */
+
+    .sm-inspiration .sm-inspiration-header {
+        padding: 22px 28px;
+        border-color: #E5DAC5;
+    }
+
+    .sm-inspiration .sm-inspiration-brand {
+        color: #365544;
+        font-family: "Montserrat", Arial, sans-serif;
+    }
+
+    .sm-inspiration .sm-inspiration-label {
+        color: #80652E;
+    }
+
+    /* TEXTE DU MESSAGE */
+
+    .sm-inspiration .sm-inspiration-body {
+        padding: 32px 28px;
+    }
+
+    .sm-inspiration .sm-inspiration-title {
+        color: #365544;
+        font-family: "Cormorant Garamond", Georgia, serif;
+        font-weight: 600;
+        font-size: clamp(2rem, 3vw, 2.8rem);
+    }
+
+    .sm-inspiration .sm-inspiration-content {
+        color: #3F5548;
+        font-family: "Lora", Georgia, serif;
+        font-size: 1.05rem;
+        line-height: 1.85;
+    }
+
+    .sm-inspiration .sm-inspiration-reference {
+        color: #80652E;
+        font-weight: 600;
+    }
+
+    /* COMMANDES DU DEFILEMENT */
+
+    .sm-inspiration .sm-inspiration-controls {
+        padding: 0 20px;
+    }
+
+    .sm-inspiration .sm-inspiration-toggle {
+        background: #E5EDDF;
+        color: #365544;
+        border-color: #D4E0CD;
+    }
+
+    .sm-inspiration .sm-inspiration-dot.active::before {
+        background: #547565;
+    }
+
+    /* PIED DU COMPOSANT */
+
+    .sm-inspiration .sm-inspiration-footer {
+        padding: 20px 28px;
+        border-color: #E5DAC5;
+    }
+
+    .sm-inspiration .sm-inspiration-disclaimer {
+        color: #627568;
+    }
+
+    .sm-inspiration .sm-inspiration-link,
+    .sm-inspiration .sm-inspiration-link:hover {
+        color: #365544;
+    }
+
+/* TELEPHONES */
+
+@media (max-width: 575px) {
+
+    .sm-inspiration::before {
+        aspect-ratio: 16 / 9;
+    }
+
+    .sm-inspiration .sm-inspiration-body {
+        padding: 24px 20px;
+    }
+
+    .sm-inspiration .sm-inspiration-header,
+    .sm-inspiration .sm-inspiration-footer {
+        padding: 18px;
     }
 }
