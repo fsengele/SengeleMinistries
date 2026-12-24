@@ -16,52 +16,76 @@
         Context.Request.Query["category"].ToString();
 
     var messages = Model.ToList();
+
+    string[] prayerImages =
+    {
+        "prayer-01.jpg",
+        "prayer-02.jpg"
+    };
+
+    string[] hopeImages =
+    {
+        "hope-01.jpg",
+        "hope-02.jpg",
+        "hope-03.jpg"
+    };
+
+    int prayerIndex = 0;
+    int hopeIndex = 0;
 }
 
 <main class="sm-inspiration-page">
 
+    <!-- HERO SECTION -->
+
     <section class="sm-inspiration-hero">
+
+        <img src="@Url.Content("~/images/inspiration/inspiration-hero.jpg")"
+             class="sm-inspiration-hero-photo"
+             alt=""
+             fetchpriority="high" />
 
         <div class="container">
 
-            <div class="sm-inspiration-hero-icon"
-                 aria-hidden="true">
-                ✦
-            </div>
+            <div class="sm-inspiration-hero-copy">
 
-            <span class="sm-inspiration-hero-brand">
-                SENGELE INTELLIGENCE
-            </span>
-
-            <h1>
-                @T(
-                    "Spiritual Inspiration",
-                    "Inspiration spirituelle")
-            </h1>
-
-            <p>
-                @T(
-                    "Prayer and hope at the heart of your daily life.",
-                    "La prière et l'espérance au cœur de votre quotidien.")
-            </p>
-
-            <div class="sm-inspiration-pillars">
-
-                <span>
-                    @T("PRAYER", "LA PRIÈRE")
+                <span class="sm-inspiration-hero-brand">
+                    SENGELE MINISTRIES
                 </span>
 
-                <span aria-hidden="true">✦</span>
+                <h1>
+                    @T(
+                        "Spiritual Inspiration",
+                        "Inspiration spirituelle")
+                </h1>
 
-                <span>
-                    @T("HOPE", "L'ESPÉRANCE")
-                </span>
+                <p>
+                    @T(
+                        "Prayer and hope at the heart of your daily life.",
+                        "La prière et l'espérance au cœur de votre quotidien.")
+                </p>
+
+                <div class="sm-inspiration-pillars">
+
+                    <span>
+                        @T("PRAYER", "LA PRIÈRE")
+                    </span>
+
+                    <span aria-hidden="true">✦</span>
+
+                    <span>
+                        @T("HOPE", "L'ESPÉRANCE")
+                    </span>
+
+                </div>
 
             </div>
 
         </div>
 
     </section>
+
+    <!-- INSPIRATION ARCHIVE -->
 
     <section class="sm-inspiration-archive container">
 
@@ -100,8 +124,6 @@
         {
             <div class="sm-inspiration-empty">
 
-                <span aria-hidden="true">✦</span>
-
                 <h2>
                     @T(
                         "New inspirations are coming",
@@ -122,67 +144,105 @@
 
                 @foreach (var message in messages)
                 {
-                    string categoryLabel =
-                        message.Category == "Prayer"
-                            ? T("PRAYER", "LA PRIÈRE")
-                            : T("HOPE", "L'ESPÉRANCE");
+                    bool isPrayer = string.Equals(
+                        message.Category,
+                        "Prayer",
+                        StringComparison.OrdinalIgnoreCase);
 
-                    <article class="sm-inspiration-card"
+                    string categoryLabel = isPrayer
+                        ? T("PRAYER", "LA PRIÈRE")
+                        : T("HOPE", "L'ESPÉRANCE");
+
+                    string imageName;
+
+                    if (isPrayer)
+                    {
+                        imageName = prayerImages[
+                            prayerIndex % prayerImages.Length];
+
+                        prayerIndex++;
+                    }
+                    else
+                    {
+                        imageName = hopeImages[
+                            hopeIndex % hopeImages.Length];
+
+                        hopeIndex++;
+                    }
+
+                    string imagePath = Url.Content(
+                        "~/images/inspiration/" + imageName);
+
+                    <article class="sm-inspiration-card @(isPrayer ? "sm-prayer-card" : "sm-hope-card")"
                              id="inspiration-@message.Id">
 
-                        <div class="sm-inspiration-card-header">
+                        <div class="sm-inspiration-card-media">
 
-                            <span class="sm-inspiration-category">
-                                @categoryLabel
-                            </span>
-
-                            @if (message.PublishedAt.HasValue)
-                            {
-                                <time datetime="@message.PublishedAt.Value.ToString("O")">
-
-                                    @message.PublishedAt.Value.ToString(
-                                        "dd MMM yyyy",
-                                        CultureInfo.CurrentUICulture)
-
-                                </time>
-                            }
+                            <img src="@imagePath"
+                                 class="sm-inspiration-card-image"
+                                 alt=""
+                                 loading="lazy"
+                                 decoding="async" />
 
                         </div>
 
-                        <h2 class="sm-inspiration-card-title">
-                            @message.Title
-                        </h2>
+                        <div class="sm-inspiration-card-body">
 
-                        <p class="sm-inspiration-card-content">
-                            @message.Content
-                        </p>
+                            <div class="sm-inspiration-card-header">
 
-                        <div class="sm-inspiration-reference">
-                            @message.BibleReference
-                        </div>
+                                <span class="sm-inspiration-category">
+                                    @categoryLabel
+                                </span>
 
-                        <div class="sm-inspiration-card-footer">
+                                @if (message.PublishedAt.HasValue)
+                                {
+                                    <time datetime="@message.PublishedAt.Value.ToString("O")">
 
-                            @if (message.IsAIGenerated)
-                            {
-                                <small>
-                                    @T(
-                                        "AI-generated inspiration",
-                                        "Inspiration générée par l'IA")
-                                </small>
-                            }
+                                        @message.PublishedAt.Value.ToString(
+                                            "dd MMM yyyy",
+                                            CultureInfo.CurrentUICulture)
 
-                            <button type="button"
-                                    class="sm-inspiration-share"
-                                    data-inspiration-share
-                                    data-title="@message.Title"
-                                    data-content="@message.Content"
-                                    data-reference="@message.BibleReference"
-                                    data-message-id="@message.Id">
+                                    </time>
+                                }
 
-                                @T("Share", "Partager")
+                            </div>
 
-                            </button>
+                            <h2 class="sm-inspiration-card-title">
+                                @message.Title
+                            </h2>
+
+                            <p class="sm-inspiration-card-content">
+                                @message.Content
+                            </p>
+
+                            <div class="sm-inspiration-reference">
+                                @message.BibleReference
+                            </div>
+
+                            <div class="sm-inspiration-card-footer">
+
+                                @if (message.IsAIGenerated)
+                                {
+                                    <small>
+                                        @T(
+                                            "AI-generated inspiration",
+                                            "Inspiration générée par l'IA")
+                                    </small>
+                                }
+
+                                <button type="button"
+                                        class="sm-inspiration-share"
+                                        data-inspiration-share
+                                        data-title="@message.Title"
+                                        data-content="@message.Content"
+                                        data-reference="@message.BibleReference"
+                                        data-message-id="@message.Id">
+
+                                    @T("Share", "Partager")
+
+                                </button>
+
+                            </div>
 
                         </div>
 
@@ -193,6 +253,8 @@
         }
 
     </section>
+
+    <!-- SENGELE INTELLIGENCE -->
 
     <section class="sm-inspiration-bottom container">
 
