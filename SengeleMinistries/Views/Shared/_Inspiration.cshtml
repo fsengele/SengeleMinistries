@@ -1,0 +1,111 @@
+﻿@using System.Globalization
+@model string
+
+@{
+    bool isFrench =
+        CultureInfo.CurrentUICulture
+            .TwoLetterISOLanguageName == "fr";
+
+    string context = string.IsNullOrWhiteSpace(Model)
+        ? "General"
+        : Model;
+
+    string T(string en, string fr) =>
+        isFrench ? fr : en;
+}
+
+<section class="sm-inspiration"
+         data-inspiration
+         data-context="@context"
+         data-language="@(isFrench ? "fr" : "en")"
+         data-endpoint="@Url.Action("Latest", "Inspiration")"
+         data-interval="20000"
+         aria-label="@T("Spiritual inspiration", "Inspiration spirituelle")"
+         hidden>
+
+    <div class="sm-inspiration-header">
+
+        <span class="sm-inspiration-brand">
+            <span aria-hidden="true">✦</span>
+            SENGELE INTELLIGENCE
+        </span>
+
+        <span class="sm-inspiration-label">
+            @T("DAILY INSPIRATION", "INSPIRATION DU JOUR")
+        </span>
+
+    </div>
+
+    <div class="sm-inspiration-body">
+
+        <span class="sm-inspiration-category"
+              data-inspiration-category>
+        </span>
+
+        <h2 class="sm-inspiration-title"
+            data-inspiration-title>
+        </h2>
+
+        <p class="sm-inspiration-content"
+           data-inspiration-content>
+        </p>
+
+        <div class="sm-inspiration-reference"
+             data-inspiration-reference>
+        </div>
+
+    </div>
+
+    <div class="sm-inspiration-controls">
+
+        <button type="button"
+                class="sm-inspiration-nav"
+                data-inspiration-prev
+                aria-label="@T("Previous message", "Message précédent")">
+            &#10094;
+        </button>
+
+        <div class="sm-inspiration-dots"
+             data-inspiration-dots>
+        </div>
+
+        <button type="button"
+                class="sm-inspiration-toggle"
+                data-inspiration-toggle
+                data-pause-label="@T("Pause", "Pause")"
+                data-play-label="@T("Play", "Reprendre")">
+            @T("Pause", "Pause")
+        </button>
+
+        <button type="button"
+                class="sm-inspiration-nav"
+                data-inspiration-next
+                aria-label="@T("Next message", "Message suivant")">
+            &#10095;
+        </button>
+
+    </div>
+
+    <div class="sm-inspiration-footer">
+
+        <small class="sm-inspiration-disclaimer">
+            @T(
+                "AI-generated inspiration",
+                "Inspiration générée par l'IA")
+        </small>
+
+        <a class="sm-inspiration-link"
+           asp-controller="Inspiration"
+           asp-action="Index">
+
+            @T(
+                "Explore all inspirations",
+                "Toutes les inspirations")
+
+            <span aria-hidden="true">→</span>
+
+        </a>
+
+    </div>
+
+</section>

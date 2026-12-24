@@ -676,16 +676,28 @@
                 </li>
 
                 @* SENGELE INTELLIGENCE *@
-
-                <li class="nav-item">
-                    <a class="nav-link sm-intelligence-link"
-                       asp-area=""
-                       asp-controller="AI"
-                       asp-action="Index">
+                <li class="nav-item dropdown">
+                    <a class="nav-link dropdown-toggle sm-intelligence-link"
+                       href="#"
+                       id="intelligenceDropdown"
+                       role="button"
+                       data-bs-toggle="dropdown"
+                       aria-expanded="false">
                         <span aria-hidden="true">✦</span> Intelligence
                     </a>
+                    <ul class="dropdown-menu" aria-labelledby="intelligenceDropdown">
+                        <li>
+                            <a class="dropdown-item" asp-area="" asp-controller="AI" asp-action="Index">
+                                @(isFrench ? "Discuter avec l’IA" : "Chat Intelligence")
+                            </a>
+                        </li>
+                        <li>
+                            <a class="dropdown-item" asp-area="" asp-controller="Inspiration" asp-action="Index">
+                                @(isFrench ? "Inspiration spirituelle" : "Spiritual Inspiration")
+                            </a>
+                        </li>
+                    </ul>
                 </li>
-                
 
                 @* =================================================
                    MY ACCOUNT
