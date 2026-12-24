@@ -180,6 +180,20 @@ builder.Services
 
 
 // =========================================================
+// AI INSPIRATION SERVICE
+// Automatic Prayer and Hope messages
+// =========================================================
+
+builder.Services
+    .AddHttpClient<AIInspirationService>(client =>
+    {
+        client.Timeout = TimeSpan.FromSeconds(60);
+    })
+    .RemoveAllLoggers();
+builder.Services.AddHostedService<InspirationBackgroundService>();
+
+
+// =========================================================
 // AI RATE LIMITING
 // Protect the AI endpoint from excessive requests.
 // =========================================================

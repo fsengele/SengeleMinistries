@@ -1,0 +1,594 @@
+﻿/* ==========================================
+   SENGELE INTELLIGENCE INSPIRATION
+   ========================================== */
+
+.sm-inspiration,
+.sm-inspiration-page {
+    --si-primary: #103e30;
+    --si-secondary: #196b50;
+    --si-gold: #b59658;
+    --si-light: #f4f7f5;
+    --si-white: #ffffff;
+    --si-text: #35483e;
+    --si-muted: #687970;
+    --si-border: #dce6df;
+    --si-shadow: 0 12px 35px rgba(16, 62, 48, 0.08);
+}
+
+/* ==========================================
+   REUSABLE INSPIRATION COMPONENT
+   ========================================== */
+
+.sm-inspiration {
+    position: relative;
+    max-width: 1100px;
+    margin: 40px auto;
+    padding: 32px;
+    background: linear-gradient( 135deg, #ffffff 0%, #f4f8f5 100% );
+    border: 1px solid var(--si-border);
+    border-top: 3px solid var(--si-gold);
+    border-radius: 20px;
+    box-shadow: var(--si-shadow);
+    color: var(--si-text);
+    overflow: hidden;
+}
+
+    .sm-inspiration[hidden] {
+        display: none !important;
+    }
+
+.sm-inspiration-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding-bottom: 18px;
+    border-bottom: 1px solid var(--si-border);
+}
+
+.sm-inspiration-brand {
+    color: var(--si-primary);
+    font-size: 0.85rem;
+    font-weight: 800;
+    letter-spacing: 1.5px;
+}
+
+    .sm-inspiration-brand span {
+        color: var(--si-gold);
+        font-size: 1.3rem;
+        margin-right: 6px;
+    }
+
+.sm-inspiration-label {
+    color: var(--si-muted);
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 1.5px;
+}
+
+.sm-inspiration-body {
+    padding: 30px 0;
+    text-align: center;
+}
+
+.sm-inspiration-category {
+    display: inline-block;
+    padding: 7px 15px;
+    background: #e6f0e9;
+    color: var(--si-primary);
+    border-radius: 30px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 1.2px;
+}
+
+.sm-inspiration[data-category="Hope"]
+.sm-inspiration-category {
+    background: #f5efdf;
+    color: #80652e;
+}
+
+.sm-inspiration-title {
+    margin: 18px 0;
+    color: var(--si-primary);
+    font-size: clamp(1.6rem, 3vw, 2.5rem);
+    font-weight: 700;
+    line-height: 1.25;
+    overflow-wrap: anywhere;
+}
+
+.sm-inspiration-content {
+    max-width: 850px;
+    margin: 0 auto 22px;
+    color: var(--si-text);
+    font-size: 1.05rem;
+    line-height: 1.9;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+}
+
+.sm-inspiration-reference {
+    color: var(--si-secondary);
+    font-size: 0.95rem;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+}
+
+/* ==========================================
+   CAROUSEL CONTROLS
+   ========================================== */
+
+.sm-inspiration-controls {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 15px;
+    margin-bottom: 24px;
+}
+
+.sm-inspiration-nav {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 42px;
+    height: 42px;
+    background: var(--si-white);
+    color: var(--si-primary);
+    border: 1px solid var(--si-border);
+    border-radius: 50%;
+    cursor: pointer;
+    transition: background 0.2s, color 0.2s;
+}
+
+    .sm-inspiration-nav:hover:not(:disabled) {
+        background: var(--si-primary);
+        color: var(--si-white);
+    }
+
+    .sm-inspiration-nav:disabled,
+    .sm-inspiration-toggle:disabled {
+        opacity: 0.35;
+        cursor: default;
+    }
+
+.sm-inspiration-dots {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 2px;
+}
+
+.sm-inspiration-dot {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    cursor: pointer;
+}
+
+    .sm-inspiration-dot::before {
+        content: "";
+        width: 8px;
+        height: 8px;
+        background: #b6c6bb;
+        border-radius: 50%;
+        transition: background 0.2s;
+    }
+
+    .sm-inspiration-dot.active::before {
+        background: var(--si-secondary);
+        width: 11px;
+        height: 11px;
+    }
+
+.sm-inspiration-toggle {
+    padding: 7px 12px;
+    background: transparent;
+    border: 1px solid var(--si-border);
+    border-radius: 20px;
+    color: var(--si-primary);
+    font-size: 0.8rem;
+    cursor: pointer;
+}
+
+/* ==========================================
+   COMPONENT FOOTER
+   ========================================== */
+
+.sm-inspiration-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 15px;
+    padding-top: 18px;
+    border-top: 1px solid var(--si-border);
+}
+
+.sm-inspiration-disclaimer {
+    color: var(--si-muted);
+    font-size: 0.75rem;
+}
+
+.sm-inspiration-link {
+    color: var(--si-secondary);
+    font-size: 0.9rem;
+    font-weight: 700;
+    text-decoration: none;
+}
+
+    .sm-inspiration-link:hover {
+        color: var(--si-primary);
+        text-decoration: underline;
+    }
+
+/* ==========================================
+   DEDICATED INSPIRATION PAGE
+   ========================================== */
+
+.sm-inspiration-page {
+    background: var(--si-light);
+    color: var(--si-text);
+    min-height: 70vh;
+    padding-bottom: 60px;
+}
+
+.sm-inspiration-hero {
+    position: relative;
+    padding: 85px 20px;
+    text-align: center;
+    background: linear-gradient( 135deg, #0b3025, #196b50 );
+    color: var(--si-white);
+    overflow: hidden;
+}
+
+.sm-inspiration-hero-icon {
+    color: #dfc48b;
+    font-size: 3rem;
+    margin-bottom: 12px;
+}
+
+.sm-inspiration-hero-brand {
+    color: #dfc48b;
+    font-size: 0.8rem;
+    font-weight: 700;
+    letter-spacing: 4px;
+}
+
+.sm-inspiration-hero h1 {
+    margin: 20px 0;
+    color: var(--si-white);
+    font-size: clamp(2rem, 5vw, 3.8rem);
+    font-weight: 700;
+}
+
+.sm-inspiration-hero p {
+    max-width: 700px;
+    margin: 0 auto;
+    color: #e0eee6;
+    font-size: 1.1rem;
+    line-height: 1.8;
+}
+
+.sm-inspiration-pillars {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 18px;
+    margin-top: 28px;
+    color: #dfc48b;
+    font-size: 0.8rem;
+    font-weight: 700;
+    letter-spacing: 2px;
+}
+
+/* ==========================================
+   CATEGORY FILTERS
+   ========================================== */
+
+.sm-inspiration-archive {
+    padding-top: 40px;
+    padding-bottom: 40px;
+}
+
+.sm-inspiration-filters {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 40px;
+}
+
+.sm-inspiration-filter {
+    padding: 11px 24px;
+    background: var(--si-white);
+    color: var(--si-primary);
+    border: 1px solid var(--si-border);
+    border-radius: 30px;
+    font-size: 0.9rem;
+    font-weight: 600;
+    text-decoration: none;
+    transition: background 0.2s, color 0.2s;
+}
+
+    .sm-inspiration-filter.active,
+    .sm-inspiration-filter:hover {
+        background: var(--si-primary);
+        border-color: var(--si-primary);
+        color: var(--si-white);
+    }
+
+/* ==========================================
+   INSPIRATION CARDS
+   ========================================== */
+
+.sm-inspiration-grid {
+    display: grid;
+    grid-template-columns: repeat( 3, minmax(0, 1fr) );
+    gap: 24px;
+}
+
+.sm-inspiration-card {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    padding: 28px;
+    background: var(--si-white);
+    border: 1px solid var(--si-border);
+    border-top: 3px solid var(--si-gold);
+    border-radius: 16px;
+    box-shadow: var(--si-shadow);
+    transition: transform 0.25s, box-shadow 0.25s;
+    scroll-margin-top: 120px;
+}
+
+    .sm-inspiration-card:hover {
+        transform: translateY(-4px);
+        box-shadow: 0 18px 40px rgba(16, 62, 48, 0.12);
+    }
+
+.sm-inspiration-card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 18px;
+}
+
+    .sm-inspiration-card-header time {
+        color: var(--si-muted);
+        font-size: 0.75rem;
+    }
+
+.sm-inspiration-card-title {
+    margin: 0 0 16px;
+    color: var(--si-primary);
+    font-size: 1.4rem;
+    font-weight: 700;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+}
+
+.sm-inspiration-card-content {
+    flex-grow: 1;
+    color: var(--si-text);
+    font-size: 0.95rem;
+    line-height: 1.85;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+}
+
+.sm-inspiration-card-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 22px;
+    padding-top: 18px;
+    border-top: 1px solid var(--si-border);
+}
+
+    .sm-inspiration-card-footer small {
+        color: var(--si-muted);
+        font-size: 0.72rem;
+    }
+
+.sm-inspiration-share {
+    padding: 8px 16px;
+    background: #e6f0e9;
+    color: var(--si-primary);
+    border: 0;
+    border-radius: 20px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s, color 0.2s;
+}
+
+    .sm-inspiration-share:hover {
+        background: var(--si-primary);
+        color: var(--si-white);
+    }
+
+/* ==========================================
+   EMPTY STATE
+   ========================================== */
+
+.sm-inspiration-empty {
+    padding: 65px 25px;
+    text-align: center;
+    background: var(--si-white);
+    border: 1px solid var(--si-border);
+    border-radius: 18px;
+}
+
+    .sm-inspiration-empty > span {
+        color: var(--si-gold);
+        font-size: 2.5rem;
+    }
+
+    .sm-inspiration-empty h2 {
+        margin: 20px 0 12px;
+        color: var(--si-primary);
+        font-size: 1.6rem;
+    }
+
+    .sm-inspiration-empty p {
+        color: var(--si-muted);
+        line-height: 1.8;
+    }
+
+/* ==========================================
+   SENGELE INTELLIGENCE LINK
+   ========================================== */
+
+.sm-inspiration-bottom {
+    padding-top: 45px;
+    padding-bottom: 30px;
+    text-align: center;
+}
+
+    .sm-inspiration-bottom h2 {
+        color: var(--si-primary);
+        font-weight: 700;
+    }
+
+    .sm-inspiration-bottom p {
+        margin: 15px 0 25px;
+        color: var(--si-muted);
+    }
+
+.sm-inspiration-ai-link {
+    display: inline-block;
+    padding: 14px 28px;
+    background: var(--si-primary);
+    color: var(--si-white);
+    border-radius: 30px;
+    font-weight: 600;
+    text-decoration: none;
+    transition: background 0.2s;
+}
+
+    .sm-inspiration-ai-link:hover {
+        background: var(--si-secondary);
+        color: var(--si-white);
+    }
+
+/* ==========================================
+   ACCESSIBILITY
+   ========================================== */
+
+.sm-inspiration button:focus-visible,
+.sm-inspiration a:focus-visible,
+.sm-inspiration-page button:focus-visible,
+.sm-inspiration-page a:focus-visible {
+    outline: 3px solid var(--si-gold);
+    outline-offset: 4px;
+}
+
+/* ==========================================
+   TABLETS
+   ========================================== */
+
+@media (max-width: 991px) {
+
+    .sm-inspiration-grid {
+        grid-template-columns: repeat( 2, minmax(0, 1fr) );
+    }
+
+    .sm-inspiration-hero {
+        padding: 65px 20px;
+    }
+}
+
+/* ==========================================
+   MOBILE DEVICES
+   ========================================== */
+
+@media (max-width: 575px) {
+
+    .sm-inspiration {
+        margin: 25px auto;
+        padding: 22px 18px;
+        border-radius: 14px;
+    }
+
+    .sm-inspiration-header,
+    .sm-inspiration-footer {
+        justify-content: center;
+        text-align: center;
+    }
+
+    .sm-inspiration-body {
+        padding: 24px 0;
+    }
+
+    .sm-inspiration-content {
+        font-size: 0.95rem;
+        line-height: 1.8;
+    }
+
+    .sm-inspiration-controls {
+        gap: 8px;
+    }
+
+    .sm-inspiration-hero {
+        padding: 50px 15px;
+    }
+
+    .sm-inspiration-hero-brand {
+        letter-spacing: 2px;
+    }
+
+    .sm-inspiration-grid {
+        grid-template-columns: 1fr;
+        gap: 18px;
+    }
+
+    .sm-inspiration-card {
+        padding: 22px;
+    }
+
+    .sm-inspiration-filter {
+        padding: 9px 15px;
+        font-size: 0.8rem;
+    }
+
+    .sm-inspiration-pillars {
+        font-size: 0.7rem;
+        gap: 10px;
+    }
+}
+
+/* ==========================================
+   REDUCED MOTION
+   ========================================== */
+
+@media (prefers-reduced-motion: reduce) {
+
+    .sm-inspiration *,
+    .sm-inspiration *::before,
+    .sm-inspiration *::after,
+    .sm-inspiration-page *,
+    .sm-inspiration-page *::before,
+    .sm-inspiration-page *::after {
+        animation: none !important;
+        transition: none !important;
+        scroll-behavior: auto !important;
+    }
+
+    .sm-inspiration-card:hover {
+        transform: none;
+    }
+}

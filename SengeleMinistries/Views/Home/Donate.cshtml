@@ -263,12 +263,19 @@
                     : "Your generosity helps Sengele Ministries continue sharing the message of hope, prayer and the Word. Give freely and with purpose.")
             </p>
 
+        
         </div>
     </section>
+
+    @* SENGELE INTELLIGENCE INSPIRATION *@
+    <div class="container">
+        @await Html.PartialAsync("_Inspiration", "Donate")
+    </div>
 
     <div class="giving-container">
 
         <!-- STEP 01 : AMOUNT -->
+
         <section class="giving-section giving-amount-section giving-reveal">
 
             <div class="giving-step">

@@ -1,3 +1,4 @@
+
 using Microsoft.EntityFrameworkCore;
 using SengeleMinistries.Models;
 
@@ -26,6 +27,8 @@ namespace SengeleMinistries.Data
         public DbSet<ShoppingCartItem> ShoppingCartItems { get; set; } = null!;
 
         public DbSet<PrayerRequest> PrayerRequests { get; set; } = null!;
+
+        public DbSet<InspirationMessage> InspirationMessages { get; set; } = null!;
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -105,6 +108,55 @@ namespace SengeleMinistries.Data
                     p.AffiliateProvider,
                     p.AdvertiserId,
                     p.Audience
+                });
+
+            // ==========================================
+            // AI INSPIRATION PUBLIC MESSAGE INDEX
+            // ==========================================
+
+            modelBuilder.Entity<InspirationMessage>()
+                .HasIndex(m => new
+                {
+                    m.Language,
+                    m.IsPublished,
+                    m.IsApproved,
+                    m.PublishedAt
+                });
+
+            // ==========================================
+            // AI INSPIRATION GENERATION HISTORY INDEX
+            // ==========================================
+
+            modelBuilder.Entity<InspirationMessage>()
+                .HasIndex(m => new
+                {
+                    m.Language,
+                    m.Category,
+                    m.CreatedAt
+                });
+
+            // ==========================================
+            // AI INSPIRATION CONTEXT CONFIGURATION
+            // ==========================================
+
+            modelBuilder.Entity<InspirationMessage>()
+                .Property(m => m.Context)
+                .HasMaxLength(50)
+                .IsRequired()
+                .HasDefaultValue("General");
+
+            // ==========================================
+            // AI INSPIRATION CONTEXT FILTER INDEX
+            // ==========================================
+
+            modelBuilder.Entity<InspirationMessage>()
+                .HasIndex(m => new
+                {
+                    m.Language,
+                    m.Context,
+                    m.IsPublished,
+                    m.IsApproved,
+                    m.PublishedAt
                 });
         }
     }
