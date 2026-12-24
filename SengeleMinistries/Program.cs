@@ -190,6 +190,7 @@ builder.Services
         client.Timeout = TimeSpan.FromSeconds(60);
     })
     .RemoveAllLoggers();
+builder.Services.AddHostedService<InspirationBackgroundService>();
 
 
 // =========================================================

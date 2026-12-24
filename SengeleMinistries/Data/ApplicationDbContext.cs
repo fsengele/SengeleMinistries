@@ -134,6 +134,30 @@ namespace SengeleMinistries.Data
                     m.Category,
                     m.CreatedAt
                 });
+
+            // ==========================================
+            // AI INSPIRATION CONTEXT CONFIGURATION
+            // ==========================================
+
+            modelBuilder.Entity<InspirationMessage>()
+                .Property(m => m.Context)
+                .HasMaxLength(50)
+                .IsRequired()
+                .HasDefaultValue("General");
+
+            // ==========================================
+            // AI INSPIRATION CONTEXT FILTER INDEX
+            // ==========================================
+
+            modelBuilder.Entity<InspirationMessage>()
+                .HasIndex(m => new
+                {
+                    m.Language,
+                    m.Context,
+                    m.IsPublished,
+                    m.IsApproved,
+                    m.PublishedAt
+                });
         }
     }
 }
