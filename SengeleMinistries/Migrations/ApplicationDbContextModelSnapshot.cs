@@ -88,6 +88,13 @@ namespace SengeleMinistries.Migrations
                         .HasMaxLength(2000)
                         .HasColumnType("nvarchar(2000)");
 
+                    b.Property<string>("Context")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)")
+                        .HasDefaultValue("General");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
 
@@ -122,6 +129,8 @@ namespace SengeleMinistries.Migrations
                     b.HasIndex("Language", "Category", "CreatedAt");
 
                     b.HasIndex("Language", "IsPublished", "IsApproved", "PublishedAt");
+
+                    b.HasIndex("Language", "Context", "IsPublished", "IsApproved", "PublishedAt");
 
                     b.ToTable("InspirationMessages");
                 });
