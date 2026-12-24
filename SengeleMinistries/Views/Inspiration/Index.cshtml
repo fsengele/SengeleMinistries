@@ -1,0 +1,223 @@
+﻿@using System.Globalization
+@model IEnumerable<SengeleMinistries.Models.InspirationMessage>
+
+@{
+    bool isFrench =
+        CultureInfo.CurrentUICulture
+            .TwoLetterISOLanguageName == "fr";
+
+    string T(string en, string fr) =>
+        isFrench ? fr : en;
+
+    ViewData["Title"] =
+        T("Spiritual Inspiration", "Inspiration spirituelle");
+
+    string selectedCategory =
+        Context.Request.Query["category"].ToString();
+
+    var messages = Model.ToList();
+}
+
+<main class="sm-inspiration-page">
+
+    <section class="sm-inspiration-hero">
+
+        <div class="container">
+
+            <div class="sm-inspiration-hero-icon"
+                 aria-hidden="true">
+                ✦
+            </div>
+
+            <span class="sm-inspiration-hero-brand">
+                SENGELE INTELLIGENCE
+            </span>
+
+            <h1>
+                @T(
+                    "Spiritual Inspiration",
+                    "Inspiration spirituelle")
+            </h1>
+
+            <p>
+                @T(
+                    "Prayer and hope at the heart of your daily life.",
+                    "La prière et l'espérance au cœur de votre quotidien.")
+            </p>
+
+            <div class="sm-inspiration-pillars">
+
+                <span>
+                    @T("PRAYER", "LA PRIÈRE")
+                </span>
+
+                <span aria-hidden="true">✦</span>
+
+                <span>
+                    @T("HOPE", "L'ESPÉRANCE")
+                </span>
+
+            </div>
+
+        </div>
+
+    </section>
+
+    <section class="sm-inspiration-archive container">
+
+        <nav class="sm-inspiration-filters"
+             aria-label="@T("Filter inspirations", "Filtrer les inspirations")">
+
+            <a asp-controller="Inspiration"
+               asp-action="Index"
+               class="sm-inspiration-filter @(string.IsNullOrEmpty(selectedCategory) ? "active" : "")">
+
+                @T("All inspirations", "Toutes les inspirations")
+
+            </a>
+
+            <a asp-controller="Inspiration"
+               asp-action="Index"
+               asp-route-category="Prayer"
+               class="sm-inspiration-filter @(selectedCategory.Equals("Prayer", StringComparison.OrdinalIgnoreCase) ? "active" : "")">
+
+                @T("Prayer", "La prière")
+
+            </a>
+
+            <a asp-controller="Inspiration"
+               asp-action="Index"
+               asp-route-category="Hope"
+               class="sm-inspiration-filter @(selectedCategory.Equals("Hope", StringComparison.OrdinalIgnoreCase) ? "active" : "")">
+
+                @T("Hope", "L'espérance")
+
+            </a>
+
+        </nav>
+
+        @if (messages.Count == 0)
+        {
+            <div class="sm-inspiration-empty">
+
+                <span aria-hidden="true">✦</span>
+
+                <h2>
+                    @T(
+                        "New inspirations are coming",
+                        "De nouvelles inspirations arrivent")
+                </h2>
+
+                <p>
+                    @T(
+                        "There are no published messages in this selection yet. Please visit us again.",
+                        "Aucun message n'est encore publié dans cette sélection. Revenez nous rendre visite.")
+                </p>
+
+            </div>
+        }
+        else
+        {
+            <div class="sm-inspiration-grid">
+
+                @foreach (var message in messages)
+                {
+                    string categoryLabel =
+                        message.Category == "Prayer"
+                            ? T("PRAYER", "LA PRIÈRE")
+                            : T("HOPE", "L'ESPÉRANCE");
+
+                    <article class="sm-inspiration-card"
+                             id="inspiration-@message.Id">
+
+                        <div class="sm-inspiration-card-header">
+
+                            <span class="sm-inspiration-category">
+                                @categoryLabel
+                            </span>
+
+                            @if (message.PublishedAt.HasValue)
+                            {
+                                <time datetime="@message.PublishedAt.Value.ToString("O")">
+
+                                    @message.PublishedAt.Value.ToString(
+                                        "dd MMM yyyy",
+                                        CultureInfo.CurrentUICulture)
+
+                                </time>
+                            }
+
+                        </div>
+
+                        <h2 class="sm-inspiration-card-title">
+                            @message.Title
+                        </h2>
+
+                        <p class="sm-inspiration-card-content">
+                            @message.Content
+                        </p>
+
+                        <div class="sm-inspiration-reference">
+                            @message.BibleReference
+                        </div>
+
+                        <div class="sm-inspiration-card-footer">
+
+                            @if (message.IsAIGenerated)
+                            {
+                                <small>
+                                    @T(
+                                        "AI-generated inspiration",
+                                        "Inspiration générée par l'IA")
+                                </small>
+                            }
+
+                            <button type="button"
+                                    class="sm-inspiration-share"
+                                    data-inspiration-share
+                                    data-title="@message.Title"
+                                    data-content="@message.Content"
+                                    data-reference="@message.BibleReference"
+                                    data-message-id="@message.Id">
+
+                                @T("Share", "Partager")
+
+                            </button>
+
+                        </div>
+
+                    </article>
+                }
+
+            </div>
+        }
+
+    </section>
+
+    <section class="sm-inspiration-bottom container">
+
+        <h2>
+            @T(
+                "Continue the conversation",
+                "Continuez la conversation")
+        </h2>
+
+        <p>
+            @T(
+                "Explore your questions with Sengele Intelligence.",
+                "Explorez vos questions avec Sengele Intelligence.")
+        </p>
+
+        <a asp-controller="AI"
+           asp-action="Index"
+           class="sm-inspiration-ai-link">
+
+            @T(
+                "Talk to Sengele Intelligence",
+                "Parler à Sengele Intelligence")
+
+        </a>
+
+    </section>
+
+</main>
