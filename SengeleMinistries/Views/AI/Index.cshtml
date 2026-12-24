@@ -1,5 +1,4 @@
-﻿
-@using System.Globalization
+﻿@using System.Globalization
 @using Microsoft.AspNetCore.Hosting
 @using Microsoft.Extensions.Hosting
 @inject IWebHostEnvironment HostingEnvironment
@@ -23,7 +22,7 @@
 
 <!DOCTYPE html>
 <html lang="@(isFrench ? "fr" : "en")"
-      data-theme="dark">
+      data-theme="light">
 
 <head>
     <meta charset="utf-8" />
@@ -51,7 +50,7 @@
 <body>
 
     <div id="aiApp"
-         class="ai-app"
+         class="ai-app ai-sanctuary"
          data-chat-url="@Url.Action("Chat", "AI")"
          data-language="@(isFrench ? "fr" : "en")"
          data-enabled="@(isDevelopment ? "true" : "false")">
@@ -73,12 +72,15 @@
             <div class="sidebar-brand">
 
                 <div class="brand-monogram">
-                    SM
-                </div>
+    <img src="@Url.Content("~/images/icons/icon-192.png")"
+         alt="Sengele Ministries"
+         width="46"
+         height="46" />
+</div>
 
                 <div class="brand-text">
-                    <strong>SENGELE</strong>
-                    <span>INTELLIGENCE</span>
+                    <strong>Sengele</strong>
+                    <span>Intelligence</span>
                 </div>
 
                 <button id="closeSidebar"
@@ -104,16 +106,16 @@
             <div class="sidebar-section">
 
                 <span class="sidebar-label">
-                    @T("WORKSPACE", "ESPACE DE TRAVAIL")
+                    @T("Explore", "Explorer")
                 </span>
 
                 <button class="sidebar-link active"
                         id="exploreButton"
                         type="button">
 
-                    <span class="nav-symbol">✦</span>
+                    <span class="nav-symbol"><i class="bi bi-house-door" aria-hidden="true"></i></span>
 
-                    @T("Explore AI", "Explorer l'IA")
+                    @T("Sanctuary of Hope", "Sanctuaire de l’espérance")
 
                 </button>
 
@@ -123,7 +125,7 @@
                             "Help me understand the Bible.",
                             "Aide-moi à comprendre la Bible.")">
 
-                    <span class="nav-symbol">▤</span>
+                    <span class="nav-symbol"><i class="bi bi-book" aria-hidden="true"></i></span>
 
                     @T("Bible study", "Étude biblique")
 
@@ -132,12 +134,22 @@
                 <button class="sidebar-link prompt-button"
                         type="button"
                         data-prompt="@T(
+                            "Help me pray and draw closer to Jesus Christ.",
+                            "Aide-moi à prier et à me rapprocher de Jésus-Christ.")">
+
+                    <span class="nav-symbol"><i class="bi bi-bookmark-heart" aria-hidden="true"></i></span>
+                    @T("Prayer", "Prière")
+                </button>
+
+                <button class="sidebar-link prompt-button"
+                        type="button"
+                        data-prompt="@T(
                             "Share a message of hope and faith.",
                             "Partage un message d'espérance et de foi.")">
 
-                    <span class="nav-symbol">♡</span>
+                    <span class="nav-symbol"><i class="bi bi-heart" aria-hidden="true"></i></span>
 
-                    @T("Faith and hope", "Foi et espérance")
+                    @T("Hope", "Espérance")
 
                 </button>
 
@@ -147,7 +159,7 @@
                             "Tell me about Sengele Ministries.",
                             "Parle-moi de Sengele Ministries.")">
 
-                    <span class="nav-symbol">◎</span>
+                    <span class="nav-symbol"><i class="bi bi-people" aria-hidden="true"></i></span>
 
                     @T("Our ministry", "Notre ministère")
 
@@ -159,7 +171,7 @@
                             "How can I explore the online store?",
                             "Comment explorer la boutique en ligne ?")">
 
-                    <span class="nav-symbol">◇</span>
+                    <span class="nav-symbol"><i class="bi bi-bag" aria-hidden="true"></i></span>
 
                     @T("Online store", "Boutique en ligne")
 
@@ -170,7 +182,7 @@
             <div class="sidebar-section">
 
                 <span class="sidebar-label">
-                    @T("QUICK ACCESS", "ACCÈS RAPIDE")
+                    @T("Quick access", "Accès rapide")
                 </span>
 
                 <a class="sidebar-link"
@@ -185,7 +197,7 @@
                 <a class="sidebar-link"
                    href="@Url.Action("Donate", "Home")">
 
-                    <span class="nav-symbol">♡</span>
+                    <span class="nav-symbol"><i class="bi bi-heart" aria-hidden="true"></i></span>
 
                     @T("Support the ministry",
                        "Soutenir le ministère")
@@ -270,17 +282,9 @@
                         Sengele Intelligence
                     </span>
 
-                    <span class="version-label">
-                        BETA
-                    </span>
-
                 </div>
 
                 <div class="topbar-right">
-
-                    <span class="experience-label">
-                        ✦ AI EXPERIENCE
-                    </span>
 
                     <a href="@Url.Action("Index", "Home")"
                        class="back-to-site">
@@ -307,72 +311,96 @@
                 <div id="welcomeScreen"
                      class="welcome-screen">
 
-                    <div class="ai-orb-container"
-                         aria-hidden="true">
+                    <div class="ai-sanctuary-hero">
 
-                        <div class="orb-glow"></div>
+                        <img src="@Url.Content("~/images/inspiration/inspiration-hero.jpg")"
+                             class="ai-sanctuary-hero-photo"
+                             alt=""
+                             fetchpriority="high" />
 
-                        <div class="orb-ring ring-one"></div>
+                        <div class="ai-sanctuary-hero-copy">
 
-                        <div class="orb-ring ring-two"></div>
+                            <div class="welcome-eyebrow">
+                                Sengele Ministries
+                            </div>
 
-                        <div class="orb-ring ring-three"></div>
+                            <h1 class="welcome-title">
+                                @T(
+                                    "Welcome to the Sanctuary of Hope",
+                                    "Bienvenue dans le Sanctuaire de l’espérance")
+                            </h1>
 
-                        <div class="orb-core">
+                            <p class="welcome-description">
+                                @T(
+                                    "After the storm, there is life.",
+                                    "Après la tempête, il y a la vie.")
+                            </p>
 
-                            <svg viewBox="0 0 100 100"
-                                 xmlns="http://www.w3.org/2000/svg">
-
-                                <path d="M50 5
-                                         Q55 45 95 50
-                                         Q55 55 50 95
-                                         Q45 55 5 50
-                                         Q45 45 50 5Z"
-                                      fill="currentColor" />
-
-                            </svg>
+                            <div class="ai-sanctuary-pillars">
+                                <span>@T("Prayer", "Prière")</span>
+                                <span class="ai-pillar-divider" aria-hidden="true"></span>
+                                <span>@T("Hope", "Espérance")</span>
+                            </div>
 
                         </div>
 
                     </div>
 
-                    <div class="welcome-eyebrow">
-
-                        SENGELE MINISTRIES
-
-                    </div>
-
-                    <h1 class="welcome-title">
-
-                        @T("Welcome to a place",
-                           "Bienvenue dans un lieu")
-
-                        <span>
-                            @T("of hope.",
-                               "d'espérance.")
-                        </span>
-
-                    </h1>
-
-                    <p class="welcome-description">
-
+                    <h2 class="ai-suggestions-heading">
                         @T(
-                            "Discover. Learn. Grow in faith.",
-                            "Découvrez. Apprenez. Grandissez dans la foi.")
-
-                    </p>
-
-                    <div class="welcome-subtitle">
-
-                        @T(
-                            "A new way to explore faith, knowledge and our ministry through artificial intelligence.",
-                            "Une nouvelle manière d'explorer la foi, la connaissance et notre ministère grâce à l'intelligence artificielle.")
-
-                    </div>
+                            "How can I help you today?",
+                            "Comment puis-je vous accompagner aujourd’hui ?")
+                    </h2>
 
                     <!-- SUGGESTION CARDS -->
 
                     <div class="suggestion-grid">
+
+                        <button class="suggestion-card prompt-button ai-prayer-suggestion"
+                                type="button"
+                                data-prompt="@T(
+                                    "Help me pray in my current circumstances.",
+                                    "Aide-moi à prier dans les circonstances que je traverse.")">
+
+                            <span class="suggestion-icon">
+                                <i class="bi bi-bookmark-heart" aria-hidden="true"></i>
+                            </span>
+
+                            <strong>@T("Prayer", "Prière")</strong>
+
+                            <span class="suggestion-description">
+                                @T("Draw closer to Jesus Christ", "Rapprochez-vous de Jésus-Christ")
+                            </span>
+
+                            <span class="suggestion-arrow" aria-hidden="true">↗</span>
+                        </button>
+
+                        <button class="suggestion-card prompt-button"
+                                type="button"
+                                data-prompt="@T(
+                                    "Give me a biblical message of encouragement.",
+                                    "Donne-moi un message biblique d'encouragement.")">
+
+                            <span class="suggestion-icon">
+                                <i class="bi bi-heart" aria-hidden="true"></i>
+                            </span>
+
+                            <strong>
+                                @T("Hope",
+                                   "Espérance")
+                            </strong>
+
+                            <span class="suggestion-description">
+                                @T(
+                                    "Find encouragement",
+                                    "Trouvez de l'encouragement")
+                            </span>
+
+                            <span class="suggestion-arrow">
+                                ↗
+                            </span>
+
+                        </button>
 
                         <button class="suggestion-card prompt-button"
                                 type="button"
@@ -381,7 +409,7 @@
                                     "Que nous enseigne la Bible sur l'espérance ?")">
 
                             <span class="suggestion-icon">
-                                ✧
+                                <i class="bi bi-book" aria-hidden="true"></i>
                             </span>
 
                             <strong>
@@ -404,38 +432,11 @@
                         <button class="suggestion-card prompt-button"
                                 type="button"
                                 data-prompt="@T(
-                                    "Give me a biblical message of encouragement.",
-                                    "Donne-moi un message biblique d'encouragement.")">
-
-                            <span class="suggestion-icon">
-                                ♡
-                            </span>
-
-                            <strong>
-                                @T("Faith and hope",
-                                   "Foi et espérance")
-                            </strong>
-
-                            <span class="suggestion-description">
-                                @T(
-                                    "Find encouragement",
-                                    "Trouvez de l'encouragement")
-                            </span>
-
-                            <span class="suggestion-arrow">
-                                ↗
-                            </span>
-
-                        </button>
-
-                        <button class="suggestion-card prompt-button"
-                                type="button"
-                                data-prompt="@T(
                                     "What is the mission of Sengele Ministries?",
                                     "Quelle est la mission de Sengele Ministries ?")">
 
                             <span class="suggestion-icon">
-                                ◎
+                                <i class="bi bi-people" aria-hidden="true"></i>
                             </span>
 
                             <strong>
@@ -462,7 +463,7 @@
                                     "Comment trouver des ressources dans la boutique ?")">
 
                             <span class="suggestion-icon">
-                                ◇
+                                <i class="bi bi-bag" aria-hidden="true"></i>
                             </span>
 
                             <strong>
@@ -653,15 +654,11 @@
 
                     <footer class="ai-footer">
 
-                        <span>HOPE</span>
+                        <span>@T("Prayer", "Prière")</span>
 
-                        <span class="footer-dot">•</span>
+                        <span class="footer-dot" aria-hidden="true">·</span>
 
-                        <span>PRAYER</span>
-
-                        <span class="footer-dot">•</span>
-
-                        <span>THE WORD</span>
+                        <span>@T("Hope", "Espérance")</span>
 
                     </footer>
 
