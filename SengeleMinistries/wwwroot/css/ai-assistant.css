@@ -1,4 +1,6 @@
-﻿
+﻿@import url("https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;1,600&family=Lora:wght@400;500;600&family=Montserrat:wght@400;500;600;700&display=swap");
+
+
 /* =========================================================
    SENGELE INTELLIGENCE
    Official Sengele Ministries Visual Identity
@@ -1190,3 +1192,634 @@ html[data-theme="light"] .chat-error {
         scroll-behavior: auto !important;
     }
 }
+
+
+/* =========================================================
+   SANCTUARY OF HOPE — SENGELE INTELLIGENCE
+   ========================================================= */
+
+:root {
+    --sm-ivory: #fffcf5;
+    --sm-sage: #b8d5b0;
+    --sm-champagne: #f5e6c8;
+    --sm-gold: #d4b77c;
+    --sm-gold-light: #f5e6c8;
+    --sm-gold-dark: #80652e;
+    --sm-black: #254438;
+    --sm-charcoal: #253d32;
+    --sm-charcoal-soft: #304a3e;
+    --sm-surface: #355144;
+    --sm-cream: #f7f5ef;
+    --sm-cream-deep: #e5dac5;
+    --sm-white: #fffcf5;
+    --sm-text-dark: #365544;
+    --sm-text-light: #fffcf5;
+    --sm-text-muted: #c2d1bf;
+    --sm-olive: #547565;
+    --sm-display-font: "Cormorant Garamond", Georgia, serif;
+    --sm-reading-font: "Lora", Georgia, serif;
+    --sm-interface-font: "Montserrat", Arial, sans-serif;
+    --ai-content-width: 1020px;
+    --ai-bg: #243b31;
+    --ai-sidebar: #2a4438;
+    --ai-surface: #304a3e;
+    --ai-input: #304a3e;
+    --ai-text: #fffcf5;
+    --ai-muted: #d2decc;
+    --ai-accent: #f0d7a0;
+    --ai-border: rgba(212, 183, 124, .28);
+    --ai-hover: rgba(184, 213, 176, .10);
+    --ai-user-bubble: #39594a;
+    --ai-shadow: 0 10px 30px rgba(20, 40, 30, .13);
+    --ai-sidebar-text: #fffcf5;
+    --ai-sidebar-muted: #d5e2cc;
+    --ai-sidebar-accent: #f5e6c8;
+    --ai-sidebar-border: rgba(245, 230, 200, .22);
+}
+
+html[data-theme="light"] {
+    --ai-bg: #f7f5ef;
+    --ai-sidebar: #365544;
+    --ai-surface: #fffcf5;
+    --ai-input: #fffcf5;
+    --ai-text: #365544;
+    --ai-muted: #52685a;
+    --ai-accent: #765b28;
+    --ai-border: #ded4c0;
+    --ai-hover: #edf1e7;
+    --ai-user-bubble: #e5eddf;
+    --ai-shadow: 0 10px 30px rgba(54, 85, 68, .08);
+}
+
+html {
+    font-family: var(--sm-interface-font);
+}
+
+body,
+.ai-app,
+.ai-main {
+    color: var(--ai-text);
+}
+
+body,
+.ai-main,
+html[data-theme="light"] .ai-main {
+    background: var(--ai-bg);
+}
+
+::selection {
+    background: var(--sm-champagne);
+    color: #365544;
+}
+
+/* Preserve the original document scroll behavior used by the chat script. */
+
+/* The sidebar retains the same sage and ivory identity in both themes. */
+
+.ai-sidebar {
+    background: var(--ai-sidebar);
+    color: var(--ai-sidebar-text);
+    border-color: var(--ai-sidebar-border);
+}
+
+.sidebar-brand {
+    gap: 12px;
+    margin-bottom: 28px;
+}
+
+.brand-monogram {
+    background: #f5e6c8;
+    color: #365544;
+    border: 1px solid #d4b77c;
+    border-radius: 50%;
+    font-family: var(--sm-display-font);
+    font-size: 1.65rem;
+    font-weight: 600;
+}
+
+.brand-text strong {
+    color: var(--sm-sage);
+    font-size: 1rem;
+    font-weight: 600;
+    letter-spacing: .02em;
+}
+
+.brand-text span {
+    color: var(--sm-ivory);
+    font-size: .78rem;
+    letter-spacing: .045em;
+}
+
+.new-chat-button {
+    background: var(--sm-champagne);
+    border-color: var(--sm-gold);
+    color: #365544;
+    border-radius: 10px;
+    font-size: .82rem;
+    font-weight: 650;
+    margin-bottom: 26px;
+}
+
+    .new-chat-button:hover {
+        background: var(--sm-ivory);
+    }
+
+.sidebar-section {
+    margin-bottom: 20px;
+}
+
+.sidebar-label,
+.language-display,
+.sidebar-copyright {
+    color: var(--ai-sidebar-muted);
+}
+
+.sidebar-label {
+    letter-spacing: .05em;
+    font-weight: 600;
+    font-size: .72rem;
+}
+
+.sidebar-link {
+    color: var(--ai-sidebar-text);
+    border-radius: 8px;
+    font-size: .82rem;
+    font-weight: 500;
+}
+
+    .sidebar-link:hover,
+    .sidebar-link.active {
+        color: var(--sm-ivory);
+        background: rgba(184, 213, 176, .16);
+        border-color: var(--ai-sidebar-border);
+    }
+
+    .sidebar-link.active {
+        box-shadow: inset 2px 0 var(--sm-gold);
+    }
+
+.nav-symbol,
+.language-display .selected {
+    color: var(--ai-sidebar-accent);
+}
+
+.ai-sidebar .icon-button {
+    color: var(--sm-ivory);
+    border-color: var(--ai-sidebar-border);
+}
+
+    .ai-sidebar .icon-button:hover {
+        color: var(--sm-champagne);
+        background: rgba(245, 230, 200, .11);
+    }
+
+.ai-sidebar button:focus-visible,
+.ai-sidebar a:focus-visible {
+    outline-color: var(--sm-champagne);
+}
+
+.sidebar-divider {
+    background: var(--ai-sidebar-border);
+}
+
+.sidebar-overlay {
+    background: rgba(36, 59, 49, .65);
+}
+
+/* Header */
+
+.ai-topbar {
+    background: var(--ai-bg);
+    min-height: 66px;
+}
+
+.topbar-title {
+    font-family: var(--sm-interface-font);
+    color: var(--ai-text);
+    font-weight: 600;
+}
+
+.icon-button {
+    border-radius: 9px;
+}
+
+.back-to-site {
+    color: var(--ai-text);
+    font-weight: 600;
+}
+
+/* Welcome: use the exact original photograph from Inspiration. */
+
+.chat-workspace {
+    padding-top: 24px;
+    padding-bottom: 24px;
+}
+
+.welcome-screen {
+    margin: 0 auto;
+    padding: 0;
+    text-align: left;
+    max-width: var(--ai-content-width);
+}
+
+.ai-sanctuary-hero {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    min-height: clamp(315px, 33vw, 410px);
+    border: 1px solid #d4b77c;
+    border-radius: 18px;
+    background: #365544;
+    padding: clamp(26px, 4.2vw, 50px);
+    box-shadow: var(--ai-shadow);
+}
+
+.ai-sanctuary-hero-photo {
+    position: absolute;
+    inset: 0;
+    z-index: -2;
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: right center;
+}
+
+.ai-sanctuary-hero::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background: linear-gradient( 90deg, rgba(27, 40, 31, .93) 0%, rgba(27, 40, 31, .86) 33%, rgba(27, 40, 31, .76) 47%, rgba(27, 40, 31, .30) 67%, rgba(27, 40, 31, 0) 88% );
+}
+
+.ai-sanctuary-hero-copy {
+    width: 57%;
+    max-width: 570px;
+    min-width: 0;
+}
+
+.ai-sanctuary-hero .welcome-eyebrow {
+    margin: 0 0 18px;
+    color: var(--sm-sage);
+    font-family: var(--sm-interface-font);
+    font-size: clamp(.9rem, 1.25vw, 1.1rem);
+    font-weight: 600;
+    letter-spacing: .045em;
+}
+
+    .ai-sanctuary-hero .welcome-eyebrow::after {
+        display: block;
+        content: "";
+        width: 42px;
+        height: 2px;
+        margin-top: 15px;
+        background: var(--sm-gold);
+    }
+
+.ai-sanctuary-hero .welcome-title {
+    color: var(--sm-ivory);
+    font-family: var(--sm-display-font);
+    font-size: clamp(2.45rem, 4.2vw, 4.1rem);
+    font-style: italic;
+    font-weight: 600;
+    line-height: 1.02;
+    letter-spacing: -.02em;
+    text-wrap: balance;
+    margin: 0;
+}
+
+    .ai-sanctuary-hero .welcome-title::after {
+        content: none;
+        display: none;
+    }
+
+.ai-sanctuary-hero .welcome-description {
+    margin: 16px 0 0;
+    font-family: var(--sm-reading-font);
+    color: var(--sm-ivory);
+    font-size: clamp(.95rem, 1.25vw, 1.16rem);
+    line-height: 1.6;
+    font-weight: 400;
+}
+
+.ai-sanctuary-pillars {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 18px;
+    margin-top: 22px;
+    font-family: var(--sm-reading-font);
+    font-size: clamp(1.15rem, 1.7vw, 1.45rem);
+    line-height: 1.4;
+}
+
+    .ai-sanctuary-pillars > span:first-child {
+        color: var(--sm-sage);
+    }
+
+    .ai-sanctuary-pillars > span:last-child {
+        color: var(--sm-champagne);
+    }
+
+.ai-pillar-divider {
+    display: block;
+    flex: 0 0 1px;
+    width: 1px;
+    height: 25px;
+    background: var(--sm-gold);
+}
+
+/* Prompt cards: two photographic pillars, then the remaining shortcuts. */
+
+.ai-suggestions-heading {
+    margin: 24px 0 12px;
+    color: var(--ai-text);
+    font-family: var(--sm-display-font);
+    font-size: clamp(1.5rem, 2vw, 2rem);
+    font-weight: 600;
+    line-height: 1.2;
+}
+
+.suggestion-grid {
+    max-width: none;
+    margin: 0;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.suggestion-card {
+    grid-column: span 2;
+    min-height: 108px;
+    padding: 15px 22px 15px 16px;
+    border-radius: 12px;
+    background: var(--ai-surface);
+    box-shadow: 0 3px 10px rgba(54, 85, 68, .05);
+}
+
+    .suggestion-card:nth-child(-n+2) {
+        grid-column: span 3;
+        min-height: 139px;
+        justify-content: flex-end;
+        border-color: var(--sm-gold);
+        background-size: cover;
+        background-position: center;
+        --ai-pillar-image: url("../images/inspiration/prayer-01.jpg");
+        background-image: linear-gradient( rgba(27, 40, 31, .73), rgba(27, 40, 31, .82)), var(--ai-pillar-image);
+    }
+
+    .suggestion-card:nth-child(2) {
+        --ai-pillar-image: url("../images/inspiration/hope-02.jpg");
+    }
+
+    .suggestion-card:nth-child(-n+2):hover {
+        background-color: #365544;
+        background-image: linear-gradient( rgba(27, 40, 31, .67), rgba(27, 40, 31, .79)), var(--ai-pillar-image);
+    }
+
+    .suggestion-card:nth-child(-n+2) strong,
+    .suggestion-card:nth-child(-n+2) .suggestion-description {
+        color: var(--sm-ivory);
+    }
+
+    .suggestion-card:nth-child(-n+2) .suggestion-icon,
+    .suggestion-card:nth-child(-n+2) .suggestion-arrow {
+        color: var(--sm-champagne);
+    }
+
+    .suggestion-card strong {
+        color: var(--ai-text);
+        font-family: var(--sm-display-font);
+        font-size: 1.4rem;
+        font-weight: 600;
+        line-height: 1.1;
+    }
+
+.suggestion-description {
+    font-size: .78rem;
+    padding-right: 6px;
+    line-height: 1.5;
+}
+
+.suggestion-icon {
+    margin-bottom: 8px;
+    font-size: 1.1rem;
+}
+
+.suggestion-arrow {
+    top: 13px;
+    right: 13px;
+    font-size: .9rem;
+}
+
+/* Conversations and composer: dark green type, never pure black. */
+
+.chat-messages {
+    gap: 24px;
+}
+
+.message-avatar {
+    background: #365544;
+    border-color: #547565;
+    color: #f5e6c8;
+    border-radius: 50%;
+}
+
+.user-message .message-avatar {
+    background: #547565;
+    color: var(--sm-ivory);
+}
+
+.message-author {
+    color: var(--ai-text);
+    font-family: var(--sm-interface-font);
+    font-weight: 650;
+}
+
+.message-text {
+    color: var(--ai-text);
+    font-family: var(--sm-reading-font);
+    font-size: 1rem;
+    line-height: 1.85;
+}
+
+.user-message .message-content {
+    background: var(--ai-user-bubble);
+    border-radius: 16px 4px 16px 16px;
+}
+
+.copy-button {
+    border-radius: 7px;
+}
+
+.composer-section {
+    background: var(--ai-bg);
+    border-top: 1px solid var(--ai-border);
+    padding-top: 12px;
+}
+
+.composer-box {
+    border-radius: 15px;
+    box-shadow: var(--ai-shadow);
+    background: var(--ai-input);
+}
+
+#messageInput {
+    font-family: var(--sm-reading-font);
+    color: var(--ai-text);
+}
+
+.composer-box:focus-within {
+    border-color: #547565;
+    box-shadow: 0 0 0 3px rgba(84, 117, 101, .15);
+}
+
+.send-button {
+    color: var(--sm-ivory);
+    background: #365544;
+    border: 1px solid #547565;
+    border-radius: 50%;
+}
+
+    .send-button:hover:not(:disabled) {
+        background: #486a55;
+    }
+
+html[data-theme="dark"] .send-button {
+    background: #547565;
+}
+
+.consent-label input {
+    accent-color: #547565;
+}
+
+.privacy-notice,
+.development-notice {
+    border-radius: 0 8px 8px 0;
+}
+
+.ai-footer {
+    padding-top: 12px;
+    color: var(--ai-text);
+    font-family: var(--sm-reading-font);
+    font-size: .8rem;
+    font-weight: 500;
+    letter-spacing: 0;
+}
+
+    .ai-footer .footer-dot {
+        color: var(--ai-accent);
+    }
+
+/* Responsive adjustments; keep the mobile sidebar controls and overlays. */
+
+@media (max-width: 1100px) {
+    .ai-sanctuary-hero-copy {
+        width: 65%;
+    }
+}
+
+@media (max-width: 760px) {
+    .chat-workspace {
+        padding: 16px 14px 20px;
+    }
+
+    .ai-sanctuary-hero {
+        min-height: 320px;
+        padding: 25px;
+        border-radius: 13px;
+    }
+
+    .ai-sanctuary-hero-copy {
+        width: 100%;
+        max-width: 440px;
+    }
+
+    .ai-sanctuary-hero-photo {
+        object-position: 70% center;
+    }
+
+    .ai-sanctuary-hero::after {
+        background: linear-gradient(90deg, rgba(27,40,31,.88), rgba(27,40,31,.72));
+    }
+
+    .ai-sanctuary-hero .welcome-title {
+        font-size: clamp(2.4rem, 8.5vw, 3.4rem);
+    }
+
+    .ai-sanctuary-pillars {
+        gap: 15px;
+    }
+
+    .suggestion-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+    }
+
+    .suggestion-card,
+    .suggestion-card:nth-child(-n+2) {
+        grid-column: auto;
+        padding: 14px;
+    }
+
+        .suggestion-card strong {
+            font-size: 1.3rem;
+        }
+
+        .suggestion-card:last-child {
+            grid-column: 1 / -1;
+        }
+
+    .composer-section {
+        padding-bottom: max(14px, env(safe-area-inset-bottom));
+    }
+
+    #messageInput {
+        font-size: 16px;
+    }
+
+    .message-text {
+        font-size: .95rem;
+    }
+}
+
+@media (max-width: 360px) {
+    .suggestion-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .ai-sanctuary-hero {
+        padding: 22px;
+    }
+
+        .ai-sanctuary-hero .welcome-title {
+            font-size: 2.25rem;
+        }
+}
+/* SANCTUARY — DARK MODE ONLY */
+
+html[data-theme="dark"] {
+    --ai-bg: #302E28;
+    --ai-sidebar: #252722;
+    --ai-surface: #3A382F;
+    --ai-input: #403D33;
+    --ai-text: #FFFCF5;
+    --ai-muted: #D8D0BD;
+    --ai-accent: #D4B77C;
+    --ai-border: #514B3C;
+    --ai-hover: #454237;
+    --ai-user-bubble: #414D3D;
+    --ai-sidebar-text: #FFFCF5;
+    --ai-sidebar-muted: #D8D0BD;
+    --ai-sidebar-accent: #F5E6C8;
+    --ai-sidebar-border: #514B3C;
+}
+
+    html[data-theme="dark"] .sidebar-link.active,
+    html[data-theme="dark"] .sidebar-link:hover {
+        background: #414D3D;
+        color: #FFFCF5;
+    }
