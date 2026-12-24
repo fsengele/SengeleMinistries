@@ -27,6 +27,10 @@ namespace SengeleMinistries.Models
         public string Category { get; set; } = string.Empty;
 
         [Required]
+        [MaxLength(50)]
+        public string Context { get; set; } = "General";
+
+        [Required]
         [MaxLength(5)]
         public string Language { get; set; } = "en";
 
