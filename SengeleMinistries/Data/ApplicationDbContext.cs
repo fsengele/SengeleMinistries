@@ -29,6 +29,8 @@ namespace SengeleMinistries.Data
         public DbSet<PrayerRequest> PrayerRequests { get; set; } = null!;
 
         public DbSet<InspirationMessage> InspirationMessages { get; set; } = null!;
+        public DbSet<WeeklyBlessingDelivery> WeeklyBlessingDeliveries
+        { get; set; } = null!;
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
