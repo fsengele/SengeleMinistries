@@ -51,9 +51,26 @@ namespace SengeleMinistries.Services
 
             string? baseUrl =
                 _configuration["WeeklyBlessing:BaseUrl"];
-
             string? postalAddress =
-                _configuration["WeeklyBlessing:PostalAddress"];
+    _configuration["WeeklyBlessing:PostalAddress"];
+
+            if (string.IsNullOrWhiteSpace(postalAddress))
+            {
+                string[] addressParts =
+                {
+        _configuration["Shippo:Sender:Street1"] ?? "",
+        _configuration["Shippo:Sender:City"] ?? "",
+        _configuration["Shippo:Sender:State"] ?? "",
+        _configuration["Shippo:Sender:Zip"] ?? "",
+        _configuration["Shippo:Sender:Country"] ?? ""
+    };
+
+                if (addressParts.All(p => !string.IsNullOrWhiteSpace(p)))
+                {
+                    postalAddress = string.Join(", ",
+                        addressParts.Select(p => p.Trim()));
+                }
+            }
 
             if (!Uri.TryCreate(baseUrl, UriKind.Absolute, out var siteUri) ||
                 siteUri.Scheme != Uri.UriSchemeHttps ||
