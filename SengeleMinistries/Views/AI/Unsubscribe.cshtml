@@ -1,0 +1,335 @@
+﻿@model string
+
+@{
+    Layout = null;
+
+    bool isFrench =
+        ViewData["Language"]?.ToString() == "fr";
+
+    string status =
+        ViewData["Status"]?.ToString() ?? "Invalid";
+
+    string T(string en, string fr) =>
+        isFrench ? fr : en;
+}
+
+<!DOCTYPE html>
+
+<html lang="@(isFrench ? "fr" : "en")">
+
+<head>
+
+    <meta charset="utf-8" />
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1" />
+
+    <meta name="referrer" content="no-referrer" />
+
+    <meta name="robots" content="noindex, nofollow" />
+
+    <title>
+        @T("Weekly Blessing", "Bénédiction de la semaine")
+        | Sengele Ministries
+    </title>
+
+    <link rel="icon"
+          type="image/png"
+          href="~/images/icons/icon-192.png" />
+
+    <style>
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            padding: 30px 18px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #F7F5EF;
+            color: #365544;
+            font-family: Arial, sans-serif;
+        }
+
+        .blessing-card {
+            width: 100%;
+            max-width: 580px;
+            background: #FFFFFF;
+            border: 1px solid #E4DFD0;
+            border-radius: 16px;
+            overflow: hidden;
+            box-shadow: 0 15px 45px rgba(54, 85, 68, .09);
+        }
+
+        .blessing-header {
+            background: #365544;
+            color: #FFFFFF;
+            padding: 30px 20px;
+            text-align: center;
+        }
+
+        .blessing-logo {
+            width: 65px;
+            height: 65px;
+            object-fit: contain;
+            margin-bottom: 14px;
+            border-radius: 8px;
+        }
+
+        .blessing-brand {
+            font-size: 13px;
+            font-weight: 700;
+            letter-spacing: 3px;
+        }
+
+        .blessing-pillars {
+            font-family: Georgia, serif;
+            color: #E6D0A0;
+            font-size: 17px;
+            margin: 12px 0 0;
+        }
+
+        .blessing-image {
+            display: block;
+            width: 100%;
+            height: 190px;
+            object-fit: cover;
+        }
+
+        .blessing-content {
+            text-align: center;
+            padding: 35px 25px;
+        }
+
+            .blessing-content h1 {
+                font-family: Georgia, serif;
+                font-size: clamp(25px, 5vw, 32px);
+                font-weight: 400;
+                line-height: 1.3;
+                margin: 0 0 20px;
+                color: #365544;
+            }
+
+            .blessing-content p {
+                font-size: 15px;
+                line-height: 1.8;
+                color: #536653;
+            }
+
+        .blessing-button {
+            display: inline-block;
+            width: 100%;
+            padding: 15px 22px;
+            margin-top: 15px;
+            border: 0;
+            border-radius: 6px;
+            background: #365544;
+            color: #FFFFFF;
+            text-decoration: none;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background .2s;
+        }
+
+            .blessing-button:hover {
+                background: #294437;
+            }
+
+        .blessing-return {
+            display: inline-block;
+            color: #365544;
+            margin-top: 22px;
+            text-decoration: underline;
+            font-size: 14px;
+        }
+
+        .blessing-footer {
+            background: #F7F5EF;
+            padding: 20px;
+            border-top: 1px solid #E4DFD0;
+            text-align: center;
+        }
+
+            .blessing-footer p {
+                font-family: Georgia, serif;
+                font-style: italic;
+                font-size: 19px;
+                line-height: 1.5;
+                color: #365544;
+                margin: 8px 0 16px;
+            }
+
+            .blessing-footer small {
+                color: #657563;
+                font-size: 12px;
+            }
+    </style>
+
+</head>
+
+<body>
+
+    <main class="blessing-card">
+
+        <header class="blessing-header">
+
+            <img src="~/images/icons/icon-192.png"
+                 alt="Sengele Ministries"
+                 class="blessing-logo" />
+
+            <div class="blessing-brand">
+                SENGELE MINISTRIES
+            </div>
+
+            <p class="blessing-pillars">
+
+                @T(
+                    "Prayer · Hope",
+                    "Prière · Espérance")
+
+            </p>
+
+        </header>
+
+        <img src="~/images/inspiration/hope-02.jpg"
+             class="blessing-image"
+             alt="@T(
+                 "Olive leaves after the rain",
+                 "Feuilles d'olivier après la pluie")" />
+
+        <section class="blessing-content">
+
+            @if (status == "Confirm")
+            {
+                <h1>
+                    @T(
+                        "Manage your subscription",
+                        "Gérer votre abonnement")
+                </h1>
+
+                <p>
+                    @T(
+                        "Would you like to stop receiving the weekly blessing from Sengele Ministries?",
+                        "Souhaitez-vous ne plus recevoir la bénédiction de la semaine de Sengele Ministries ?")
+                </p>
+
+                <p>
+                    @T(
+                        "Your membership and access to our ministry will remain unchanged.",
+                        "Votre compte et votre accès au ministère resteront inchangés.")
+                </p>
+
+                <form asp-controller="WeeklyBlessing"
+                      asp-action="Unsubscribe"
+                      asp-antiforgery="true"
+                      method="post">
+
+                    <input type="hidden"
+                           name="token"
+                           value="@Model" />
+
+                    <button type="submit"
+                            class="blessing-button">
+
+                        @T(
+                            "Confirm unsubscribe",
+                            "Confirmer le désabonnement")
+
+                    </button>
+
+                </form>
+            }
+
+            else if (status == "Success")
+            {
+                <h1>
+                    @T(
+                        "Unsubscription confirmed",
+                        "Désabonnement confirmé")
+                </h1>
+
+                <p>
+                    @T(
+                        "You will no longer receive weekly blessing emails.",
+                        "Vous ne recevrez plus les emails de bénédiction hebdomadaire.")
+                </p>
+
+                <p>
+                    @T(
+                        "You are always welcome in the Sengele Ministries community.",
+                        "Vous êtes toujours le bienvenu dans la communauté de Sengele Ministries.")
+                </p>
+
+                <p>
+                    @T(
+                        "You can subscribe again from your member profile.",
+                        "Vous pouvez vous réabonner depuis votre profil membre.")
+                </p>
+            }
+
+            else if (status == "Inactive")
+            {
+                <h1>
+                    @T(
+                        "Subscription inactive",
+                        "Abonnement inactif")
+                </h1>
+
+                <p>
+                    @T(
+                        "This subscription is no longer active.",
+                        "Cet abonnement n'est plus actif.")
+                </p>
+            }
+
+            else
+            {
+                <h1>
+                    @T(
+                        "Link unavailable",
+                        "Lien indisponible")
+                </h1>
+
+                <p>
+                    @T(
+                        "You can manage your weekly blessing preferences from your member profile.",
+                        "Vous pouvez gérer vos préférences de bénédiction hebdomadaire depuis votre profil membre.")
+                </p>
+            }
+
+            <a asp-controller="Home"
+               asp-action="Index"
+               class="blessing-return">
+
+                @T(
+                    "Return to Sengele Ministries",
+                    "Retour à Sengele Ministries")
+
+            </a>
+
+        </section>
+
+        <footer class="blessing-footer">
+
+            <p>
+                @T(
+                    "After the storm, there is life.",
+                    "Après la tempête, il y a la vie.")
+            </p>
+
+            <small>
+                © @DateTime.UtcNow.Year Sengele Ministries
+            </small>
+
+        </footer>
+
+    </main>
+
+</body>
+
+</html>
