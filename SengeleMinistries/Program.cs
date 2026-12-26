@@ -192,6 +192,14 @@ builder.Services
     .RemoveAllLoggers();
 builder.Services.AddHostedService<InspirationBackgroundService>();
 
+// ==========================================
+// WEEKLY BLESSING SERVICES
+// ==========================================
+
+builder.Services.AddScoped<WeeklyBlessingService>();
+
+builder.Services.AddHostedService<WeeklyBlessingBackgroundService>();
+
 
 // =========================================================
 // AI RATE LIMITING
