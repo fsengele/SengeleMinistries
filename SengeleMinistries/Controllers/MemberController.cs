@@ -49,7 +49,8 @@ namespace SengeleMinistries.Controllers
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Register(
-            RegistrationViewModel model)
+            RegistrationViewModel model,
+            [FromForm] bool weeklyBlessingSubscribed = false)
         {
             if (!ModelState.IsValid)
             {
@@ -91,6 +92,18 @@ namespace SengeleMinistries.Controllers
                 LastName = model.LastName,
                 Email = model.Email,
                 CreatedAt = DateTime.UtcNow,
+
+                // Weekly blessing: explicit opt-in at registration.
+                WeeklyBlessingSubscribed = weeklyBlessingSubscribed,
+
+                WeeklyBlessingLanguage = weeklyBlessingSubscribed
+                    ? (System.Globalization.CultureInfo.CurrentUICulture
+                        .TwoLetterISOLanguageName == "fr" ? "fr" : "en")
+                    : null,
+
+                WeeklyBlessingSubscribedAtUtc = weeklyBlessingSubscribed
+                    ? DateTime.UtcNow
+                    : null,
 
                 EmailConfirmed = false,
 
@@ -943,6 +956,100 @@ namespace SengeleMinistries.Controllers
 
             return View(member);
         }
+        // ==========================================
+        // UPDATE WEEKLY BLESSING PREFERENCES
+        // ==========================================
+
+        [HttpPost]
+        [Authorize]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> UpdateWeeklyBlessingPreferences(
+            [FromForm] bool weeklyBlessingSubscribed = false,
+            [FromForm] string? weeklyBlessingLanguage = null)
+        {
+            bool isFrench =
+                System.Globalization.CultureInfo.CurrentUICulture
+                    .TwoLetterISOLanguageName == "fr";
+
+            string T(string en, string fr) =>
+                isFrench ? fr : en;
+
+            var memberIdClaim = User.FindFirst("MemberId");
+
+            if (memberIdClaim == null ||
+                !int.TryParse(memberIdClaim.Value, out int memberId))
+            {
+                return RedirectToAction("Login");
+            }
+
+            var member = await _db.Members
+                .FirstOrDefaultAsync(m => m.Id == memberId);
+
+            if (member == null)
+            {
+                return NotFound();
+            }
+
+            // VALIDATE LANGUAGE
+
+            string language =
+                weeklyBlessingLanguage?.Trim().ToLowerInvariant()
+                ?? (isFrench ? "fr" : "en");
+
+            if (!ModelState.IsValid ||
+                (language != "fr" && language != "en"))
+            {
+                TempData["ErrorMessage"] = T(
+                    "Invalid subscription preferences.",
+                    "Préférences d'abonnement invalides.");
+
+                return RedirectToAction("Profile");
+            }
+
+            // EMAIL CONFIRMATION REQUIRED
+
+            if (weeklyBlessingSubscribed && !member.EmailConfirmed)
+            {
+                TempData["ErrorMessage"] = T(
+                    "Please confirm your email address first.",
+                    "Veuillez d'abord confirmer votre adresse email.");
+
+                return RedirectToAction("Profile");
+            }
+
+            // SUBSCRIPTION
+
+            if (weeklyBlessingSubscribed)
+            {
+                if (!member.WeeklyBlessingSubscribed)
+                {
+                    member.WeeklyBlessingSubscribedAtUtc =
+                        DateTime.UtcNow;
+
+                    member.WeeklyBlessingUnsubscribeTokenHash = null;
+                }
+
+                member.WeeklyBlessingSubscribed = true;
+            }
+            else
+            {
+                // UNSUBSCRIBE
+
+                member.WeeklyBlessingSubscribed = false;
+                member.WeeklyBlessingSubscribedAtUtc = null;
+                member.WeeklyBlessingUnsubscribeTokenHash = null;
+            }
+
+            member.WeeklyBlessingLanguage = language;
+
+            await _db.SaveChangesAsync();
+
+            TempData["SuccessMessage"] = T(
+                "Your weekly blessing preferences have been saved.",
+                "Vos préférences de la Bénédiction de la semaine ont été enregistrées.");
+
+            return RedirectToAction("Profile");
+        }
 
         // ==========================================
         // EDIT PROFILE - GET
@@ -1019,9 +1126,54 @@ namespace SengeleMinistries.Controllers
             // UPDATE PERSONAL INFORMATION
             // ==========================================
 
+            // Validate a changed email before saving profile updates.
+            string newEmail = model.Email?.Trim() ?? string.Empty;
+
+            if (string.IsNullOrWhiteSpace(newEmail) ||
+                !new System.ComponentModel.DataAnnotations.EmailAddressAttribute()
+                    .IsValid(newEmail))
+            {
+                ModelState.AddModelError(
+                    "Email",
+                    "Invalid email address / Adresse email invalide.");
+
+                return View(member);
+            }
+
+            bool emailChanged = !string.Equals(
+                member.Email,
+                newEmail,
+                StringComparison.Ordinal);
+
+            if (emailChanged)
+            {
+                bool emailExists = await _db.Members.AnyAsync(
+                    m => m.Id != member.Id &&
+                         m.Email == newEmail);
+
+                if (emailExists)
+                {
+                    ModelState.AddModelError(
+                        "Email",
+                        "This email address is already in use. / Cette adresse email est déjà utilisée.");
+
+                    return View(member);
+                }
+
+                // Keep subscription preferences, but require confirmation
+                // of the new recipient address before any weekly email.
+                member.Email = newEmail;
+                member.EmailConfirmed = false;
+                member.EmailConfirmationToken = null;
+                member.EmailConfirmationTokenExpiresAt = null;
+
+                member.PasswordResetToken = null;
+                member.PasswordResetTokenExpiresAt = null;
+                member.WeeklyBlessingUnsubscribeTokenHash = null;
+            }
+
             member.FirstName = model.FirstName;
             member.LastName = model.LastName;
-            member.Email = model.Email;
             member.Phone = model.Phone;
             member.DateOfBirth = model.DateOfBirth;
             member.StreetAddress = model.StreetAddress;
@@ -1122,6 +1274,15 @@ namespace SengeleMinistries.Controllers
             // ==========================================
 
             await _db.SaveChangesAsync();
+
+            if (emailChanged)
+            {
+                TempData["SuccessMessage"] =
+                    "Please confirm your new email address. / " +
+                    "Veuillez confirmer votre nouvelle adresse email.";
+
+                return RedirectToAction("ResendConfirmation");
+            }
 
 
             TempData["SuccessMessage"] =
