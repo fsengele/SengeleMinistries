@@ -20,18 +20,18 @@
          data-language="@(isFrench ? "fr" : "en")"
          data-endpoint="@Url.Action("Latest", "Inspiration")"
          data-interval="20000"
-         aria-label="@T("Spiritual inspiration", "Inspiration spirituelle")"
+         aria-label="@T("Daily Blessing", "Bénédiction du jour")"
          hidden>
 
     <div class="sm-inspiration-header">
 
         <span class="sm-inspiration-brand">
             <span aria-hidden="true">✦</span>
-            SENGELE INTELLIGENCE
+            Sengele Intelligence
         </span>
 
         <span class="sm-inspiration-label">
-            @T("DAILY INSPIRATION", "INSPIRATION DU JOUR")
+            @T("DAILY BLESSING", "BÉNÉDICTION DU JOUR")
         </span>
 
     </div>
@@ -74,7 +74,9 @@
                 data-inspiration-toggle
                 data-pause-label="@T("Pause", "Pause")"
                 data-play-label="@T("Play", "Reprendre")">
+
             @T("Pause", "Pause")
+
         </button>
 
         <button type="button"
@@ -90,8 +92,8 @@
 
         <small class="sm-inspiration-disclaimer">
             @T(
-                "AI-generated inspiration",
-                "Inspiration générée par l'IA")
+                "AI-generated message",
+                "Message généré par l'IA")
         </small>
 
         <a class="sm-inspiration-link"
@@ -99,8 +101,8 @@
            asp-action="Index">
 
             @T(
-                "Explore all inspirations",
-                "Toutes les inspirations")
+                "Sanctuary of Hope",
+                "Sanctuaire de l'espérance")
 
             <span aria-hidden="true">→</span>
 

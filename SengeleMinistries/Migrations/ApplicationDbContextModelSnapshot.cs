@@ -201,6 +201,20 @@ namespace SengeleMinistries.Migrations
                     b.Property<string>("StreetAddress")
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<string>("WeeklyBlessingLanguage")
+                        .HasMaxLength(5)
+                        .HasColumnType("nvarchar(5)");
+
+                    b.Property<bool>("WeeklyBlessingSubscribed")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime?>("WeeklyBlessingSubscribedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("WeeklyBlessingUnsubscribeTokenHash")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
                     b.Property<string>("ZipCode")
                         .HasColumnType("nvarchar(max)");
 
@@ -702,6 +716,58 @@ namespace SengeleMinistries.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("VolunteerApplications");
+                });
+
+            modelBuilder.Entity("SengeleMinistries.Models.WeeklyBlessingDelivery", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("InspirationMessageId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Language")
+                        .IsRequired()
+                        .HasMaxLength(5)
+                        .HasColumnType("nvarchar(5)");
+
+                    b.Property<int>("MemberId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("SentAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<DateTime>("SubscriptionStartedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("UnsubscribeTokenHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<DateTime>("WeekStart")
+                        .HasColumnType("date");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UnsubscribeTokenHash")
+                        .IsUnique();
+
+                    b.HasIndex("MemberId", "WeekStart")
+                        .IsUnique();
+
+                    b.ToTable("WeeklyBlessingDeliveries");
                 });
 
             modelBuilder.Entity("SengeleMinistries.Models.OrderItem", b =>
