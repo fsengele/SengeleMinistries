@@ -26,6 +26,10 @@ namespace SengeleMinistries.Controllers
             _db = db;
         }
 
+        // ==========================================
+        // CURRENT LANGUAGE
+        // ==========================================
+
         private static string GetLanguage()
         {
             return CultureInfo.CurrentUICulture
@@ -35,7 +39,24 @@ namespace SengeleMinistries.Controllers
         }
 
         // ==========================================
-        // DEDICATED INSPIRATION PAGE
+        // SEATTLE TIME ZONE
+        // ==========================================
+
+        private static TimeZoneInfo GetSeattleTimeZone()
+        {
+            if (TimeZoneInfo.TryFindSystemTimeZoneById(
+                "America/Los_Angeles",
+                out var timeZone))
+            {
+                return timeZone;
+            }
+
+            return TimeZoneInfo.FindSystemTimeZoneById(
+                "Pacific Standard Time");
+        }
+
+        // ==========================================
+        // DAILY SPIRITUAL INSPIRATION PAGE
         // ==========================================
 
         [HttpGet("")]
@@ -46,6 +67,30 @@ namespace SengeleMinistries.Controllers
         {
             string language = GetLanguage();
 
+            DateTime now = DateTime.UtcNow;
+
+            TimeZoneInfo seattleTimeZone =
+                GetSeattleTimeZone();
+
+            DateTime today =
+                TimeZoneInfo.ConvertTimeFromUtc(
+                    now,
+                    seattleTimeZone).Date;
+
+            DateTime startUtc =
+                TimeZoneInfo.ConvertTimeToUtc(
+                    DateTime.SpecifyKind(
+                        today,
+                        DateTimeKind.Unspecified),
+                    seattleTimeZone);
+
+            DateTime endUtc =
+                TimeZoneInfo.ConvertTimeToUtc(
+                    DateTime.SpecifyKind(
+                        today.AddDays(1),
+                        DateTimeKind.Unspecified),
+                    seattleTimeZone);
+
             var query = _db.InspirationMessages
                 .AsNoTracking()
                 .Where(m =>
@@ -53,30 +98,81 @@ namespace SengeleMinistries.Controllers
                     m.IsApproved &&
                     m.IsPublished &&
                     m.PublishedAt != null &&
-                    m.PublishedAt <= DateTime.UtcNow);
+                    m.PublishedAt <= now);
 
-            if (string.Equals(category, "Prayer",
+            // ==========================================
+            // CHECK TODAY'S BLESSINGS
+            // ==========================================
+
+            bool hasTodayMessages = await query
+                .AnyAsync(m =>
+                    m.PublishedAt >= startUtc &&
+                    m.PublishedAt < endUtc,
+                    cancellationToken);
+
+            // Keep yesterday's messages temporarily
+            // until today's first message is available.
+
+            if (!hasTodayMessages)
+            {
+                endUtc = startUtc;
+
+                startUtc =
+                    TimeZoneInfo.ConvertTimeToUtc(
+                        DateTime.SpecifyKind(
+                            today.AddDays(-1),
+                            DateTimeKind.Unspecified),
+                        seattleTimeZone);
+            }
+
+            query = query.Where(m =>
+                m.PublishedAt >= startUtc &&
+                m.PublishedAt < endUtc);
+
+            // ==========================================
+            // PRAYER AND HOPE FILTERS
+            // ==========================================
+
+            if (string.Equals(
+                category,
+                "Prayer",
                 StringComparison.OrdinalIgnoreCase))
             {
-                query = query.Where(m => m.Category == "Prayer");
+                query = query.Where(
+                    m => m.Category == "Prayer");
             }
-            else if (string.Equals(category, "Hope",
+            else if (string.Equals(
+                category,
+                "Hope",
                 StringComparison.OrdinalIgnoreCase))
             {
-                query = query.Where(m => m.Category == "Hope");
+                query = query.Where(
+                    m => m.Category == "Hope");
             }
+
+            // ==========================================
+            // DISPLAY DAILY BLESSINGS
+            // ==========================================
 
             var messages = await query
                 .OrderByDescending(m => m.PublishedAt)
                 .ThenByDescending(m => m.Id)
-                .Take(60)
+                .Take(12)
                 .ToListAsync(cancellationToken);
+
+            ViewData["InspirationDate"] =
+                hasTodayMessages
+                    ? today
+                    : today.AddDays(-1);
+
+            ViewData["IsToday"] = hasTodayMessages;
 
             return View(messages);
         }
 
         // ==========================================
         // CONTEXTUAL INSPIRATION MESSAGES
+        // HOME, ABOUT, MESSAGES, DONATE, ETC.
         // ==========================================
 
         [HttpGet("Latest")]
