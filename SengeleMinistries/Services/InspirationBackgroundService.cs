@@ -1,5 +1,4 @@
-﻿
-using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.EntityFrameworkCore;
 using SengeleMinistries.Data;
 
 namespace SengeleMinistries.Services
@@ -27,6 +26,8 @@ namespace SengeleMinistries.Services
         };
 
         private readonly Dictionary<string, DateTime> _nextAttempt = new();
+
+        private DateTime _nextCleanupUtc = DateTime.MinValue;
 
         public InspirationBackgroundService(
             IServiceScopeFactory scopeFactory,
@@ -61,6 +62,14 @@ namespace SengeleMinistries.Services
                             await GenerateInspirationsAsync(
                                 stoppingToken);
                         }
+
+                        if (_configuration.GetValue<bool>(
+                                "AI:Inspiration:CleanupEnabled") &&
+                            DateTime.UtcNow >= _nextCleanupUtc)
+                        {
+                            await CleanupOldInspirationsAsync(
+                                stoppingToken);
+                        }
                     }
                     catch (OperationCanceledException)
                         when (stoppingToken.IsCancellationRequested)
@@ -87,6 +96,125 @@ namespace SengeleMinistries.Services
 
             _logger.LogInformation(
                 "Inspiration background service stopped.");
+        }
+
+        // ==========================================
+        // RETENTION OF OLD AI-GENERATED INSPIRATIONS
+        // ==========================================
+
+        private async Task CleanupOldInspirationsAsync(
+            CancellationToken cancellationToken)
+        {
+            // Retry on a later cycle if the weekly sender is busy
+            // or if the database is temporarily unavailable.
+            _nextCleanupUtc = DateTime.UtcNow.AddMinutes(5);
+
+            int retentionDays = Math.Clamp(
+                _configuration.GetValue<int>(
+                    "AI:Inspiration:RetentionDays", 30),
+                7,
+                365);
+
+            DateTime now = DateTime.UtcNow;
+            DateTime cutoff = now.AddDays(-retentionDays);
+
+            await using var scope =
+                _scopeFactory.CreateAsyncScope();
+
+            var db = scope.ServiceProvider
+                .GetRequiredService<ApplicationDbContext>();
+
+            await db.Database.OpenConnectionAsync(
+                cancellationToken);
+
+            try
+            {
+                await using var command =
+                    db.Database.GetDbConnection().CreateCommand();
+
+                // Use the same SQL Server lock as the weekly
+                // sender so a message cannot be deleted while
+                // the weekly service is selecting or sending it.
+                command.CommandText = """
+                    DECLARE @result int;
+
+                    EXEC @result = sp_getapplock
+                        @Resource = @resource,
+                        @LockMode = 'Exclusive',
+                        @LockOwner = 'Session',
+                        @LockTimeout = 0;
+
+                    SELECT @result;
+                    """;
+
+                var parameter = command.CreateParameter();
+                parameter.ParameterName = "@resource";
+                parameter.Value = "SengeleWeeklyBlessing";
+                command.Parameters.Add(parameter);
+
+                var result = await command.ExecuteScalarAsync(
+                    cancellationToken);
+
+                if (result == null ||
+                    result == DBNull.Value ||
+                    Convert.ToInt32(result) < 0)
+                {
+                    return;
+                }
+
+                try
+                {
+                    // Preserve manually written content, unpublished
+                    // drafts, delivery history and the five most
+                    // recent published AI messages per language,
+                    // context and category, even during an AI outage.
+                    int deleted = await db.InspirationMessages
+                        .Where(m =>
+                            m.IsAIGenerated &&
+                            m.IsApproved &&
+                            m.IsPublished &&
+                            m.PublishedAt != null &&
+                            m.CreatedAt < cutoff &&
+                            m.PublishedAt < cutoff &&
+                            !db.WeeklyBlessingDeliveries.Any(d =>
+                                d.InspirationMessageId == m.Id) &&
+                            db.InspirationMessages.Count(newer =>
+                                newer.Language == m.Language &&
+                                newer.Context == m.Context &&
+                                newer.Category == m.Category &&
+                                newer.IsAIGenerated &&
+                                newer.IsApproved &&
+                                newer.IsPublished &&
+                                newer.PublishedAt != null &&
+                                newer.PublishedAt <= now &&
+                                (newer.PublishedAt > m.PublishedAt ||
+                                    (newer.PublishedAt == m.PublishedAt &&
+                                     newer.Id > m.Id))) >= 5)
+                        .ExecuteDeleteAsync(cancellationToken);
+
+                    _nextCleanupUtc = DateTime.UtcNow.AddDays(1);
+
+                    _logger.LogInformation(
+                        "Inspiration cleanup completed. Deleted: {Deleted}, RetentionDays: {RetentionDays}",
+                        deleted,
+                        retentionDays);
+                }
+                finally
+                {
+                    command.CommandText = """
+                        EXEC sp_releaseapplock
+                            @Resource = @resource,
+                            @LockOwner = 'Session';
+                        """;
+
+                    await command.ExecuteNonQueryAsync(
+                        CancellationToken.None);
+                }
+            }
+            finally
+            {
+                await db.Database.CloseConnectionAsync();
+            }
         }
 
         private async Task GenerateInspirationsAsync(
