@@ -1,4 +1,3 @@
-
 using Microsoft.EntityFrameworkCore;
 using SengeleMinistries.Models;
 
@@ -29,8 +28,13 @@ namespace SengeleMinistries.Data
         public DbSet<PrayerRequest> PrayerRequests { get; set; } = null!;
 
         public DbSet<InspirationMessage> InspirationMessages { get; set; } = null!;
-        public DbSet<WeeklyBlessingDelivery> WeeklyBlessingDeliveries
-        { get; set; } = null!;
+
+        public DbSet<WeeklyBlessingDelivery> WeeklyBlessingDeliveries { get; set; } = null!;
+
+        public DbSet<CommunityProfile> CommunityProfiles { get; set; } = null!;
+
+        public DbSet<CommunityFriendship> CommunityFriendships { get; set; } = null!;
+
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -159,6 +163,85 @@ namespace SengeleMinistries.Data
                     m.IsPublished,
                     m.IsApproved,
                     m.PublishedAt
+                });
+
+            // ==========================================
+            // SENGELE GLOBAL COMMUNITY
+            // MEMBER PROFILE RELATIONSHIP
+            // ==========================================
+
+            modelBuilder.Entity<CommunityProfile>()
+                .HasOne(p => p.Member)
+                .WithOne()
+                .HasForeignKey<CommunityProfile>(
+                    p => p.MemberId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            // ==========================================
+            // COMMUNITY GEOGRAPHIC SEARCH INDEX
+            // ==========================================
+
+            modelBuilder.Entity<CommunityProfile>()
+                .HasIndex(p => new
+                {
+                    p.IsDiscoverable,
+                    p.CountryCode,
+                    p.State,
+                    p.City
+                });
+            // ==========================================
+            // COMMUNITY FRIENDSHIP RELATIONSHIPS
+            // ==========================================
+
+            modelBuilder.Entity<CommunityFriendship>()
+                .HasOne<CommunityProfile>()
+                .WithMany()
+                .HasForeignKey(f => f.MemberOneId)
+                .OnDelete(DeleteBehavior.NoAction);
+
+            modelBuilder.Entity<CommunityFriendship>()
+                .HasOne<CommunityProfile>()
+                .WithMany()
+                .HasForeignKey(f => f.MemberTwoId)
+                .OnDelete(DeleteBehavior.NoAction);
+
+            // ==========================================
+            // COMMUNITY FRIENDSHIP INDEXES
+            // ==========================================
+
+            modelBuilder.Entity<CommunityFriendship>()
+                .HasIndex(f => new
+                {
+                    f.MemberOneId,
+                    f.Status
+                });
+
+            modelBuilder.Entity<CommunityFriendship>()
+                .HasIndex(f => new
+                {
+                    f.MemberTwoId,
+                    f.Status
+                });
+
+            // ==========================================
+            // COMMUNITY FRIENDSHIP VALIDATION
+            // ==========================================
+
+            modelBuilder.Entity<CommunityFriendship>()
+                .ToTable(table =>
+                {
+                    table.HasCheckConstraint(
+                        "CK_CommunityFriendship_MemberOrder",
+                        "[MemberOneId] < [MemberTwoId]");
+
+                    table.HasCheckConstraint(
+                        "CK_CommunityFriendship_Requester",
+                        "[RequestedByMemberId] = [MemberOneId] OR " +
+                        "[RequestedByMemberId] = [MemberTwoId]");
+
+                    table.HasCheckConstraint(
+                        "CK_CommunityFriendship_Status",
+                        "[Status] IN ('Pending', 'Accepted', 'Declined')");
                 });
         }
     }
