@@ -22,6 +22,110 @@ namespace SengeleMinistries.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
+            modelBuilder.Entity("SengeleMinistries.Models.CommunityFriendship", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("MemberOneId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("MemberTwoId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("RequestedByMemberId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("RespondedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<DateTime?>("UpdatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("MemberOneId", "MemberTwoId")
+                        .IsUnique();
+
+                    b.HasIndex("MemberOneId", "Status");
+
+                    b.HasIndex("MemberTwoId", "Status");
+
+                    b.ToTable("CommunityFriendships", t =>
+                        {
+                            t.HasCheckConstraint("CK_CommunityFriendship_MemberOrder", "[MemberOneId] < [MemberTwoId]");
+
+                            t.HasCheckConstraint("CK_CommunityFriendship_Requester", "[RequestedByMemberId] = [MemberOneId] OR [RequestedByMemberId] = [MemberTwoId]");
+
+                            t.HasCheckConstraint("CK_CommunityFriendship_Status", "[Status] IN ('Pending', 'Accepted', 'Declined')");
+                        });
+                });
+
+            modelBuilder.Entity("SengeleMinistries.Models.CommunityProfile", b =>
+                {
+                    b.Property<int>("MemberId")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("AllowFriendRequests")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Bio")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<string>("City")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("CountryCode")
+                        .HasMaxLength(2)
+                        .HasColumnType("nvarchar(2)");
+
+                    b.Property<string>("DisplayName")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("nvarchar(80)");
+
+                    b.Property<bool>("IsDiscoverable")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime>("JoinedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("PreferredLanguage")
+                        .IsRequired()
+                        .HasMaxLength(5)
+                        .HasColumnType("nvarchar(5)");
+
+                    b.Property<string>("ProfileImageUrl")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<string>("State")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTime?>("UpdatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("MemberId");
+
+                    b.HasIndex("IsDiscoverable", "CountryCode", "State", "City");
+
+                    b.ToTable("CommunityProfiles");
+                });
+
             modelBuilder.Entity("SengeleMinistries.Models.ContactMessage", b =>
                 {
                     b.Property<int>("Id")
@@ -768,6 +872,32 @@ namespace SengeleMinistries.Migrations
                         .IsUnique();
 
                     b.ToTable("WeeklyBlessingDeliveries");
+                });
+
+            modelBuilder.Entity("SengeleMinistries.Models.CommunityFriendship", b =>
+                {
+                    b.HasOne("SengeleMinistries.Models.CommunityProfile", null)
+                        .WithMany()
+                        .HasForeignKey("MemberOneId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.HasOne("SengeleMinistries.Models.CommunityProfile", null)
+                        .WithMany()
+                        .HasForeignKey("MemberTwoId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("SengeleMinistries.Models.CommunityProfile", b =>
+                {
+                    b.HasOne("SengeleMinistries.Models.Member", "Member")
+                        .WithOne()
+                        .HasForeignKey("SengeleMinistries.Models.CommunityProfile", "MemberId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Member");
                 });
 
             modelBuilder.Entity("SengeleMinistries.Models.OrderItem", b =>
