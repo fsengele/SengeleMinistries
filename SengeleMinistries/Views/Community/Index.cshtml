@@ -1,0 +1,518 @@
+﻿@using System.Globalization
+@model SengeleMinistries.Models.CommunityProfile
+
+@{
+    bool isFrench =
+        CultureInfo.CurrentUICulture
+            .TwoLetterISOLanguageName == "fr";
+
+    string T(string en, string fr) =>
+        isFrench ? fr : en;
+
+    ViewData["Title"] = "Sengele Global Community";
+
+    string initial =
+        string.IsNullOrWhiteSpace(Model.DisplayName)
+            ? "?"
+            : StringInfo.GetNextTextElement(
+                Model.DisplayName.Trim()).ToUpper();
+
+    string countryName = Model.CountryCode ?? "";
+
+    if (!string.IsNullOrWhiteSpace(Model.CountryCode))
+    {
+        try
+        {
+            countryName =
+                new RegionInfo(Model.CountryCode).DisplayName;
+        }
+        catch (ArgumentException)
+        {
+            countryName = Model.CountryCode;
+        }
+    }
+
+    string location = string.Join(", ",
+        new[] { Model.City, Model.State, countryName }
+            .Where(s => !string.IsNullOrWhiteSpace(s)));
+}
+
+<style>
+
+    .sm-community-page {
+        background: #F7F5EF;
+        color: #365544;
+        padding: 35px 18px 70px;
+        min-height: 80vh;
+    }
+
+    .sm-community-container {
+        max-width: 1250px;
+        margin: 0 auto;
+    }
+
+    .sm-community-welcome {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+        background: #365544;
+        border-radius: 15px;
+        overflow: hidden;
+        margin-bottom: 30px;
+    }
+
+    .sm-community-welcome-content {
+        padding: clamp(25px, 5vw, 50px);
+        align-self: center;
+        color: #FFFFFF;
+    }
+
+    .sm-community-brand {
+        color: #E6D0A0;
+        font-weight: 700;
+        font-size: 12px;
+        letter-spacing: 2.5px;
+    }
+
+    .sm-community-welcome h1 {
+        font-family: Georgia, serif;
+        font-size: clamp(30px, 5vw, 45px);
+        font-weight: 400;
+        color: #FFFFFF;
+        line-height: 1.2;
+        margin: 18px 0;
+    }
+
+    .sm-community-welcome p {
+        line-height: 1.8;
+        color: #F7F5EF;
+    }
+
+    .sm-community-welcome-photo {
+        width: 100%;
+        height: 100%;
+        min-height: 260px;
+        object-fit: cover;
+    }
+
+    .sm-community-layout {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+        gap: 25px;
+        align-items: start;
+    }
+
+    .sm-community-panel {
+        background: #FFFFFF;
+        border: 1px solid #E3E0D5;
+        padding: 25px;
+        border-radius: 12px;
+    }
+
+    .sm-community-profile {
+        text-align: center;
+    }
+
+    .sm-community-avatar {
+        width: 90px;
+        height: 90px;
+        background: #E3EBDE;
+        color: #365544;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-family: Georgia, serif;
+        font-size: 38px;
+        margin: 0 auto 15px;
+    }
+
+    .sm-community-profile h2 {
+        font-family: Georgia, serif;
+        color: #365544;
+        font-weight: 400;
+        margin: 10px 0;
+        overflow-wrap: anywhere;
+    }
+
+    .sm-community-location {
+        font-size: 14px;
+        color: #657563;
+        overflow-wrap: anywhere;
+    }
+
+    .sm-community-bio {
+        padding: 20px 0;
+        line-height: 1.8;
+        color: #536653;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+    }
+
+    .sm-community-edit {
+        display: inline-block;
+        width: 100%;
+        box-sizing: border-box;
+        background: #365544;
+        color: #FFFFFF;
+        text-decoration: none;
+        text-align: center;
+        padding: 12px 20px;
+        border-radius: 6px;
+        margin: 15px 0;
+    }
+
+        .sm-community-edit:hover {
+            background: #294437;
+            color: #FFFFFF;
+        }
+
+    .sm-community-settings {
+        text-align: left;
+        border-top: 1px solid #E3E0D5;
+        margin-top: 15px;
+        padding-top: 15px;
+    }
+
+    .sm-community-setting {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 15px;
+        padding: 12px 0;
+        font-size: 13px;
+        color: #365544;
+    }
+
+    .sm-community-status {
+        background: #EAF0E7;
+        color: #365544;
+        padding: 5px 10px;
+        border-radius: 5px;
+        font-size: 12px;
+    }
+
+    .sm-community-panel h3 {
+        font-family: Georgia, serif;
+        font-size: 25px;
+        font-weight: 400;
+        color: #365544;
+        margin: 0 0 20px;
+    }
+
+    .sm-community-resource {
+        display: block;
+        border: 1px solid #E3E0D5;
+        border-radius: 9px;
+        overflow: hidden;
+        text-decoration: none;
+        color: #365544;
+        margin-bottom: 18px;
+    }
+
+        .sm-community-resource:hover {
+            border-color: #789278;
+            color: #365544;
+        }
+
+        .sm-community-resource img {
+            display: block;
+            width: 100%;
+            height: 150px;
+            object-fit: cover;
+        }
+
+    .sm-community-resource-content {
+        padding: 18px;
+    }
+
+    .sm-community-resource h4 {
+        font-family: Georgia, serif;
+        font-size: 22px;
+        font-weight: 400;
+        color: #365544;
+        margin: 0 0 10px;
+    }
+
+    .sm-community-resource p {
+        font-size: 14px;
+        line-height: 1.6;
+        margin: 0;
+        color: #536653;
+    }
+
+    .sm-community-verse {
+        background: #EAF0E7;
+        border-left: 4px solid #D4B77C;
+        padding: 25px;
+        border-radius: 6px;
+        margin-top: 25px;
+    }
+
+        .sm-community-verse p {
+            font-family: Georgia, serif;
+            color: #365544;
+            font-size: 20px;
+            line-height: 1.6;
+        }
+
+        .sm-community-verse small {
+            color: #536653;
+            font-weight: 600;
+        }
+
+    .sm-community-success {
+        background: #EAF0E7;
+        color: #365544;
+        padding: 18px;
+        border-radius: 8px;
+        margin-bottom: 22px;
+    }
+</style>
+
+<main class="sm-community-page">
+
+    <div class="sm-community-container">
+
+        <!-- WELCOME -->
+
+        <header class="sm-community-welcome">
+
+            <div class="sm-community-welcome-content">
+
+                <span class="sm-community-brand">
+                    SENGELE GLOBAL COMMUNITY
+                </span>
+
+                <h1>
+
+                    @T("Welcome", "Bienvenue"),
+                    @Model.DisplayName
+
+                </h1>
+
+                <p>
+
+                    @T(
+                        "One Family. Many Nations.",
+                        "Une famille. Plusieurs nations.")
+
+                </p>
+
+                <p>
+
+                    @T(
+                        "United in Jesus Christ through prayer, hope and fellowship.",
+                        "Unis en Jésus-Christ par la prière, l'espérance et la communion fraternelle.")
+
+                </p>
+
+            </div>
+
+            <img src="~/images/inspiration/hope-01.jpg"
+                 class="sm-community-welcome-photo"
+                 alt="@T("Peaceful waters", "Eaux paisibles")" />
+
+        </header>
+
+        @if (TempData["CommunitySuccess"] is string success)
+        {
+            <div class="sm-community-success"
+                 role="status">
+
+                @success
+
+            </div>
+        }
+
+        <div class="sm-community-layout">
+
+            <!-- MEMBER COMMUNITY PROFILE -->
+
+            <section class="sm-community-panel sm-community-profile">
+
+                <div class="sm-community-avatar">
+
+                    @initial
+
+                </div>
+
+                <h2>@Model.DisplayName</h2>
+
+                @if (!string.IsNullOrWhiteSpace(location))
+                {
+                    <p class="sm-community-location">
+
+                        @location
+
+                    </p>
+                }
+
+                @if (!string.IsNullOrWhiteSpace(Model.Bio))
+                {
+                    <p class="sm-community-bio">@Model.Bio</p>
+                }
+
+                <p class="sm-community-location">
+
+                    @T("Member since", "Membre depuis")
+
+                    @Model.JoinedAtUtc.ToString(
+                        "dd MMM yyyy",
+                        CultureInfo.CurrentUICulture)
+
+                </p>
+
+                <a asp-controller="Community"
+                   asp-action="EditProfile"
+                   class="sm-community-edit">
+
+                    @T(
+                        "Edit my community profile",
+                        "Modifier mon profil communautaire")
+
+                </a>
+                <a asp-controller="Community"
+                   asp-action="Members"
+                   class="sm-community-edit">
+
+                    @T(
+                        "Discover our family",
+                        "Découvrir notre famille")
+
+                </a>
+
+                <div class="sm-community-settings">
+
+                    <div class="sm-community-setting">
+
+                        <span>
+                            @T(
+                                "Profile visibility",
+                                "Visibilité du profil")
+                        </span>
+
+                        <span class="sm-community-status">
+
+                            @(Model.IsDiscoverable
+                                ? T("Discoverable", "Visible")
+                                : T("Private", "Privé"))
+
+                        </span>
+
+                    </div>
+
+                    <div class="sm-community-setting">
+
+                        <span>
+                            @T(
+                                "Friend requests",
+                                "Demandes d'amitié")
+                        </span>
+
+                        <span class="sm-community-status">
+
+                            @(Model.AllowFriendRequests
+                                ? T("Enabled", "Autorisées")
+                                : T("Disabled", "Désactivées"))
+
+                        </span>
+
+                    </div>
+
+                </div>
+
+            </section>
+
+            <!-- SPIRITUAL RESOURCES -->
+
+            <section class="sm-community-panel">
+
+                <h3>
+
+                    @T(
+                        "Grow together in faith",
+                        "Grandir ensemble dans la foi")
+
+                </h3>
+
+                <a asp-controller="Inspiration"
+                   asp-action="Index"
+                   class="sm-community-resource">
+
+                    <img src="~/images/inspiration/hope-02.jpg"
+                         alt="@T("Hope", "Espérance")" />
+
+                    <div class="sm-community-resource-content">
+
+                        <h4>
+
+                            @T(
+                                "Sanctuary of Hope",
+                                "Sanctuaire de l'espérance")
+
+                        </h4>
+
+                        <p>
+
+                            @T(
+                                "Receive encouragement for your daily life.",
+                                "Recevez des paroles d'encouragement pour votre quotidien.")
+
+                        </p>
+
+                    </div>
+
+                </a>
+
+                <a asp-controller="AI"
+                   asp-action="Index"
+                   class="sm-community-resource">
+
+                    <img src="~/images/inspiration/prayer-01.jpg"
+                         alt="@T("Prayer", "Prière")" />
+
+                    <div class="sm-community-resource-content">
+
+                        <h4>Sengele Intelligence</h4>
+
+                        <p>
+
+                            @T(
+                                "Explore your spiritual questions.",
+                                "Explorez vos questions spirituelles.")
+
+                        </p>
+
+                    </div>
+
+                </a>
+
+            </section>
+
+        </div>
+
+        <!-- BIBLICAL FOUNDATION -->
+
+        <section class="sm-community-verse">
+
+            <p>
+
+                @T(
+                    "Therefore encourage one another and build each other up.",
+                    "C'est pourquoi exhortez-vous réciproquement, et édifiez-vous les uns les autres.")
+
+            </p>
+
+            <small>
+
+                @T(
+                    "1 Thessalonians 5:11",
+                    "1 Thessaloniciens 5:11")
+
+            </small>
+
+        </section>
+
+    </div>
+
+</main>

@@ -1,0 +1,701 @@
+﻿@using System.Globalization
+@using Microsoft.AspNetCore.Mvc.Rendering
+@model SengeleMinistries.Models.CommunityDirectoryViewModel
+
+@{
+    bool isFrench =
+        CultureInfo.CurrentUICulture
+            .TwoLetterISOLanguageName == "fr";
+
+    string T(string en, string fr) =>
+        isFrench ? fr : en;
+
+    ViewData["Title"] =
+        T("Discover our family", "Découvrir notre famille");
+
+    RegionInfo? GetRegion(CultureInfo culture)
+    {
+        try
+        {
+            return new RegionInfo(culture.Name);
+        }
+        catch (ArgumentException)
+        {
+            return null;
+        }
+    }
+
+    var countries = CultureInfo
+        .GetCultures(CultureTypes.SpecificCultures)
+        .Select(GetRegion)
+        .OfType<RegionInfo>()
+        .Where(r => r.TwoLetterISORegionName.Length == 2)
+        .GroupBy(r => r.TwoLetterISORegionName)
+        .Select(g => g.First())
+        .OrderBy(r => r.DisplayName)
+        .Select(r => new SelectListItem
+        {
+            Value = r.TwoLetterISORegionName,
+            Text = r.DisplayName
+        })
+        .ToList();
+
+    string GetCountryName(string? code)
+    {
+        if (string.IsNullOrWhiteSpace(code))
+        {
+            return "";
+        }
+
+        try
+        {
+            return new RegionInfo(code).DisplayName;
+        }
+        catch (ArgumentException)
+        {
+            return code;
+        }
+    }
+}
+
+<style>
+
+    .sm-directory {
+        background: #F7F5EF;
+        color: #365544;
+        padding: 35px 18px 70px;
+        min-height: 80vh;
+    }
+
+    .sm-directory-container {
+        max-width: 1250px;
+        margin: 0 auto;
+    }
+
+    .sm-directory-hero {
+        background: #365544;
+        color: #FFFFFF;
+        border-radius: 14px;
+        overflow: hidden;
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+        margin-bottom: 28px;
+    }
+
+    .sm-directory-hero-content {
+        padding: clamp(25px, 5vw, 50px);
+        align-self: center;
+    }
+
+    .sm-directory-brand {
+        color: #E6D0A0;
+        font-size: 12px;
+        font-weight: 700;
+        letter-spacing: 2.5px;
+    }
+
+    .sm-directory-hero h1 {
+        font-family: Georgia, serif;
+        font-weight: 400;
+        font-size: clamp(30px, 5vw, 45px);
+        color: #FFFFFF;
+        line-height: 1.2;
+        margin: 18px 0;
+    }
+
+    .sm-directory-hero p {
+        color: #F7F5EF;
+        line-height: 1.7;
+    }
+
+    .sm-directory-hero img {
+        width: 100%;
+        height: 100%;
+        min-height: 240px;
+        object-fit: cover;
+    }
+
+    .sm-directory-search {
+        background: #FFFFFF;
+        border: 1px solid #E3E0D5;
+        padding: 25px;
+        border-radius: 12px;
+        margin-bottom: 28px;
+    }
+
+    .sm-directory-filters {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+        gap: 16px;
+    }
+
+    .sm-directory-field label {
+        display: block;
+        color: #365544;
+        font-size: 14px;
+        font-weight: 600;
+        margin-bottom: 8px;
+    }
+
+    .sm-directory-input {
+        width: 100%;
+        box-sizing: border-box;
+        border: 1px solid #CCD5C8;
+        background: #FCFBF8;
+        border-radius: 6px;
+        padding: 12px;
+        color: #365544;
+        font: inherit;
+    }
+
+        .sm-directory-input:focus {
+            outline: 2px solid #789278;
+            outline-offset: 2px;
+        }
+
+    .sm-directory-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        margin-top: 20px;
+    }
+
+    .sm-directory-button {
+        background: #365544;
+        color: #FFFFFF;
+        border: 1px solid #365544;
+        border-radius: 6px;
+        padding: 12px 24px;
+        cursor: pointer;
+        text-decoration: none;
+        font-weight: 600;
+    }
+
+        .sm-directory-button:hover {
+            background: #294437;
+            color: #FFFFFF;
+        }
+
+    .sm-directory-reset {
+        border: 1px solid #CCD5C8;
+        color: #365544;
+        border-radius: 6px;
+        padding: 12px 24px;
+        text-decoration: none;
+    }
+
+    .sm-directory-results {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 15px;
+        flex-wrap: wrap;
+        margin-bottom: 22px;
+    }
+
+        .sm-directory-results h2 {
+            font-family: Georgia, serif;
+            font-weight: 400;
+            font-size: 28px;
+            color: #365544;
+            margin: 0;
+        }
+
+    .sm-directory-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
+        gap: 22px;
+    }
+
+    .sm-directory-card {
+        background: #FFFFFF;
+        border: 1px solid #E3E0D5;
+        border-radius: 12px;
+        overflow: hidden;
+    }
+
+    .sm-directory-card-cover {
+        height: 85px;
+        background: linear-gradient( 120deg, #B8CBB0, #E9DCC3);
+    }
+
+    .sm-directory-avatar {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 84px;
+        height: 84px;
+        margin: -42px auto 15px;
+        position: relative;
+        border: 4px solid #FFFFFF;
+        border-radius: 50%;
+        background: #365544;
+        color: #FFFFFF;
+        font-family: Georgia, serif;
+        font-size: 34px;
+    }
+
+    .sm-directory-card-body {
+        padding: 0 20px 25px;
+        text-align: center;
+    }
+
+    .sm-directory-card h3 {
+        font-family: Georgia, serif;
+        font-size: 23px;
+        font-weight: 400;
+        color: #365544;
+        overflow-wrap: anywhere;
+        margin: 10px 0;
+    }
+
+    .sm-directory-location {
+        color: #657563;
+        font-size: 14px;
+        overflow-wrap: anywhere;
+    }
+
+    .sm-directory-bio {
+        font-size: 14px;
+        line-height: 1.7;
+        color: #536653;
+        overflow-wrap: anywhere;
+        display: -webkit-box;
+        -webkit-line-clamp: 3;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+    }
+
+    .sm-directory-empty {
+        background: #FFFFFF;
+        border: 1px solid #E3E0D5;
+        border-radius: 12px;
+        text-align: center;
+        padding: 45px 20px;
+    }
+
+    .sm-directory-pagination {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 15px;
+        flex-wrap: wrap;
+        margin-top: 30px;
+    }
+
+    .sm-directory-page-link {
+        display: inline-block;
+        padding: 10px 18px;
+        border: 1px solid #CCD5C8;
+        border-radius: 6px;
+        color: #365544;
+        background: #FFFFFF;
+        text-decoration: none;
+    }
+
+    .sm-directory-return {
+        color: #365544;
+        text-decoration: underline;
+    }
+
+</style>
+
+<main class="sm-directory">
+
+    <div class="sm-directory-container">
+
+        <!-- HERO -->
+
+        <header class="sm-directory-hero">
+
+            <div class="sm-directory-hero-content">
+
+                <span class="sm-directory-brand">
+                    SENGELE GLOBAL COMMUNITY
+                </span>
+
+                <h1>
+                    @T(
+                        "Discover our family",
+                        "Découvrir notre famille")
+                </h1>
+
+                <p>
+                    @T(
+                        "Connect with members of Sengele Ministries around the world.",
+                        "Retrouvez les membres de Sengele Ministries à travers le monde.")
+                </p>
+
+                <p>
+                    @T(
+                        "One Family. Many Nations.",
+                        "Une famille. Plusieurs nations.")
+                </p>
+
+            </div>
+
+            <img src="~/images/inspiration/hope-03.jpg"
+                 alt="@T("Hope", "Espérance")" />
+
+        </header>
+
+        <!-- SEARCH FORM -->
+
+        <form asp-controller="Community"
+              asp-action="Members"
+              method="get"
+              class="sm-directory-search">
+
+            <div class="sm-directory-filters">
+
+                <div class="sm-directory-field">
+
+                    <label asp-for="Search">
+                        @T("Member name", "Nom du membre")
+                    </label>
+
+                    <input asp-for="Search"
+                           maxlength="80"
+                           class="sm-directory-input"
+                           placeholder="@T(
+                               "Search a member...",
+                               "Rechercher un membre...")" />
+
+                </div>
+
+                <div class="sm-directory-field">
+
+                    <label asp-for="CountryCode">
+                        @T("Country", "Pays")
+                    </label>
+
+                    <select asp-for="CountryCode"
+                            asp-items="countries"
+                            class="sm-directory-input">
+
+                        <option value="">
+                            @T("All countries", "Tous les pays")
+                        </option>
+
+                    </select>
+
+                </div>
+
+                <div class="sm-directory-field">
+
+                    <label asp-for="State">
+                        @T(
+                            "State / Province",
+                            "État / Province")
+                    </label>
+
+                    <input asp-for="State"
+                           maxlength="100"
+                           class="sm-directory-input" />
+
+                </div>
+
+                <div class="sm-directory-field">
+
+                    <label asp-for="City">
+                        @T("City", "Ville")
+                    </label>
+
+                    <input asp-for="City"
+                           maxlength="100"
+                           class="sm-directory-input" />
+
+                </div>
+
+            </div>
+
+            <div class="sm-directory-actions">
+
+                <button type="submit"
+                        class="sm-directory-button">
+
+                    @T("Search members", "Rechercher")
+
+                </button>
+
+                <a asp-controller="Community"
+                   asp-action="Members"
+                   class="sm-directory-reset">
+
+                    @T("Reset filters", "Réinitialiser")
+
+                </a>
+
+            </div>
+
+        </form>
+
+        <!-- SEARCH RESULTS -->
+
+        <div class="sm-directory-results">
+
+            <h2>
+                @Model.TotalMembers
+                @T(
+                    Model.TotalMembers == 1 ? "member" : "members",
+                    Model.TotalMembers == 1 ? "membre" : "membres")
+            </h2>
+
+            <a asp-controller="Community"
+               asp-action="Index"
+               class="sm-directory-return">
+
+                @T(
+                    "Return to my community",
+                    "Retour à ma communauté")
+
+            </a>
+
+        </div>
+        @if (TempData["FriendshipMessage"] is string message)
+        {
+            <div role="status"
+                 style="
+                background:#EAF0E7;
+                color:#365544;
+                padding:16px;
+                border-radius:8px;
+                margin-bottom:20px;">
+
+                @message
+
+            </div>
+        }
+        @if (Model.Members.Count == 0)
+        {
+            <section class="sm-directory-empty">
+
+                <h3>
+                    @T(
+                        "No members found",
+                        "Aucun membre trouvé")
+                </h3>
+
+                <p>
+                    @T(
+                        "Try different search criteria or visit us again.",
+                        "Essayez d'autres critères de recherche ou revenez nous rendre visite.")
+                </p>
+
+            </section>
+        }
+        else
+        {
+            <div class="sm-directory-grid">
+
+                @foreach (var member in Model.Members)
+                {
+                    string initial =
+                        string.IsNullOrWhiteSpace(
+                            member.DisplayName)
+
+                        ? "?"
+                        : StringInfo.GetNextTextElement(
+                            member.DisplayName.Trim()).ToUpper();
+
+                    string location = string.Join(", ",
+                        new[]
+                        {
+                            member.City,
+                            member.State,
+                            GetCountryName(member.CountryCode)
+                        }
+                        .Where(s =>
+                            !string.IsNullOrWhiteSpace(s)));
+
+                    <article class="sm-directory-card">
+
+                        <div class="sm-directory-card-cover"
+                             aria-hidden="true">
+                        </div>
+
+                        <div class="sm-directory-avatar"
+                             aria-hidden="true">
+
+                            @initial
+
+                        </div>
+
+                        <div class="sm-directory-card-body">
+
+                            <h3>@member.DisplayName</h3>
+
+                            @if (!string.IsNullOrWhiteSpace(location))
+                            {
+                                <p class="sm-directory-location">
+
+                                    @location
+
+                                </p>
+                            }
+
+                            @if (!string.IsNullOrWhiteSpace(member.Bio))
+                            {
+                                <p class="sm-directory-bio">
+
+                                    @member.Bio
+
+                                </p>
+                            }
+                            <div style="margin-top:20px;">
+
+                                @if (member.FriendshipState == "Friends")
+                                {
+                                    <span style="color:#365544;font-weight:600;">
+
+                                        ✓ @T("Friends", "Amis")
+
+                                    </span>
+                                }
+                                else if (member.FriendshipState == "Sent")
+                                {
+                                    <p style="color:#657563;">
+
+                                        @T(
+                                            "Request sent",
+                                            "Demande envoyée")
+
+                                    </p>
+
+                                    <form asp-controller="CommunityFriendship"
+                                          asp-action="Cancel"
+                                          method="post"
+                                          asp-antiforgery="true">
+
+                                        <input type="hidden"
+                                               name="friendshipId"
+                                               value="@member.FriendshipId" />
+
+                                        <button type="submit"
+                                                class="sm-directory-reset">
+
+                                            @T("Cancel", "Annuler")
+
+                                        </button>
+
+                                    </form>
+                                }
+                                else if (member.FriendshipState == "Received")
+                                {
+                                    <form asp-controller="CommunityFriendship"
+                                          asp-action="Accept"
+                                          method="post"
+                                          asp-antiforgery="true">
+
+                                        <input type="hidden"
+                                               name="friendshipId"
+                                               value="@member.FriendshipId" />
+
+                                        <button type="submit"
+                                                class="sm-directory-button">
+
+                                            @T("Accept", "Accepter")
+
+                                        </button>
+
+                                    </form>
+
+                                    <form asp-controller="CommunityFriendship"
+                                          asp-action="Decline"
+                                          method="post"
+                                          asp-antiforgery="true"
+                                          style="margin-top:10px;">
+
+                                        <input type="hidden"
+                                               name="friendshipId"
+                                               value="@member.FriendshipId" />
+
+                                        <button type="submit"
+                                                class="sm-directory-reset">
+
+                                            @T("Decline", "Refuser")
+
+                                        </button>
+
+                                    </form>
+                                }
+                                else if (member.FriendshipState == "None" &&
+                                         member.AllowFriendRequests)
+                                {
+                                    <form asp-controller="CommunityFriendship"
+                                          asp-action="Send"
+                                          method="post"
+                                          asp-antiforgery="true">
+
+                                        <input type="hidden"
+                                               name="targetMemberId"
+                                               value="@member.MemberId" />
+
+                                        <button type="submit"
+                                                class="sm-directory-button">
+
+                                            + @T("Add Friend", "Ajouter un ami")
+
+                                        </button>
+
+                                    </form>
+                                }
+
+                            </div>
+
+                        </div>
+
+                    </article>
+                }
+
+            </div>
+        }
+
+        <!-- PAGINATION -->
+        @if (Model.TotalPages > 1)
+        {
+            <nav class="sm-directory-pagination"
+                 aria-label="@T("Pagination", "Pagination")">
+
+                @if (Model.Page > 1)
+                {
+                    <a asp-controller="Community"
+                       asp-action="Members"
+                       asp-route-search="@Model.Search"
+                       asp-route-countryCode="@Model.CountryCode"
+                       asp-route-state="@Model.State"
+                       asp-route-city="@Model.City"
+                       asp-route-page="@(Model.Page - 1)"
+                       class="sm-directory-page-link">
+
+                        @T("Previous", "Précédent")
+
+                    </a>
+                }
+
+                <span>
+                    Page @Model.Page / @Model.TotalPages
+                </span>
+
+                @if (Model.Page < Model.TotalPages)
+                {
+                    <a asp-controller="Community"
+                       asp-action="Members"
+                       asp-route-search="@Model.Search"
+                       asp-route-countryCode="@Model.CountryCode"
+                       asp-route-state="@Model.State"
+                       asp-route-city="@Model.City"
+                       asp-route-page="@(Model.Page + 1)"
+                       class="sm-directory-page-link">
+
+                        @T("Next", "Suivant")
+
+                    </a>
+                }
+
+            </nav>
+        }
+
+    </div>
+
+</main>

@@ -1,0 +1,553 @@
+﻿@using System.Globalization
+@using Microsoft.AspNetCore.Mvc.Rendering
+@model SengeleMinistries.Models.CommunityProfileViewModel
+
+@{
+    bool isFrench =
+        CultureInfo.CurrentUICulture
+            .TwoLetterISOLanguageName == "fr";
+
+    bool isEdit =
+        ViewData["IsEdit"] is bool editing && editing;
+
+    string T(string en, string fr) =>
+        isFrench ? fr : en;
+
+    ViewData["Title"] = isEdit
+        ? T("Edit community profile", "Modifier mon profil communautaire")
+        : T("Join our family", "Rejoignez notre famille");
+
+    RegionInfo? GetRegion(CultureInfo culture)
+    {
+        try
+        {
+            return new RegionInfo(culture.Name);
+        }
+        catch (ArgumentException)
+        {
+            return null;
+        }
+    }
+
+    var countries = CultureInfo
+        .GetCultures(CultureTypes.SpecificCultures)
+        .Select(GetRegion)
+        .OfType<RegionInfo>()
+        .Where(r => r.TwoLetterISORegionName.Length == 2)
+        .GroupBy(r => r.TwoLetterISORegionName)
+        .Select(g => g.First())
+        .OrderBy(r => r.DisplayName)
+        .Select(r => new SelectListItem
+        {
+            Value = r.TwoLetterISORegionName,
+            Text = r.DisplayName
+        })
+        .ToList();
+}
+
+<style>
+
+    .sm-community-join {
+        background: #F7F5EF;
+        padding: 45px 18px 70px;
+        color: #365544;
+    }
+
+    .sm-community-wrapper {
+        max-width: 1040px;
+        margin: 0 auto;
+        background: #FFFFFF;
+        border: 1px solid #E3E0D5;
+        border-radius: 16px;
+        overflow: hidden;
+        box-shadow: 0 15px 45px rgba(54, 85, 68, .07);
+    }
+
+    .sm-community-hero {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+        background: #365544;
+        color: #FFFFFF;
+    }
+
+    .sm-community-hero-content {
+        padding: clamp(25px, 5vw, 55px);
+        align-self: center;
+    }
+
+    .sm-community-logo {
+        width: 62px;
+        height: 62px;
+        object-fit: contain;
+        border-radius: 8px;
+        margin-bottom: 20px;
+    }
+
+    .sm-community-brand {
+        font-size: 12px;
+        letter-spacing: 3px;
+        font-weight: 700;
+        color: #E6D0A0;
+    }
+
+    .sm-community-hero h1 {
+        font-family: Georgia, serif;
+        font-size: clamp(30px, 4vw, 47px);
+        font-weight: 400;
+        line-height: 1.2;
+        color: #FFFFFF;
+        margin: 18px 0;
+    }
+
+    .sm-community-hero p {
+        color: #F7F5EF;
+        line-height: 1.8;
+    }
+
+    .sm-community-hero-photo {
+        min-height: 320px;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+
+    .sm-community-form {
+        max-width: 850px;
+        margin: 0 auto;
+        padding: clamp(25px, 5vw, 50px);
+    }
+
+        .sm-community-form h2 {
+            font-family: Georgia, serif;
+            font-weight: 400;
+            color: #365544;
+            font-size: 30px;
+            margin: 0 0 12px;
+        }
+
+    .sm-community-description {
+        color: #536653;
+        line-height: 1.7;
+        margin-bottom: 30px;
+    }
+
+    .sm-community-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+        gap: 20px;
+    }
+
+    .sm-community-field {
+        margin-bottom: 22px;
+    }
+
+        .sm-community-field label {
+            display: block;
+            color: #365544;
+            font-size: 14px;
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+
+    .sm-community-input {
+        display: block;
+        width: 100%;
+        box-sizing: border-box;
+        border: 1px solid #CCD5C8;
+        padding: 13px 14px;
+        border-radius: 7px;
+        background: #FCFBF8;
+        color: #365544;
+        font: inherit;
+    }
+
+        .sm-community-input:focus {
+            outline: 2px solid #789278;
+            outline-offset: 2px;
+        }
+
+    .sm-community-privacy {
+        background: #EAF0E7;
+        padding: 22px;
+        border-radius: 9px;
+        margin: 20px 0 30px;
+    }
+
+        .sm-community-privacy h3 {
+            font-family: Georgia, serif;
+            color: #365544;
+            font-size: 22px;
+            margin: 0 0 15px;
+        }
+
+    .sm-community-option {
+        display: flex;
+        align-items: flex-start;
+        gap: 12px;
+        margin: 16px 0;
+    }
+
+        .sm-community-option input {
+            width: 18px;
+            height: 18px;
+            flex-shrink: 0;
+            accent-color: #365544;
+            margin-top: 4px;
+        }
+
+        .sm-community-option label {
+            color: #365544;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+    .sm-community-privacy small {
+        display: block;
+        color: #536653;
+        line-height: 1.7;
+    }
+
+    .sm-community-submit {
+        width: 100%;
+        border: none;
+        border-radius: 7px;
+        background: #365544;
+        color: #FFFFFF;
+        font-size: 16px;
+        font-weight: 600;
+        padding: 17px 24px;
+        cursor: pointer;
+        transition: background .2s;
+    }
+
+        .sm-community-submit:hover {
+            background: #294437;
+        }
+
+    .sm-community-return {
+        display: block;
+        text-align: center;
+        margin-top: 20px;
+        color: #365544;
+        text-decoration: underline;
+    }
+
+    .sm-community-error {
+        color: #A32D2D;
+        font-size: 13px;
+        display: block;
+        margin-top: 6px;
+    }
+
+    .sm-community-footer {
+        text-align: center;
+        background: #F7F5EF;
+        padding: 24px;
+        border-top: 1px solid #E3E0D5;
+        color: #365544;
+        font-family: Georgia, serif;
+        font-size: 19px;
+    }
+</style>
+
+<main class="sm-community-join">
+
+    <div class="sm-community-wrapper">
+
+        <!-- COMMUNITY HERO -->
+
+        <header class="sm-community-hero">
+
+            <div class="sm-community-hero-content">
+
+                <img src="~/images/icons/icon-192.png"
+                     class="sm-community-logo"
+                     alt="Sengele Ministries" />
+
+                <div class="sm-community-brand">
+                    SENGELE GLOBAL COMMUNITY
+                </div>
+
+                <h1>
+                    @T(
+                        "One Family. Many Nations.",
+                        "Une famille. Plusieurs nations.")
+                </h1>
+
+                <p>
+                    @T(
+                        "United in Jesus Christ, through prayer, hope and fellowship, beyond geographical borders.",
+                        "Unis en Jésus-Christ, par la prière, l'espérance et la communion fraternelle, au-delà des frontières.")
+                </p>
+
+            </div>
+
+            <img src="~/images/inspiration/hope-03.jpg"
+                 class="sm-community-hero-photo"
+                 alt="@T(
+                     "Hope after the storm",
+                     "L'espérance après la tempête")" />
+
+        </header>
+
+        <!-- COMMUNITY FORM -->
+
+        <section class="sm-community-form">
+
+            <h2>
+                @(isEdit
+                    ? T("Edit your profile", "Modifier votre profil")
+                    : T("Join our family", "Rejoignez notre famille"))
+            </h2>
+
+            <p class="sm-community-description">
+
+                @T(
+                    "Create your community profile and connect with members of Sengele Ministries around the world.",
+                    "Créez votre profil communautaire et retrouvez les membres de Sengele Ministries à travers le monde.")
+
+            </p>
+
+            <form asp-controller="Community"
+                  asp-action="SaveProfile"
+                  asp-antiforgery="true"
+                  method="post">
+
+                <div asp-validation-summary="ModelOnly"
+                     class="sm-community-error">
+                </div>
+
+                <!-- DISPLAY NAME -->
+
+                <div class="sm-community-field">
+
+                    <label asp-for="DisplayName">
+                        @T("Display name", "Nom communautaire")
+                    </label>
+
+                    <input asp-for="DisplayName"
+                           class="sm-community-input"
+                           maxlength="80"
+                           autocomplete="nickname" />
+
+                    <span asp-validation-for="DisplayName"
+                          class="sm-community-error">
+                    </span>
+
+                </div>
+
+                <!-- COUNTRY -->
+
+                <div class="sm-community-field">
+
+                    <label asp-for="CountryCode">
+                        @T("Country", "Pays")
+                    </label>
+
+                    <select asp-for="CountryCode"
+                            asp-items="countries"
+                            class="sm-community-input">
+
+                        <option value="">
+                            @T(
+                                "Select your country (optional)",
+                                "Choisissez votre pays (facultatif)")
+                        </option>
+
+                    </select>
+
+                    <span asp-validation-for="CountryCode"
+                          class="sm-community-error">
+                    </span>
+
+                </div>
+
+                <!-- STATE AND CITY -->
+
+                <div class="sm-community-grid">
+
+                    <div class="sm-community-field">
+
+                        <label asp-for="State">
+                            @T(
+                                "State / Province",
+                                "État / Province")
+                        </label>
+
+                        <input asp-for="State"
+                               class="sm-community-input"
+                               maxlength="100"
+                               placeholder="@T("Optional", "Facultatif")" />
+
+                        <span asp-validation-for="State"
+                              class="sm-community-error">
+                        </span>
+
+                    </div>
+
+                    <div class="sm-community-field">
+
+                        <label asp-for="City">
+                            @T("City", "Ville")
+                        </label>
+
+                        <input asp-for="City"
+                               class="sm-community-input"
+                               maxlength="100"
+                               placeholder="@T("Optional", "Facultatif")" />
+
+                        <span asp-validation-for="City"
+                              class="sm-community-error">
+                        </span>
+
+                    </div>
+
+                </div>
+
+                <!-- PREFERRED LANGUAGE -->
+
+                <div class="sm-community-field">
+
+                    <label asp-for="PreferredLanguage">
+                        @T(
+                            "Preferred language",
+                            "Langue préférée")
+                    </label>
+
+                    <select asp-for="PreferredLanguage"
+                            class="sm-community-input">
+
+                        <option value="en">English</option>
+                        <option value="fr">Français</option>
+
+                    </select>
+
+                    <span asp-validation-for="PreferredLanguage"
+                          class="sm-community-error">
+                    </span>
+
+                </div>
+
+                <!-- ABOUT ME -->
+
+                <div class="sm-community-field">
+
+                    <label asp-for="Bio">
+                        @T("About me", "À propos de moi")
+                    </label>
+
+                    <textarea asp-for="Bio"
+                              class="sm-community-input"
+                              rows="4"
+                              maxlength="1000"
+                              placeholder="@T(
+                              "Introduce yourself to our family...",
+                              "Présentez-vous à notre famille...")">
+                </textarea>
+
+                <span asp-validation-for="Bio"
+                      class="sm-community-error">
+                </span>
+
+            </div>
+
+            <!-- PRIVACY SETTINGS -->
+
+            <section class="sm-community-privacy">
+
+                <h3>
+                    @T("Privacy", "Confidentialité")
+                </h3>
+
+                <div class="sm-community-option">
+
+                    <input asp-for="IsDiscoverable" />
+
+                    <div>
+
+                        <label asp-for="IsDiscoverable">
+
+                            @T(
+                                "Allow members to discover my profile",
+                                "Permettre aux membres de découvrir mon profil")
+
+                        </label>
+
+                        <small>
+
+                            @T(
+                                "Other community members may see your display name, biography and the location you choose to share.",
+                                "Les autres membres pourront voir votre nom communautaire, votre biographie et la localisation que vous choisissez de partager.")
+
+                        </small>
+
+                    </div>
+
+                </div>
+
+                <div class="sm-community-option">
+
+                    <input asp-for="AllowFriendRequests" />
+
+                    <div>
+
+                        <label asp-for="AllowFriendRequests">
+
+                            @T(
+                                "Allow friend requests",
+                                "Accepter les demandes d'amitié")
+
+                        </label>
+
+                        <small>
+
+                            @T(
+                                "Choose whether other members may send you friend requests.",
+                                "Choisissez si les autres membres peuvent vous envoyer des demandes d'amitié.")
+
+                        </small>
+
+                    </div>
+
+                </div>
+
+            </section>
+
+            <button type="submit"
+                    class="sm-community-submit">
+
+                @(isEdit
+                    ? T(
+                        "Save my profile",
+                        "Enregistrer mon profil")
+                    : T(
+                        "Join Sengele Community",
+                        "Rejoindre Sengele Community"))
+
+            </button>
+
+            <a asp-controller="Member"
+               asp-action="Dashboard"
+               class="sm-community-return">
+
+                @T(
+                    "Return to my account",
+                    "Retour à mon compte")
+
+            </a>
+
+        </form>
+
+    </section>
+
+    <footer class="sm-community-footer">
+
+        @T(
+            "Jesus Christ at the center. Prayer and Hope.",
+            "Jésus-Christ au centre. Prière et Espérance.")
+
+    </footer>
+
+</div>
+
+</main>
