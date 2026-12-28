@@ -66,6 +66,22 @@
     var areaName =
         ViewContext.RouteData.Values["area"]?.ToString() ?? "";
 
+    // ==========================================
+    // SENGELE MESSENGER GLOBAL
+    // The full Messenger page keeps its existing SignalR client.
+    // The shared partial verifies community membership.
+    // ==========================================
+
+    var showGlobalMessenger =
+        Context.User.Identity?.IsAuthenticated == true &&
+        int.TryParse(
+            Context.User.FindFirst("MemberId")?.Value,
+            out var messengerMemberId) &&
+        messengerMemberId > 0 &&
+        !controllerName.Equals(
+            "CommunityMessaging",
+            StringComparison.OrdinalIgnoreCase);
+
     var publicAnalyticsPage =
         (controllerName.Equals("Home", StringComparison.OrdinalIgnoreCase) &&
          actionName.Equals("Index", StringComparison.OrdinalIgnoreCase)) ||
@@ -239,6 +255,13 @@
     <link rel="stylesheet"
           href="~/css/inspiration.css"
           asp-append-version="true" />
+
+    @if (showGlobalMessenger)
+    {
+        <link rel="stylesheet"
+              href="~/css/global-messenger.css"
+              asp-append-version="true" />
+    }
 
     <!-- ==========================================
          COOKIE CONSENT STYLES
@@ -644,6 +667,13 @@
 
     </footer>
 
+    @* Sengele Messenger Global — verified community members only *@
+
+    @if (showGlobalMessenger)
+    {
+        @await Html.PartialAsync("_GlobalMessenger")
+    }
+
     <!-- ==========================================
          PRIVACY AND COOKIE CONSENT BANNER
          ========================================== -->
@@ -718,6 +748,21 @@
     <script src="~/js/inspiration.js"
             asp-append-version="true"
             defer></script>
+
+    <!-- ==========================================
+         SENGELE MESSENGER GLOBAL
+         ========================================== -->
+
+    @if (showGlobalMessenger)
+    {
+        <script src="~/lib/microsoft/signalr/dist/browser/signalr.min.js"
+                asp-append-version="true"
+                defer></script>
+
+        <script src="~/js/global-messenger.js"
+                asp-append-version="true"
+                defer></script>
+    }
 
     <!-- ==========================================
          PRIVACY-FIRST ANALYTICS

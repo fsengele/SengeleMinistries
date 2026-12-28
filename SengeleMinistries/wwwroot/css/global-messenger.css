@@ -1,0 +1,852 @@
+﻿
+@import url("https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;1,600&family=Lora:wght@400;500;600&family=Montserrat:wght@400;500;600;700&display=swap");
+
+/* =========================================================
+   SENGELE MESSENGER GLOBAL
+   SANCTUARY OF HOPE
+   PRAYER & HOPE
+   ========================================================= */
+
+.sm-global-messenger {
+    --gm-bg: #302E28;
+    --gm-sidebar: #252722;
+    --gm-surface: #3A382F;
+    --gm-input: #403D33;
+    --gm-text: #FFFCF5;
+    --gm-muted: #D8D0BD;
+    --gm-accent: #D4B77C;
+    --gm-border: #514B3C;
+    --gm-hover: #454237;
+    --gm-user-bubble: #414D3D;
+    --gm-green: #365544;
+    --gm-olive: #547565;
+    --gm-sage: #B8D5B0;
+    --gm-ivory: #FFFCF5;
+    --gm-champagne: #F5E6C8;
+    --gm-gold: #D4B77C;
+    --gm-header-text: #FFFCF5;
+    --gm-error: #F0AAAA;
+    --gm-display-font: "Cormorant Garamond", Georgia, serif;
+    --gm-reading-font: "Lora", Georgia, serif;
+    --gm-interface-font: "Montserrat", Arial, sans-serif;
+    --gm-shadow: 0 10px 35px rgba(20, 40, 30, .22);
+    position: fixed;
+    right: 24px;
+    bottom: 24px;
+    z-index: 1050;
+    isolation: isolate;
+    color-scheme: dark;
+    color: var(--gm-text);
+    font-family: var(--gm-interface-font);
+    font-size: 14px;
+    line-height: 1.5;
+}
+
+    /* =========================================================
+   LIGHT THEME
+   Same palette as Sengele Intelligence
+   ========================================================= */
+
+    html[data-theme="light"] .sm-global-messenger,
+    .sm-global-messenger[data-theme="light"] {
+        --gm-bg: #F7F5EF;
+        --gm-sidebar: #365544;
+        --gm-surface: #FFFCF5;
+        --gm-input: #FFFCF5;
+        --gm-text: #365544;
+        --gm-muted: #52685A;
+        --gm-accent: #765B28;
+        --gm-border: #DED4C0;
+        --gm-hover: #EDF1E7;
+        --gm-user-bubble: #E5EDDF;
+        --gm-error: #8C2929;
+        --gm-shadow: 0 10px 30px rgba(54, 85, 68, .13);
+        color-scheme: light;
+    }
+
+    /* Explicit Messenger dark theme */
+
+    .sm-global-messenger[data-theme="dark"] {
+        --gm-bg: #302E28;
+        --gm-sidebar: #252722;
+        --gm-surface: #3A382F;
+        --gm-input: #403D33;
+        --gm-text: #FFFCF5;
+        --gm-muted: #D8D0BD;
+        --gm-accent: #D4B77C;
+        --gm-border: #514B3C;
+        --gm-hover: #454237;
+        --gm-user-bubble: #414D3D;
+        --gm-error: #F0AAAA;
+        --gm-shadow: 0 10px 35px rgba(20, 40, 30, .22);
+        color-scheme: dark;
+    }
+
+    /* =========================================================
+   BASE AND ACCESSIBILITY
+   ========================================================= */
+
+    .sm-global-messenger,
+    .sm-global-messenger *,
+    .sm-global-messenger *::before,
+    .sm-global-messenger *::after {
+        box-sizing: border-box;
+    }
+
+        .sm-global-messenger[hidden],
+        .sm-global-messenger [hidden] {
+            display: none !important;
+        }
+
+        .sm-global-messenger button,
+        .sm-global-messenger input,
+        .sm-global-messenger textarea {
+            font: inherit;
+        }
+
+        .sm-global-messenger button {
+            cursor: pointer;
+        }
+
+            .sm-global-messenger button:disabled {
+                opacity: .45;
+                cursor: not-allowed;
+            }
+
+            .sm-global-messenger button:focus-visible,
+            .sm-global-messenger a:focus-visible,
+            .sm-global-messenger input:focus-visible,
+            .sm-global-messenger textarea:focus-visible {
+                outline: 2px solid var(--gm-accent);
+                outline-offset: 3px;
+            }
+
+        .sm-global-messenger ::selection {
+            background: var(--gm-champagne);
+            color: var(--gm-green);
+        }
+
+/* =========================================================
+   FLOATING MESSENGER BUTTON
+   ========================================================= */
+
+.sm-global-messenger-toggle {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 58px;
+    height: 58px;
+    padding: 0;
+    border: 1px solid var(--gm-gold);
+    border-radius: 50%;
+    background: var(--gm-green);
+    color: var(--gm-ivory);
+    box-shadow: var(--gm-shadow);
+    transition: transform .2s ease, background .2s ease;
+}
+
+    .sm-global-messenger-toggle:hover {
+        background: var(--gm-olive);
+        transform: translateY(-2px);
+    }
+
+.sm-global-unread-badge {
+    position: absolute;
+    top: -5px;
+    right: -5px;
+    display: grid;
+    place-items: center;
+    min-width: 24px;
+    height: 24px;
+    padding: 0 5px;
+    border: 2px solid var(--gm-green);
+    border-radius: 20px;
+    background: var(--gm-champagne);
+    color: var(--gm-green);
+    font-size: 11px;
+    font-weight: 700;
+}
+
+/* =========================================================
+   CONVERSATION PANEL
+   ========================================================= */
+
+.sm-global-messenger-panel {
+    position: absolute;
+    right: 0;
+    bottom: 74px;
+    display: flex;
+    flex-direction: column;
+    width: 350px;
+    height: 490px;
+    max-height: calc(100dvh - 120px);
+    overflow: hidden;
+    border: 1px solid var(--gm-border);
+    border-radius: 15px;
+    background: var(--gm-bg);
+    box-shadow: var(--gm-shadow);
+    animation: sm-global-enter .25s ease both;
+}
+
+.sm-global-panel-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 16px;
+    border-bottom: 1px solid var(--gm-gold);
+    background: var(--gm-sidebar);
+    color: var(--gm-header-text);
+}
+
+.sm-global-brand {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    min-width: 0;
+}
+
+.sm-global-logo {
+    width: 42px;
+    height: 42px;
+    object-fit: contain;
+    border: 1px solid var(--gm-gold);
+    border-radius: 50%;
+    background: var(--gm-champagne);
+}
+
+.sm-global-brand strong {
+    display: block;
+    color: var(--gm-sage);
+    font-family: var(--gm-display-font);
+    font-size: 22px;
+    font-weight: 600;
+    line-height: 1.1;
+}
+
+.sm-global-brand small {
+    display: block;
+    margin-top: 4px;
+    color: var(--gm-champagne);
+    font-family: var(--gm-reading-font);
+    font-size: 11px;
+}
+
+.sm-global-icon-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 30px;
+    height: 30px;
+    padding: 0;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    background: transparent;
+    color: inherit;
+    font-size: 20px;
+    line-height: 1;
+    transition: background .2s ease;
+}
+
+    .sm-global-icon-button:hover {
+        background: rgba(245, 230, 200, .12);
+        border-color: rgba(245, 230, 200, .22);
+    }
+
+.sm-global-connection-status {
+    padding: 7px 16px;
+    border-bottom: 1px solid var(--gm-border);
+    background: var(--gm-surface);
+    color: var(--gm-muted);
+    font-size: 11px;
+}
+
+.sm-global-search-container {
+    padding: 12px;
+}
+
+.sm-global-search {
+    width: 100%;
+    padding: 11px 13px;
+    border: 1px solid var(--gm-border);
+    border-radius: 10px;
+    background: var(--gm-input);
+    color: var(--gm-text);
+    font-size: 12px;
+}
+
+    .sm-global-search::placeholder,
+    .sm-global-chat-input::placeholder {
+        color: var(--gm-muted);
+        opacity: 1;
+    }
+
+.sm-global-conversation-list {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 0 8px 10px;
+}
+
+.sm-global-conversation-item {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    width: 100%;
+    padding: 12px 9px;
+    margin: 3px 0;
+    border: 1px solid transparent;
+    border-radius: 9px;
+    background: transparent;
+    color: var(--gm-text);
+    text-align: left;
+    transition: background .2s ease;
+}
+
+    .sm-global-conversation-item:hover,
+    .sm-global-conversation-item.active {
+        border-color: var(--gm-border);
+        background: var(--gm-hover);
+    }
+
+    .sm-global-conversation-item.active {
+        box-shadow: inset 2px 0 var(--gm-gold);
+    }
+
+/* =========================================================
+   AVATARS AND ONLINE PRESENCE
+   ========================================================= */
+
+.sm-global-avatar {
+    position: relative;
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    width: 43px;
+    height: 43px;
+    border: 1px solid var(--gm-olive);
+    border-radius: 50%;
+    background: var(--gm-green);
+    color: var(--gm-champagne);
+    font-family: var(--gm-display-font);
+    font-size: 21px;
+    font-weight: 600;
+}
+
+    .sm-global-avatar img {
+        width: 100%;
+        height: 100%;
+        border-radius: 50%;
+        object-fit: cover;
+    }
+
+.sm-global-presence-dot {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    width: 12px;
+    height: 12px;
+    border: 2px solid var(--gm-bg);
+    border-radius: 50%;
+    background: #96968A;
+}
+
+    .sm-global-presence-dot.online {
+        background: var(--gm-sage);
+    }
+
+.sm-global-conversation-text {
+    flex: 1;
+    min-width: 0;
+}
+
+.sm-global-conversation-name,
+.sm-global-conversation-preview {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.sm-global-conversation-name {
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.sm-global-conversation-preview {
+    margin-top: 4px;
+    color: var(--gm-muted);
+    font-family: var(--gm-reading-font);
+    font-size: 12px;
+}
+
+.sm-global-conversation-unread {
+    display: grid;
+    place-items: center;
+    min-width: 23px;
+    height: 23px;
+    padding: 0 5px;
+    border-radius: 20px;
+    background: var(--gm-champagne);
+    color: var(--gm-green);
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.sm-global-panel-footer {
+    display: flex;
+    justify-content: space-around;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 14px 10px;
+    border-top: 1px solid var(--gm-border);
+    background: var(--gm-surface);
+}
+
+    .sm-global-panel-footer a {
+        color: var(--gm-accent);
+        font-size: 11px;
+        font-weight: 600;
+        text-decoration: none;
+    }
+
+        .sm-global-panel-footer a:hover {
+            text-decoration: underline;
+        }
+
+/* =========================================================
+   FLOATING CHAT WINDOWS
+   ========================================================= */
+
+.sm-global-chat-windows {
+    position: absolute;
+    right: 76px;
+    bottom: 0;
+    display: flex;
+    align-items: flex-end;
+    justify-content: flex-end;
+    gap: 12px;
+    max-width: calc(100vw - 125px);
+    pointer-events: none;
+}
+
+.sm-global-chat-window {
+    display: flex;
+    flex-direction: column;
+    flex: 0 0 auto;
+    width: 330px;
+    height: 440px;
+    max-height: calc(100dvh - 65px);
+    overflow: hidden;
+    border: 1px solid var(--gm-border);
+    border-radius: 15px;
+    background: var(--gm-bg);
+    color: var(--gm-text);
+    box-shadow: var(--gm-shadow);
+    pointer-events: auto;
+    animation: sm-global-enter .25s ease both;
+}
+
+.sm-global-chat-header {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    min-height: 64px;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--gm-gold);
+    background: var(--gm-sidebar);
+    color: var(--gm-header-text);
+}
+
+    .sm-global-chat-header .sm-global-avatar {
+        width: 38px;
+        height: 38px;
+        font-size: 18px;
+    }
+
+.sm-global-chat-header-info {
+    flex: 1;
+    min-width: 0;
+}
+
+.sm-global-chat-name {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--gm-ivory);
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.sm-global-chat-status {
+    display: block;
+    margin-top: 3px;
+    color: #D8D0BD;
+    font-size: 10px;
+}
+
+    .sm-global-chat-status.online {
+        color: var(--gm-sage);
+    }
+
+.sm-global-chat-actions {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    color: var(--gm-champagne);
+}
+
+    .sm-global-chat-actions .sm-global-icon-button {
+        width: 25px;
+        height: 28px;
+        font-size: 18px;
+    }
+
+/* =========================================================
+   MESSAGE HISTORY
+   Same reading experience as Sengele Intelligence
+   ========================================================= */
+
+.sm-global-chat-body {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
+}
+
+.sm-global-chat-messages {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 16px 12px;
+    background: var(--gm-bg);
+    scrollbar-width: thin;
+    scrollbar-color: var(--gm-border) transparent;
+}
+
+.sm-global-message-row {
+    display: flex;
+    justify-content: flex-start;
+    margin: 10px 0;
+    animation: sm-global-enter .2s ease both;
+}
+
+    .sm-global-message-row.mine {
+        justify-content: flex-end;
+    }
+
+.sm-global-message-bubble {
+    max-width: 86%;
+    padding: 10px 12px;
+    border: 1px solid transparent;
+    border-radius: 4px 16px 16px 16px;
+    background: transparent;
+    color: var(--gm-text);
+}
+
+.sm-global-message-row.mine .sm-global-message-bubble {
+    border-color: var(--gm-border);
+    border-radius: 16px 4px 16px 16px;
+    background: var(--gm-user-bubble);
+}
+
+.sm-global-message-content {
+    color: var(--gm-text);
+    font-family: var(--gm-reading-font);
+    font-size: 13px;
+    line-height: 1.8;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.sm-global-message-meta {
+    margin-top: 5px;
+    color: var(--gm-muted);
+    font-size: 9px;
+    text-align: right;
+}
+
+.sm-global-load-older {
+    display: block;
+    margin: 0 auto 10px;
+    padding: 6px 12px;
+    border: 1px solid var(--gm-border);
+    border-radius: 7px;
+    background: transparent;
+    color: var(--gm-accent);
+    font-size: 11px;
+}
+
+    .sm-global-load-older:hover {
+        background: var(--gm-hover);
+    }
+
+/* =========================================================
+   TYPING INDICATOR
+   ========================================================= */
+
+.sm-global-typing {
+    min-height: 24px;
+    padding: 4px 13px;
+    background: var(--gm-bg);
+    color: var(--gm-muted);
+    font-family: var(--gm-reading-font);
+    font-size: 11px;
+    font-style: italic;
+}
+
+.sm-global-typing-dots {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    margin-left: 5px;
+}
+
+    .sm-global-typing-dots span {
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: var(--gm-accent);
+        animation: sm-global-typing-pulse 1.4s infinite ease-in-out;
+    }
+
+        .sm-global-typing-dots span:nth-child(2) {
+            animation-delay: .2s;
+        }
+
+        .sm-global-typing-dots span:nth-child(3) {
+            animation-delay: .4s;
+        }
+
+@keyframes sm-global-typing-pulse {
+    0%, 60%, 100% {
+        opacity: .35;
+    }
+
+    30% {
+        opacity: 1;
+    }
+}
+
+@keyframes sm-global-enter {
+    from {
+        opacity: 0;
+        transform: translateY(8px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* =========================================================
+   MESSAGE COMPOSER
+   ========================================================= */
+
+.sm-global-chat-composer {
+    padding: 10px;
+    border-top: 1px solid var(--gm-border);
+    background: var(--gm-bg);
+}
+
+.sm-global-compose-row {
+    display: flex;
+    align-items: flex-end;
+    gap: 7px;
+    padding: 7px;
+    border: 1px solid var(--gm-border);
+    border-radius: 15px;
+    background: var(--gm-input);
+    transition: border-color .2s ease, box-shadow .2s ease;
+}
+
+    .sm-global-compose-row:focus-within {
+        border-color: var(--gm-olive);
+        box-shadow: 0 0 0 3px rgba(84, 117, 101, .15);
+    }
+
+.sm-global-chat-input {
+    display: block;
+    flex: 1;
+    min-width: 0;
+    width: 100%;
+    min-height: 40px;
+    max-height: 110px;
+    padding: 8px;
+    border: none;
+    border-radius: 10px;
+    outline: none;
+    background: transparent;
+    color: var(--gm-text);
+    font-family: var(--gm-reading-font);
+    font-size: 13px;
+    line-height: 1.65;
+    resize: vertical;
+}
+
+.sm-global-chat-send {
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    min-width: 42px;
+    min-height: 42px;
+    padding: 7px;
+    border: 1px solid var(--gm-olive);
+    border-radius: 50%;
+    background: var(--gm-olive);
+    color: var(--gm-ivory);
+    font-size: 10px;
+    font-weight: 600;
+    transition: transform .2s ease, background .2s ease;
+}
+
+html[data-theme="light"] .sm-global-chat-send,
+.sm-global-messenger[data-theme="light"] .sm-global-chat-send {
+    background: var(--gm-green);
+}
+
+.sm-global-messenger[data-theme="dark"] .sm-global-chat-send {
+    background: var(--gm-olive);
+}
+
+.sm-global-chat-send:hover:not(:disabled) {
+    background: #486A55;
+    transform: translateY(-2px);
+}
+
+.sm-global-chat-feedback {
+    padding-top: 5px;
+    color: var(--gm-muted);
+    font-size: 11px;
+    overflow-wrap: anywhere;
+}
+
+    .sm-global-chat-feedback.error {
+        color: var(--gm-error);
+    }
+
+.sm-global-empty {
+    padding: 25px 12px;
+    color: var(--gm-muted);
+    font-family: var(--gm-reading-font);
+    font-size: 13px;
+    text-align: center;
+}
+
+/* =========================================================
+   MINIMIZE AND MAXIMIZE
+   ========================================================= */
+
+.sm-global-chat-window.minimized {
+    width: 220px;
+    height: auto;
+}
+
+    .sm-global-chat-window.minimized .sm-global-chat-body {
+        display: none;
+    }
+
+.sm-global-chat-window.maximized {
+    width: min(540px, calc(100vw - 125px));
+    height: min(650px, calc(100dvh - 65px));
+}
+
+.sm-global-chat-window.has-unread .sm-global-chat-header {
+    box-shadow: inset 0 3px 0 var(--gm-gold);
+}
+
+/* =========================================================
+   TABLET
+   ========================================================= */
+
+@media (max-width: 992px) {
+    .sm-global-messenger {
+        right: 18px;
+        bottom: 18px;
+    }
+
+    .sm-global-chat-windows {
+        gap: 8px;
+        max-width: calc(100vw - 110px);
+    }
+
+    .sm-global-chat-window {
+        width: 290px;
+    }
+
+        .sm-global-chat-window.minimized {
+            width: 180px;
+        }
+}
+
+/* =========================================================
+   MOBILE
+   ========================================================= */
+
+@media (max-width: 760px) {
+    .sm-global-messenger {
+        right: 14px;
+        bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+    }
+
+    .sm-global-messenger-toggle {
+        width: 52px;
+        height: 52px;
+    }
+
+    .sm-global-messenger-panel {
+        width: min(350px, calc(100vw - 28px));
+        height: 460px;
+        max-height: calc(100dvh - 110px);
+        bottom: 66px;
+    }
+
+    .sm-global-chat-windows {
+        right: 0;
+        bottom: 66px;
+        width: calc(100vw - 28px);
+        max-width: 400px;
+        flex-direction: column;
+        align-items: flex-end;
+        gap: 6px;
+    }
+
+    .sm-global-chat-window {
+        width: 100%;
+        height: min(440px, calc(100dvh - 130px));
+    }
+
+        .sm-global-chat-window.maximized {
+            width: 100%;
+            height: calc(100dvh - 110px);
+        }
+
+        .sm-global-chat-window.minimized {
+            width: 180px;
+            height: auto;
+        }
+
+    .sm-global-chat-input,
+    .sm-global-search {
+        font-size: 16px;
+    }
+}
+
+/* =========================================================
+   REDUCED MOTION
+   ========================================================= */
+
+@media (prefers-reduced-motion: reduce) {
+    .sm-global-messenger *,
+    .sm-global-messenger *::before,
+    .sm-global-messenger *::after {
+        animation: none !important;
+        transition: none !important;
+        scroll-behavior: auto !important;
+    }
+}

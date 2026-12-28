@@ -1,0 +1,199 @@
+﻿@using System.Globalization
+@inject SengeleMinistries.Services.CommunityMessagingService MessagingService
+
+@{
+    bool isFrench =
+        CultureInfo.CurrentUICulture
+            .TwoLetterISOLanguageName == "fr";
+
+    string T(string en, string fr) =>
+        isFrench ? fr : en;
+
+    int memberId = 0;
+
+    bool canUseMessenger =
+        User.Identity?.IsAuthenticated == true &&
+        int.TryParse(
+            User.FindFirst("MemberId")?.Value,
+            out memberId) &&
+        memberId > 0;
+
+    if (canUseMessenger)
+    {
+        canUseMessenger =
+            await MessagingService.IsVerifiedMemberAsync(
+                memberId,
+                Context.RequestAborted);
+    }
+}
+
+@if (canUseMessenger)
+{
+    <section id="smGlobalMessenger"
+             class="sm-global-messenger"
+             aria-label="Sengele Messenger"
+             data-member-id="@memberId"
+             data-language="@(isFrench ? "fr" : "en")"
+             data-inbox-url="@Url.Action("Inbox", "CommunityMessaging", new { area = "" })"
+             data-messages-url="@Url.Action("Messages", "CommunityMessaging", new { area = "" })"
+             data-send-url="@Url.Action("Send", "CommunityMessaging", new { area = "" })"
+             data-read-url="@Url.Action("Read", "CommunityMessaging", new { area = "" })"
+             data-unread-url="@Url.Action("UnreadCount", "CommunityMessaging", new { area = "" })"
+             data-open-url="@Url.Action("OpenConversation", "CommunityMessaging", new { area = "" })"
+             data-hub-url="@Url.Content("~/hubs/community-messaging")"
+             data-online-label="@T("Online", "En ligne")"
+             data-offline-label="@T("Offline", "Hors ligne")"
+             data-typing-label="@T("Typing...", "Écrit...")"
+             data-loading-label="@T("Loading...", "Chargement...")"
+             data-empty-label="@T("No conversations yet.", "Aucune conversation pour le moment.")"
+             data-error-label="@T("Please try again.", "Veuillez réessayer.")"
+             data-send-label="@T("Send", "Envoyer")"
+             data-sent-label="@T("Sent", "Envoyé")"
+             data-read-label="@T("Read", "Lu")"
+             data-minimize-label="@T("Minimize", "Réduire")"
+             data-maximize-label="@T("Maximize", "Agrandir")"
+             data-close-label="@T("Close", "Fermer")"
+             data-placeholder="@T("Write a message...", "Écrivez un message...")"
+             hidden>
+
+        @Html.AntiForgeryToken()
+
+        <!-- ==========================================
+             FLOATING CONVERSATION WINDOWS
+             ========================================== -->
+
+        <div id="smGlobalChatWindows"
+             class="sm-global-chat-windows">
+        </div>
+
+        <!-- ==========================================
+             MESSENGER CONVERSATION PANEL
+             ========================================== -->
+
+        <aside id="smGlobalMessengerPanel"
+               class="sm-global-messenger-panel"
+               aria-label="@T("Conversations", "Conversations")"
+               hidden>
+
+            <header class="sm-global-panel-header">
+
+                <div class="sm-global-brand">
+
+                    <img src="~/images/icons/icon-192.png"
+                         alt=""
+                         class="sm-global-logo" />
+
+                    <div>
+
+                        <strong>Sengele Messenger</strong>
+
+                        <small>
+                            @T("Prayer · Hope", "Prière · Espérance")
+                        </small>
+
+                    </div>
+
+                </div>
+
+                <button type="button"
+                        id="smGlobalPanelClose"
+                        class="sm-global-icon-button"
+                        aria-label="@T("Close", "Fermer")">
+                    ×
+                </button>
+
+            </header>
+
+            <div id="smGlobalConnectionStatus"
+                 class="sm-global-connection-status"
+                 role="status">
+
+                @T("Connecting...", "Connexion...")
+
+            </div>
+
+            <div class="sm-global-search-container">
+
+                <input type="search"
+                       id="smGlobalConversationSearch"
+                       class="sm-global-search"
+                       aria-label="@T("Search conversations", "Rechercher une conversation")"
+                       placeholder="@T("Search conversations...", "Rechercher une conversation...")" />
+
+            </div>
+
+            <div id="smGlobalConversationList"
+                 class="sm-global-conversation-list">
+
+                @T("Loading...", "Chargement...")
+
+            </div>
+
+            <footer class="sm-global-panel-footer">
+
+                <a asp-area=""
+                   asp-controller="CommunityMessaging"
+                   asp-action="Index">
+
+                    @T(
+                        "Open Sengele Messenger",
+                        "Ouvrir Sengele Messenger")
+
+                </a>
+
+                <a asp-area=""
+                   asp-controller="CommunityFriendship"
+                   asp-action="Index">
+
+                    @T("My friends", "Mes amis")
+
+                </a>
+
+            </footer>
+
+        </aside>
+
+        <!-- ==========================================
+             GLOBAL MESSENGER LAUNCHER
+             ========================================== -->
+
+        <button type="button"
+                id="smGlobalMessengerToggle"
+                class="sm-global-messenger-toggle"
+                aria-label="@T("Open Messenger", "Ouvrir Messenger")"
+                aria-controls="smGlobalMessengerPanel"
+                aria-expanded="false">
+
+            <svg xmlns="http://www.w3.org/2000/svg"
+                 width="26"
+                 height="26"
+                 viewBox="0 0 24 24"
+                 fill="none"
+                 stroke="currentColor"
+                 stroke-width="1.8"
+                 stroke-linecap="round"
+                 stroke-linejoin="round"
+                 aria-hidden="true">
+
+                <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8
+                8.5 8.5 0 0 1-7.6 4.7
+                8.38 8.38 0 0 1-3.8-.9
+                L3 21l1.9-5.7
+                a8.38 8.38 0 0 1-.9-3.8
+                8.5 8.5 0 0 1 4.7-7.6
+                8.38 8.38 0 0 1 3.8-.9h.5
+                a8.48 8.48 0 0 1 8 8z" />
+
+            </svg>
+
+            <span id="smGlobalUnreadBadge"
+                  class="sm-global-unread-badge"
+                  aria-live="polite"
+                  hidden>
+                0
+            </span>
+
+        </button>
+
+    </section>
+}

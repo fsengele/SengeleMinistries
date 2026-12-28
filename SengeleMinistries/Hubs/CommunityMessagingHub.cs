@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.SignalR;
 using SengeleMinistries.Services;
 using System.Globalization;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace SengeleMinistries.Hubs
 {
@@ -24,6 +25,9 @@ namespace SengeleMinistries.Hubs
         private const string VerifiedMemberKey =
             "VerifiedCommunityMemberId";
 
+        private const string LastTypingKey =
+            "LastCommunityTypingNotification";
+
         public CommunityMessagingHub(
             CommunityMessagingService messagingService)
         {
@@ -38,6 +42,24 @@ namespace SengeleMinistries.Hubs
         {
             return "sengele-member-" +
                 memberId.ToString(CultureInfo.InvariantCulture);
+        }
+
+        // ==========================================
+        // VERIFIED CONNECTION IDENTITY
+        // ==========================================
+
+        private int GetVerifiedMemberId()
+        {
+            if (Context.Items.TryGetValue(
+                VerifiedMemberKey,
+                out var value) &&
+                value is int memberId &&
+                memberId > 0)
+            {
+                return memberId;
+            }
+
+            throw new HubException("Unauthorized member.");
         }
 
         // ==========================================
@@ -121,6 +143,138 @@ namespace SengeleMinistries.Hubs
         }
 
         // ==========================================
+        // SECURE PRESENCE NOTIFICATION
+        // ==========================================
+
+        private async Task NotifyPresenceChangedAsync(
+            int memberId,
+            bool isOnline,
+            CancellationToken cancellationToken = default)
+        {
+            var recipients =
+                await _messagingService.GetPresenceRecipientsAsync(
+                    memberId,
+                    cancellationToken);
+
+            // Avoid publishing an outdated presence state.
+
+            if (IsMemberOnline(memberId) != isOnline)
+            {
+                return;
+            }
+
+            var groups = recipients
+                .Select(MemberGroup)
+                .Append(MemberGroup(memberId))
+                .Distinct()
+                .ToList();
+
+            await Clients.Groups(groups)
+                .SendAsync(
+                    "PresenceChanged",
+                    new
+                    {
+                        memberId,
+                        isOnline
+                    },
+                    cancellationToken);
+        }
+
+        // ==========================================
+        // GET AUTHORIZED ONLINE FRIENDS
+        // ==========================================
+
+        public async Task<List<int>> GetOnlineFriends()
+        {
+            int memberId = GetVerifiedMemberId();
+
+            var authorizedFriends =
+                await _messagingService.GetPresenceRecipientsAsync(
+                    memberId,
+                    Context.ConnectionAborted);
+
+            lock (PresenceLock)
+            {
+                return authorizedFriends
+                    .Where(id =>
+                        OnlineMembers.TryGetValue(
+                            id,
+                            out var connections) &&
+                        connections.Count > 0)
+                    .ToList();
+            }
+        }
+
+        // ==========================================
+        // PRIVATE TYPING INDICATOR
+        // ==========================================
+
+        public async Task SetTyping(
+            int conversationId,
+            bool isTyping)
+        {
+            int memberId = GetVerifiedMemberId();
+
+            if (conversationId <= 0)
+            {
+                return;
+            }
+
+            // Limit typing notifications per connection.
+
+            DateTime now = DateTime.UtcNow;
+
+            if (Context.Items.TryGetValue(
+                LastTypingKey,
+                out var previousValue) &&
+                previousValue is DateTime previousTime &&
+                (now - previousTime).TotalMilliseconds < 500)
+            {
+                return;
+            }
+
+            Context.Items[LastTypingKey] = now;
+
+            // Verify conversation membership, friendship,
+            // confirmed accounts and blocking restrictions.
+
+            var conversation =
+                await _messagingService.GetConversationAsync(
+                    memberId,
+                    conversationId,
+                    Context.ConnectionAborted);
+
+            if (conversation == null)
+            {
+                return;
+            }
+
+            int targetMemberId =
+                conversation.MemberOneId == memberId
+                    ? conversation.MemberTwoId
+                    : conversation.MemberOneId;
+
+            if (targetMemberId <= 0 ||
+                targetMemberId == memberId)
+            {
+                return;
+            }
+
+            // Notify only the authorized recipient.
+
+            await Clients.Group(MemberGroup(targetMemberId))
+                .SendAsync(
+                    "TypingChanged",
+                    new
+                    {
+                        conversationId,
+                        memberId,
+                        isTyping
+                    },
+                    Context.ConnectionAborted);
+        }
+
+        // ==========================================
         // MEMBER CONNECTION
         // ==========================================
 
@@ -170,15 +324,10 @@ namespace SengeleMinistries.Hubs
             {
                 if (becameOnline)
                 {
-                    await Clients.Group(MemberGroup(memberId))
-                        .SendAsync(
-                            "PresenceChanged",
-                            new
-                            {
-                                memberId,
-                                isOnline = true
-                            },
-                            Context.ConnectionAborted);
+                    await NotifyPresenceChangedAsync(
+                        memberId,
+                        true,
+                        Context.ConnectionAborted);
                 }
 
                 await base.OnConnectedAsync();
@@ -188,6 +337,8 @@ namespace SengeleMinistries.Hubs
                 RemoveConnection(
                     memberId,
                     Context.ConnectionId);
+
+                Context.Abort();
 
                 throw;
             }
@@ -213,14 +364,9 @@ namespace SengeleMinistries.Hubs
 
                     if (becameOffline)
                     {
-                        await Clients.Group(MemberGroup(memberId))
-                            .SendAsync(
-                                "PresenceChanged",
-                                new
-                                {
-                                    memberId,
-                                    isOnline = false
-                                });
+                        await NotifyPresenceChangedAsync(
+                            memberId,
+                            false);
                     }
                 }
             }

@@ -117,6 +117,44 @@ namespace SengeleMinistries.Services
         }
 
         // ==========================================
+        // AUTHORIZED PRESENCE RECIPIENTS
+        // ==========================================
+
+        public async Task<List<int>> GetPresenceRecipientsAsync(
+            int memberId,
+            CancellationToken cancellationToken = default)
+        {
+            if (memberId <= 0 ||
+                !await IsVerifiedMemberAsync(memberId, cancellationToken))
+            {
+                return new List<int>();
+            }
+
+            var friendIds = _db.CommunityFriendships
+                .AsNoTracking()
+                .Where(f => f.Status == "Accepted" &&
+                    (f.MemberOneId == memberId ||
+                     f.MemberTwoId == memberId))
+                .Select(f => f.MemberOneId == memberId
+                    ? f.MemberTwoId
+                    : f.MemberOneId);
+
+            return await _db.CommunityProfiles
+                .AsNoTracking()
+                .Where(p => p.MemberId != memberId &&
+                    p.Member.EmailConfirmed &&
+                    friendIds.Contains(p.MemberId) &&
+                    !_db.CommunityBlocks.Any(b =>
+                        (b.BlockerMemberId == memberId &&
+                         b.BlockedMemberId == p.MemberId) ||
+                        (b.BlockerMemberId == p.MemberId &&
+                         b.BlockedMemberId == memberId)))
+                .Select(p => p.MemberId)
+                .Distinct()
+                .ToListAsync(cancellationToken);
+        }
+
+        // ==========================================
         // AUTHORIZED CONVERSATIONS
         // ==========================================
 
