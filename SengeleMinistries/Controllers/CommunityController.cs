@@ -53,9 +53,14 @@ namespace SengeleMinistries.Controllers
 
         private IActionResult EmailConfirmationRequired()
         {
-            return StatusCode(403, T(
-                "Please confirm your email before joining Sengele Community.",
-                "Veuillez confirmer votre adresse email avant de rejoindre Sengele Community."));
+            // Preserve the authorization failure while rendering
+            // a helpful, localized page instead of raw text.
+            Response.Headers["Cache-Control"] = "no-store";
+
+            var result = View("EmailConfirmationRequired");
+            result.StatusCode = 403;
+
+            return result;
         }
 
         // ==========================================
