@@ -1,0 +1,151 @@
+﻿@using System.Globalization
+@model int
+
+@{
+    bool isFrench = CultureInfo.CurrentUICulture
+        .TwoLetterISOLanguageName == "fr";
+
+    string T(string en, string fr) => isFrench ? fr : en;
+
+    int targetMemberId = Model;
+}
+
+<details class="sm-community-report"
+         style="margin-top:12px;">
+
+    <summary style="cursor:pointer;
+        color:#8c5350;
+        font-size:.85rem;
+        font-weight:600;">
+
+        ⚑ @T("Report this member", "Signaler ce membre")
+
+    </summary>
+
+    <div style="margin-top:15px;
+        padding:18px;
+        background:#faf7f0;
+        border:1px solid #e3dfd4;
+        border-radius:8px;">
+
+        <h3 style="font-family:Georgia,serif;
+            font-size:1.2rem;
+            color:#365544;">
+
+            @T("Report a member", "Signaler un membre")
+
+        </h3>
+
+        <p style="font-size:.85rem;
+            line-height:1.6;
+            color:#65735f;">
+
+            @T(
+                "Your report will be submitted confidentially to our moderation team.",
+                "Votre signalement sera transmis confidentiellement à notre équipe de modération.")
+
+        </p>
+
+        <form asp-controller="CommunityReport"
+              asp-action="Submit"
+              asp-antiforgery="true"
+              method="post">
+
+            <input type="hidden"
+                   name="targetMemberId"
+                   value="@targetMemberId" />
+
+            <div class="mb-3">
+
+                <label for="report-reason-@targetMemberId"
+                       class="form-label">
+
+                    @T("Reason", "Motif du signalement")
+
+                </label>
+
+                <select id="report-reason-@targetMemberId"
+                        name="reason"
+                        class="form-select"
+                        required>
+
+                    <option value="">
+                        @T("Select a reason", "Sélectionnez un motif")
+                    </option>
+
+                    <option value="Harassment">
+                        @T("Harassment or insults",
+                           "Harcèlement ou insultes")
+                    </option>
+
+                    <option value="FakeProfile">
+                        @T("Fake profile", "Faux profil")
+                    </option>
+
+                    <option value="InappropriateBehavior">
+                        @T("Inappropriate behavior",
+                           "Comportement inapproprié")
+                    </option>
+
+                    <option value="Spam">
+                        @T("Spam", "Messages indésirables")
+                    </option>
+
+                    <option value="Scam">
+                        @T("Scam", "Tentative d'escroquerie")
+                    </option>
+
+                    <option value="Other">
+                        @T("Other", "Autre motif")
+                    </option>
+
+                </select>
+
+            </div>
+
+            <div class="mb-3">
+
+                <label for="report-description-@targetMemberId"
+                       class="form-label">
+
+                    @T("Additional information",
+                       "Informations complémentaires")
+
+                </label>
+
+                <textarea id="report-description-@targetMemberId"
+                          name="description"
+                          rows="4"
+                          maxlength="2000"
+                          class="form-control"
+                          placeholder="@T("Describe the situation...", "Décrivez la situation...")"></textarea>
+
+                <small style="color:#65735f;font-size:.75rem;">
+
+                    @T(
+                        "Maximum 2000 characters. A description is required if you select Other.",
+                        "Maximum 2000 caractères. Une description est obligatoire si vous sélectionnez Autre motif.")
+
+                </small>
+
+            </div>
+
+            <button type="submit"
+                    style="width:100%;
+                background:#8c5350;
+                color:white;
+                border:none;
+                padding:11px 16px;
+                border-radius:6px;
+                font-weight:600;
+                font-size:.85rem;">
+
+                @T("Submit report", "Envoyer le signalement")
+
+            </button>
+
+        </form>
+
+    </div>
+
+</details>
