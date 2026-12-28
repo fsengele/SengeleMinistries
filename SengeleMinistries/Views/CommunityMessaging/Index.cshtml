@@ -1,0 +1,739 @@
+﻿@using System.Globalization
+
+@{
+    bool isFrench = CultureInfo.CurrentUICulture
+        .TwoLetterISOLanguageName == "fr";
+
+    string T(string en, string fr) => isFrench ? fr : en;
+
+    ViewData["Title"] = "Sengele Messenger";
+
+    int memberId = ViewData["MemberId"] is int id
+        ? id
+        : 0;
+
+    int conversationId = ViewData["ConversationId"] is int cid
+        ? cid
+        : 0;
+}
+
+<style>
+    .sm-messenger,
+    .sm-messenger * {
+        box-sizing: border-box;
+    }
+
+    .sm-messenger {
+        background: #f7f5ef;
+        color: #365544;
+        padding: 30px 18px 55px;
+        min-height: 85vh;
+    }
+
+    .sm-messenger-container {
+        max-width: 1350px;
+        margin: auto;
+    }
+
+    .sm-messenger-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 20px;
+        margin-bottom: 25px;
+    }
+
+    .sm-messenger-brand {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+    }
+
+    .sm-messenger-logo {
+        width: 55px;
+        height: 55px;
+        object-fit: contain;
+        border-radius: 10px;
+    }
+
+    .sm-messenger-header h1 {
+        font-family: Georgia, serif;
+        color: #365544;
+        font-size: clamp(1.8rem, 4vw, 2.5rem);
+        margin: 0 0 5px;
+    }
+
+    .sm-messenger-header p {
+        color: #65735f;
+        font-size: .9rem;
+        margin: 0;
+    }
+
+    .sm-messenger-links {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+    }
+
+    .sm-messenger-link {
+        color: #365544;
+        text-decoration: none;
+        font-size: .85rem;
+        font-weight: 600;
+        border: 1px solid #bdc7b8;
+        border-radius: 7px;
+        padding: 10px 16px;
+    }
+
+    .sm-messenger-link:hover {
+        background: #e7ebdf;
+        color: #365544;
+    }
+
+    .sm-messenger-shell {
+        display: grid;
+        grid-template-columns: 340px minmax(0, 1fr);
+        min-height: 620px;
+        height: clamp(620px, 76vh, 900px);
+        background: #fffdf8;
+        border: 1px solid #dddcd2;
+        border-radius: 15px;
+        overflow: hidden;
+        box-shadow: 0 10px 35px rgba(54, 85, 68, .07);
+    }
+
+    /* ==========================================
+       CONVERSATION SIDEBAR
+       ========================================== */
+
+    .sm-messenger-sidebar {
+        background: #f0eee5;
+        border-right: 1px solid #dddcd2;
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+        min-width: 0;
+    }
+
+    .sm-messenger-sidebar-header {
+        padding: 22px 18px 16px;
+    }
+
+    .sm-messenger-sidebar h2 {
+        font-family: Georgia, serif;
+        font-size: 1.4rem;
+        color: #365544;
+        margin-bottom: 16px;
+    }
+
+    .sm-messenger-search {
+        width: 100%;
+        border: 1px solid #d4d9ce;
+        background: #fffdf8;
+        color: #365544;
+        padding: 11px 14px;
+        border-radius: 8px;
+        font-size: .85rem;
+    }
+
+    .sm-conversation-list {
+        overflow-y: auto;
+        flex: 1;
+        min-height: 0;
+        padding: 0 10px 15px;
+    }
+
+    .sm-conversation-item {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        width: 100%;
+        min-width: 0;
+        border: 1px solid transparent;
+        border-radius: 9px;
+        background: transparent;
+        color: #365544;
+        text-align: left;
+        padding: 13px 10px;
+        margin: 3px 0;
+        cursor: pointer;
+    }
+
+    .sm-conversation-item:hover {
+        background: #e4e8dc;
+    }
+
+    .sm-conversation-item.active {
+        background: #e1e7d9;
+        border-color: #b9c6b2;
+    }
+
+    .sm-chat-avatar {
+        flex-shrink: 0;
+        width: 46px;
+        height: 46px;
+        border-radius: 50%;
+        object-fit: cover;
+        background: #82947d;
+        color: white;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-family: Georgia, serif;
+        font-size: 1.1rem;
+    }
+
+    .sm-conversation-text {
+        flex: 1;
+        min-width: 0;
+    }
+
+    .sm-conversation-name {
+        display: block;
+        color: #365544;
+        font-size: .9rem;
+        font-weight: 700;
+        overflow: hidden;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+    }
+
+    .sm-conversation-preview {
+        display: block;
+        color: #65735f;
+        font-size: .8rem;
+        overflow: hidden;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+        margin-top: 5px;
+    }
+
+    .sm-conversation-unread {
+        background: #365544;
+        color: white;
+        min-width: 23px;
+        height: 23px;
+        padding: 0 6px;
+        border-radius: 20px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: .7rem;
+    }
+
+    /* ==========================================
+       MAIN CHAT
+       ========================================== */
+
+    .sm-messenger-chat {
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+        min-height: 0;
+        background: #fffdf8;
+    }
+
+    .sm-chat-header {
+        display: flex;
+        align-items: center;
+        gap: 13px;
+        padding: 18px 24px;
+        border-bottom: 1px solid #e3dfd4;
+        min-height: 80px;
+    }
+
+    .sm-chat-header h2 {
+        font-family: Georgia, serif;
+        font-size: 1.3rem;
+        margin: 0 0 4px;
+    }
+
+    .sm-chat-header-info {
+        flex: 1;
+        min-width: 0;
+        overflow-wrap: anywhere;
+    }
+
+    .sm-chat-status {
+        font-size: .75rem;
+        color: #65735f;
+    }
+
+    .sm-chat-messages {
+        flex: 1;
+        min-height: 0;
+        overflow-y: auto;
+        padding: 25px;
+        background: #faf8f2;
+    }
+
+    .sm-chat-empty {
+        text-align: center;
+        color: #65735f;
+        padding: 50px 15px;
+    }
+
+    .sm-chat-empty h3 {
+        font-family: Georgia, serif;
+        color: #365544;
+        font-size: 1.6rem;
+    }
+
+    .sm-chat-empty img {
+        width: 95px;
+        height: 95px;
+        object-fit: contain;
+        border-radius: 15px;
+        margin-bottom: 20px;
+    }
+
+    /* ==========================================
+       MESSAGE BUBBLES
+       ========================================== */
+
+    .sm-message-row {
+        display: flex;
+        justify-content: flex-start;
+        margin-bottom: 15px;
+    }
+
+    .sm-message-row.mine {
+        justify-content: flex-end;
+    }
+
+    .sm-message-bubble {
+        max-width: 78%;
+        padding: 12px 17px;
+        border-radius: 4px 16px 16px 16px;
+        background: #e6eadf;
+        color: #365544;
+    }
+
+    .sm-message-row.mine .sm-message-bubble {
+        background: #365544;
+        color: #fffdf8;
+        border-radius: 16px 4px 16px 16px;
+    }
+
+    .sm-message-content {
+        font-size: .93rem;
+        line-height: 1.65;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+    }
+
+    .sm-message-meta {
+        text-align: right;
+        font-size: .67rem;
+        opacity: .85;
+        margin-top: 6px;
+    }
+
+    .sm-load-older {
+        display: block;
+        margin: 0 auto 20px;
+        border: 1px solid #bbc4b5;
+        background: #fffdf8;
+        color: #365544;
+        border-radius: 20px;
+        padding: 7px 16px;
+        font-size: .78rem;
+        cursor: pointer;
+    }
+
+    /* ==========================================
+       MESSAGE COMPOSER
+       ========================================== */
+
+    .sm-chat-composer {
+        background: #fffdf8;
+        border-top: 1px solid #e3dfd4;
+        padding: 16px 22px;
+    }
+
+    .sm-chat-compose-row {
+        display: flex;
+        align-items: flex-end;
+        gap: 12px;
+    }
+
+    .sm-chat-input {
+        width: 100%;
+        flex: 1;
+        min-width: 0;
+        min-height: 65px;
+        max-height: 180px;
+        resize: vertical;
+        background: #f7f5ef;
+        border: 1px solid #d8ded2;
+        border-radius: 10px;
+        padding: 13px 15px;
+        color: #365544;
+        font-size: .9rem;
+    }
+
+    .sm-chat-send {
+        background: #365544;
+        color: #fffdf8;
+        border: none;
+        border-radius: 8px;
+        padding: 13px 20px;
+        font-size: .85rem;
+        font-weight: 600;
+        cursor: pointer;
+    }
+
+    .sm-chat-send:hover:not(:disabled) {
+        background: #294537;
+    }
+
+    .sm-chat-send:disabled {
+        opacity: .45;
+        cursor: not-allowed;
+    }
+
+    .sm-chat-feedback {
+        font-size: .75rem;
+        color: #65735f;
+        margin-top: 8px;
+        min-height: 18px;
+    }
+
+    .sm-chat-error {
+        color: #963d3d;
+    }
+
+    .sm-messenger [hidden] {
+        display: none !important;
+    }
+
+    .sm-messenger-footer {
+        text-align: center;
+        margin: 22px 0 0;
+        font-family: Georgia, serif;
+        color: #65735f;
+        font-size: .9rem;
+    }
+
+    /* ==========================================
+       RESPONSIVE DESIGN
+       ========================================== */
+
+    @@media (max-width: 992px) {
+        .sm-messenger-shell {
+            grid-template-columns: 270px minmax(0, 1fr);
+        }
+    }
+
+    @@media (max-width: 700px) {
+        .sm-messenger {
+            padding: 20px 10px 35px;
+        }
+
+        .sm-messenger-shell {
+            grid-template-columns: 1fr;
+            height: auto;
+        }
+
+        .sm-messenger-sidebar {
+            border-right: none;
+            border-bottom: 1px solid #dddcd2;
+        }
+
+        .sm-conversation-list {
+            max-height: 240px;
+        }
+
+        .sm-messenger-chat {
+            height: 65vh;
+            min-height: 400px;
+        }
+
+        .sm-chat-header {
+            padding: 15px;
+        }
+
+        .sm-chat-messages {
+            padding: 15px;
+        }
+
+        .sm-message-bubble {
+            max-width: 90%;
+        }
+
+        .sm-chat-composer {
+            padding: 12px;
+        }
+
+        .sm-chat-send {
+            padding: 13px;
+        }
+    }
+</style>
+
+<main class="sm-messenger"
+      id="smMessenger"
+      data-member-id="@memberId"
+      data-conversation-id="@conversationId"
+      data-inbox-url="@Url.Action("Inbox", "CommunityMessaging")"
+      data-messages-url="@Url.Action("Messages", "CommunityMessaging")"
+      data-send-url="@Url.Action("Send", "CommunityMessaging")"
+      data-read-url="@Url.Action("Read", "CommunityMessaging")"
+      data-unread-url="@Url.Action("UnreadCount", "CommunityMessaging")"
+      data-hub-url="@Url.Content("~/hubs/community-messaging")"
+      data-language="@(isFrench ? "fr" : "en")"
+      data-loading-label="@T("Loading...", "Chargement...")"
+      data-empty-conversations-label="@T("No conversations yet.", "Aucune conversation pour le moment.")"
+      data-empty-messages-label="@T("Start your conversation.", "Commencez votre conversation.")"
+      data-connection-label="@T("Connected", "Connecté")"
+      data-reconnecting-label="@T("Reconnecting...", "Reconnexion...")"
+      data-disconnected-label="@T("Live connection unavailable", "Connexion en direct indisponible")"
+      data-error-label="@T("Unable to load. Please try again.", "Chargement impossible. Veuillez réessayer.")"
+      data-sent-label="@T("Sent", "Envoyé")"
+      data-read-label="@T("Read", "Lu")">
+
+    <div class="sm-messenger-container">
+
+        <!-- MESSENGER BRAND -->
+
+        <header class="sm-messenger-header">
+
+            <div class="sm-messenger-brand">
+
+                <img src="~/images/icons/icon-192.png"
+                     class="sm-messenger-logo"
+                     alt="Sengele Ministries" />
+
+                <div>
+
+                    <h1>Sengele Messenger</h1>
+
+                    <p>
+                        @T(
+                            "One family. Many nations.",
+                            "Une famille. Plusieurs nations.")
+                    </p>
+
+                </div>
+
+            </div>
+
+            <nav class="sm-messenger-links">
+
+                <a asp-controller="Community"
+                   asp-action="Index"
+                   class="sm-messenger-link">
+
+                    @T("My community", "Ma communauté")
+
+                </a>
+
+                <a asp-controller="CommunityFriendship"
+                   asp-action="Index"
+                   class="sm-messenger-link">
+
+                    @T("My friends", "Mes amis")
+
+                </a>
+
+            </nav>
+
+        </header>
+
+        <!-- MESSENGER APPLICATION -->
+
+        <div class="sm-messenger-shell">
+
+            <!-- CONVERSATION SIDEBAR -->
+
+            <aside class="sm-messenger-sidebar">
+
+                <div class="sm-messenger-sidebar-header">
+
+                    <h2>
+
+                        @T("Conversations", "Conversations")
+
+                    </h2>
+
+                    <input type="search"
+                           id="smConversationSearch"
+                           class="sm-messenger-search"
+                           aria-label="@T("Search conversations", "Rechercher une conversation")"
+                           placeholder="@T("Search conversations...", "Rechercher une conversation...")" />
+
+                </div>
+
+                <div id="smConversationList"
+                     class="sm-conversation-list">
+
+                    <div class="sm-chat-empty">
+
+                        @T("Loading...", "Chargement...")
+
+                    </div>
+
+                </div>
+
+            </aside>
+
+            <!-- PRIVATE CHAT -->
+
+            <section class="sm-messenger-chat"
+                     aria-label="@T("Private conversation", "Conversation privée")">
+
+                <div class="sm-chat-header">
+
+                    <div id="smChatAvatar"
+                         class="sm-chat-avatar"
+                         aria-hidden="true">
+
+                        SM
+
+                    </div>
+
+                    <div class="sm-chat-header-info">
+
+                        <h2 id="smChatName">
+
+                            @T(
+                                "Your conversations",
+                                "Vos conversations")
+
+                        </h2>
+
+                        <div id="smChatStatus"
+                             class="sm-chat-status"
+                             role="status">
+
+                            @T(
+                                "Connecting...",
+                                "Connexion...")
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+                <!-- MESSAGE HISTORY -->
+
+                <div class="sm-chat-messages"
+                     id="smChatMessages">
+
+                    <button type="button"
+                            id="smLoadOlderMessages"
+                            class="sm-load-older"
+                            hidden>
+
+                        @T(
+                            "Load older messages",
+                            "Charger les anciens messages")
+
+                    </button>
+
+                    <div id="smMessageList">
+
+                        <div class="sm-chat-empty">
+
+                            <img src="~/images/icons/icon-192.png"
+                                 alt="" />
+
+                            <h3>
+
+                                @T(
+                                    "Welcome to Sengele Messenger",
+                                    "Bienvenue dans Sengele Messenger")
+
+                            </h3>
+
+                            <p>
+
+                                @T(
+                                    "Choose a conversation or connect with one of your friends.",
+                                    "Choisissez une conversation ou retrouvez l'un de vos amis.")
+
+                            </p>
+
+                            <a asp-controller="CommunityFriendship"
+                               asp-action="Index"
+                               class="sm-messenger-link">
+
+                                @T("Find my friends",
+                                   "Retrouver mes amis")
+
+                            </a>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+                <!-- MESSAGE COMPOSER -->
+
+                <form id="smMessageForm"
+                      asp-controller="CommunityMessaging"
+                      asp-action="Send"
+                      asp-antiforgery="true"
+                      method="post"
+                      class="sm-chat-composer">
+
+                    <input type="hidden"
+                           id="smActiveConversationId"
+                           name="conversationId"
+                           value="@conversationId" />
+
+                    <div class="sm-chat-compose-row">
+
+                        <textarea id="smMessageInput"
+                                  name="content"
+                                  class="sm-chat-input"
+                                  rows="2"
+                                  maxlength="4000"
+                                  aria-label="@T("Your message", "Votre message")"
+                                  placeholder="@T("Write your message...", "Écrivez votre message...")"
+                                  required
+                                  disabled></textarea>
+
+                        <button id="smSendMessage"
+                                class="sm-chat-send"
+                                type="submit"
+                                disabled>
+
+                            @T("Send", "Envoyer")
+
+                        </button>
+
+                    </div>
+
+                    <div id="smChatFeedback"
+                         class="sm-chat-feedback"
+                         role="status">
+
+                    </div>
+
+                </form>
+
+            </section>
+
+        </div>
+
+        <footer class="sm-messenger-footer">
+
+            @T("Prayer · Hope", "Prière · Espérance")
+
+        </footer>
+
+    </div>
+
+</main>
+
+<script src="~/lib/microsoft/signalr/dist/browser/signalr.min.js"
+        asp-append-version="true"
+        defer></script>
+
+<script src="~/js/community-messenger.js"
+        asp-append-version="true"
+        defer></script>
