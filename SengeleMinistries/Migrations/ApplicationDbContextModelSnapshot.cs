@@ -22,6 +22,71 @@ namespace SengeleMinistries.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
+            modelBuilder.Entity("SengeleMinistries.Models.CommunityBlock", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("BlockedMemberId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("BlockerMemberId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BlockedMemberId");
+
+                    b.HasIndex("BlockerMemberId", "BlockedMemberId")
+                        .IsUnique();
+
+                    b.ToTable("CommunityBlocks", t =>
+                        {
+                            t.HasCheckConstraint("CK_CommunityBlock_DifferentMembers", "[BlockerMemberId] <> [BlockedMemberId]");
+                        });
+                });
+
+            modelBuilder.Entity("SengeleMinistries.Models.CommunityConversation", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("LastMessageAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("MemberOneId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("MemberTwoId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("MemberOneId", "LastMessageAtUtc");
+
+                    b.HasIndex("MemberOneId", "MemberTwoId")
+                        .IsUnique();
+
+                    b.HasIndex("MemberTwoId", "LastMessageAtUtc");
+
+                    b.ToTable("CommunityConversations", t =>
+                        {
+                            t.HasCheckConstraint("CK_CommunityConversation_MemberOrder", "[MemberOneId] < [MemberTwoId]");
+                        });
+                });
+
             modelBuilder.Entity("SengeleMinistries.Models.CommunityFriendship", b =>
                 {
                     b.Property<int>("Id")
@@ -70,6 +135,42 @@ namespace SengeleMinistries.Migrations
 
                             t.HasCheckConstraint("CK_CommunityFriendship_Status", "[Status] IN ('Pending', 'Accepted', 'Declined')");
                         });
+                });
+
+            modelBuilder.Entity("SengeleMinistries.Models.CommunityMessage", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Content")
+                        .IsRequired()
+                        .HasMaxLength(4000)
+                        .HasColumnType("nvarchar(4000)");
+
+                    b.Property<int>("ConversationId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("ReadAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("SenderMemberId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SenderMemberId");
+
+                    b.HasIndex("ConversationId", "CreatedAtUtc", "Id");
+
+                    b.HasIndex("ConversationId", "ReadAtUtc", "SenderMemberId");
+
+                    b.ToTable("CommunityMessages");
                 });
 
             modelBuilder.Entity("SengeleMinistries.Models.CommunityProfile", b =>
@@ -124,6 +225,65 @@ namespace SengeleMinistries.Migrations
                     b.HasIndex("IsDiscoverable", "CountryCode", "State", "City");
 
                     b.ToTable("CommunityProfiles");
+                });
+
+            modelBuilder.Entity("SengeleMinistries.Models.CommunityReport", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("AdminNotes")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<int>("ReportedMemberId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("ReporterMemberId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("ReviewedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("ReviewedByMemberId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ReviewedByMemberId");
+
+                    b.HasIndex("ReportedMemberId", "Status");
+
+                    b.HasIndex("Status", "CreatedAtUtc");
+
+                    b.HasIndex("ReporterMemberId", "ReportedMemberId", "CreatedAtUtc");
+
+                    b.ToTable("CommunityReports", t =>
+                        {
+                            t.HasCheckConstraint("CK_CommunityReport_DifferentMembers", "[ReporterMemberId] <> [ReportedMemberId]");
+
+                            t.HasCheckConstraint("CK_CommunityReport_Status", "[Status] IN ('Pending', 'UnderReview', 'Resolved', 'Dismissed')");
+                        });
                 });
 
             modelBuilder.Entity("SengeleMinistries.Models.ContactMessage", b =>
@@ -874,6 +1034,36 @@ namespace SengeleMinistries.Migrations
                     b.ToTable("WeeklyBlessingDeliveries");
                 });
 
+            modelBuilder.Entity("SengeleMinistries.Models.CommunityBlock", b =>
+                {
+                    b.HasOne("SengeleMinistries.Models.CommunityProfile", null)
+                        .WithMany()
+                        .HasForeignKey("BlockedMemberId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.HasOne("SengeleMinistries.Models.CommunityProfile", null)
+                        .WithMany()
+                        .HasForeignKey("BlockerMemberId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("SengeleMinistries.Models.CommunityConversation", b =>
+                {
+                    b.HasOne("SengeleMinistries.Models.CommunityProfile", null)
+                        .WithMany()
+                        .HasForeignKey("MemberOneId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.HasOne("SengeleMinistries.Models.CommunityProfile", null)
+                        .WithMany()
+                        .HasForeignKey("MemberTwoId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("SengeleMinistries.Models.CommunityFriendship", b =>
                 {
                     b.HasOne("SengeleMinistries.Models.CommunityProfile", null)
@@ -889,6 +1079,23 @@ namespace SengeleMinistries.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("SengeleMinistries.Models.CommunityMessage", b =>
+                {
+                    b.HasOne("SengeleMinistries.Models.CommunityConversation", "Conversation")
+                        .WithMany()
+                        .HasForeignKey("ConversationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("SengeleMinistries.Models.CommunityProfile", null)
+                        .WithMany()
+                        .HasForeignKey("SenderMemberId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.Navigation("Conversation");
+                });
+
             modelBuilder.Entity("SengeleMinistries.Models.CommunityProfile", b =>
                 {
                     b.HasOne("SengeleMinistries.Models.Member", "Member")
@@ -898,6 +1105,26 @@ namespace SengeleMinistries.Migrations
                         .IsRequired();
 
                     b.Navigation("Member");
+                });
+
+            modelBuilder.Entity("SengeleMinistries.Models.CommunityReport", b =>
+                {
+                    b.HasOne("SengeleMinistries.Models.CommunityProfile", null)
+                        .WithMany()
+                        .HasForeignKey("ReportedMemberId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.HasOne("SengeleMinistries.Models.CommunityProfile", null)
+                        .WithMany()
+                        .HasForeignKey("ReporterMemberId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.HasOne("SengeleMinistries.Models.Member", null)
+                        .WithMany()
+                        .HasForeignKey("ReviewedByMemberId")
+                        .OnDelete(DeleteBehavior.NoAction);
                 });
 
             modelBuilder.Entity("SengeleMinistries.Models.OrderItem", b =>
