@@ -379,11 +379,16 @@ namespace SengeleMinistries.Controllers
             // Only verified and discoverable profiles.
 
             var query = _db.CommunityProfiles
-                .AsNoTracking()
-                .Where(p =>
-                    p.MemberId != member.Id &&
-                    p.Member.EmailConfirmed &&
-                    p.IsDiscoverable);
+    .AsNoTracking()
+    .Where(p =>
+        p.MemberId != member.Id &&
+        p.Member.EmailConfirmed &&
+        p.IsDiscoverable &&
+        !_db.CommunityBlocks.Any(b =>
+            (b.BlockerMemberId == member.Id &&
+             b.BlockedMemberId == p.MemberId) ||
+            (b.BlockerMemberId == p.MemberId &&
+             b.BlockedMemberId == member.Id)));
 
             // ==========================================
             // SEARCH BY MEMBER NAME
