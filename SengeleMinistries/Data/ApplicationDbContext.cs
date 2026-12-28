@@ -31,9 +31,25 @@ namespace SengeleMinistries.Data
 
         public DbSet<WeeklyBlessingDelivery> WeeklyBlessingDeliveries { get; set; } = null!;
 
+        // ==========================================
+        // SENGELE GLOBAL COMMUNITY
+        // ==========================================
+
         public DbSet<CommunityProfile> CommunityProfiles { get; set; } = null!;
 
         public DbSet<CommunityFriendship> CommunityFriendships { get; set; } = null!;
+
+        public DbSet<CommunityBlock> CommunityBlocks { get; set; } = null!;
+
+        public DbSet<CommunityReport> CommunityReports { get; set; } = null!;
+
+        // ==========================================
+        // SENGELE MESSENGER
+        // ==========================================
+
+        public DbSet<CommunityConversation> CommunityConversations { get; set; } = null!;
+
+        public DbSet<CommunityMessage> CommunityMessages { get; set; } = null!;
 
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -151,10 +167,6 @@ namespace SengeleMinistries.Data
                 .IsRequired()
                 .HasDefaultValue("General");
 
-            // ==========================================
-            // AI INSPIRATION CONTEXT FILTER INDEX
-            // ==========================================
-
             modelBuilder.Entity<InspirationMessage>()
                 .HasIndex(m => new
                 {
@@ -166,8 +178,7 @@ namespace SengeleMinistries.Data
                 });
 
             // ==========================================
-            // SENGELE GLOBAL COMMUNITY
-            // MEMBER PROFILE RELATIONSHIP
+            // COMMUNITY PROFILE RELATIONSHIP
             // ==========================================
 
             modelBuilder.Entity<CommunityProfile>()
@@ -189,6 +200,7 @@ namespace SengeleMinistries.Data
                     p.State,
                     p.City
                 });
+
             // ==========================================
             // COMMUNITY FRIENDSHIP RELATIONSHIPS
             // ==========================================
@@ -243,6 +255,217 @@ namespace SengeleMinistries.Data
                         "CK_CommunityFriendship_Status",
                         "[Status] IN ('Pending', 'Accepted', 'Declined')");
                 });
+
+            // ==========================================
+            // COMMUNITY BLOCK RELATIONSHIPS
+            // ==========================================
+
+            modelBuilder.Entity<CommunityBlock>()
+                .HasOne<CommunityProfile>()
+                .WithMany()
+                .HasForeignKey(b => b.BlockerMemberId)
+                .OnDelete(DeleteBehavior.NoAction);
+
+            modelBuilder.Entity<CommunityBlock>()
+                .HasOne<CommunityProfile>()
+                .WithMany()
+                .HasForeignKey(b => b.BlockedMemberId)
+                .OnDelete(DeleteBehavior.NoAction);
+
+            // ==========================================
+            // COMMUNITY BLOCK INDEXES
+            // ==========================================
+
+            modelBuilder.Entity<CommunityBlock>()
+                .HasIndex(b => new
+                {
+                    b.BlockerMemberId,
+                    b.BlockedMemberId
+                })
+                .IsUnique();
+
+            modelBuilder.Entity<CommunityBlock>()
+                .HasIndex(b => b.BlockedMemberId);
+
+            modelBuilder.Entity<CommunityBlock>()
+                .ToTable(table =>
+                {
+                    table.HasCheckConstraint(
+                        "CK_CommunityBlock_DifferentMembers",
+                        "[BlockerMemberId] <> [BlockedMemberId]");
+                });
+
+            // ==========================================
+            // COMMUNITY REPORT RELATIONSHIPS
+            // ==========================================
+
+            modelBuilder.Entity<CommunityReport>()
+                .HasOne<CommunityProfile>()
+                .WithMany()
+                .HasForeignKey(r => r.ReporterMemberId)
+                .OnDelete(DeleteBehavior.NoAction);
+
+            modelBuilder.Entity<CommunityReport>()
+                .HasOne<CommunityProfile>()
+                .WithMany()
+                .HasForeignKey(r => r.ReportedMemberId)
+                .OnDelete(DeleteBehavior.NoAction);
+
+            modelBuilder.Entity<CommunityReport>()
+                .HasOne<Member>()
+                .WithMany()
+                .HasForeignKey(r => r.ReviewedByMemberId)
+                .OnDelete(DeleteBehavior.NoAction);
+
+            // ==========================================
+            // COMMUNITY REPORT INDEXES
+            // ==========================================
+
+            modelBuilder.Entity<CommunityReport>()
+                .HasIndex(r => new
+                {
+                    r.Status,
+                    r.CreatedAtUtc
+                });
+
+            modelBuilder.Entity<CommunityReport>()
+                .HasIndex(r => new
+                {
+                    r.ReportedMemberId,
+                    r.Status
+                });
+
+            modelBuilder.Entity<CommunityReport>()
+                .HasIndex(r => new
+                {
+                    r.ReporterMemberId,
+                    r.ReportedMemberId,
+                    r.CreatedAtUtc
+                });
+
+            // ==========================================
+            // COMMUNITY REPORT VALIDATION
+            // ==========================================
+
+            modelBuilder.Entity<CommunityReport>()
+                .ToTable(table =>
+                {
+                    table.HasCheckConstraint(
+                        "CK_CommunityReport_DifferentMembers",
+                        "[ReporterMemberId] <> [ReportedMemberId]");
+
+                    table.HasCheckConstraint(
+                        "CK_CommunityReport_Status",
+                        "[Status] IN ('Pending', 'UnderReview', 'Resolved', 'Dismissed')");
+                });
+
+            // ==========================================
+            // SENGELE MESSENGER
+            // CONVERSATION RELATIONSHIPS
+            // ==========================================
+
+            modelBuilder.Entity<CommunityConversation>()
+                .HasOne<CommunityProfile>()
+                .WithMany()
+                .HasForeignKey(c => c.MemberOneId)
+                .OnDelete(DeleteBehavior.NoAction);
+
+            modelBuilder.Entity<CommunityConversation>()
+                .HasOne<CommunityProfile>()
+                .WithMany()
+                .HasForeignKey(c => c.MemberTwoId)
+                .OnDelete(DeleteBehavior.NoAction);
+
+            // ==========================================
+            // UNIQUE PRIVATE CONVERSATION
+            // ==========================================
+
+            modelBuilder.Entity<CommunityConversation>()
+                .HasIndex(c => new
+                {
+                    c.MemberOneId,
+                    c.MemberTwoId
+                })
+                .IsUnique();
+
+            // ==========================================
+            // CONVERSATION SEARCH INDEXES
+            // ==========================================
+
+            modelBuilder.Entity<CommunityConversation>()
+                .HasIndex(c => new
+                {
+                    c.MemberOneId,
+                    c.LastMessageAtUtc
+                });
+
+            modelBuilder.Entity<CommunityConversation>()
+                .HasIndex(c => new
+                {
+                    c.MemberTwoId,
+                    c.LastMessageAtUtc
+                });
+
+            // ==========================================
+            // CONVERSATION VALIDATION
+            // ==========================================
+
+            modelBuilder.Entity<CommunityConversation>()
+                .ToTable(table =>
+                {
+                    table.HasCheckConstraint(
+                        "CK_CommunityConversation_MemberOrder",
+                        "[MemberOneId] < [MemberTwoId]");
+                });
+
+            // ==========================================
+            // COMMUNITY MESSAGE RELATIONSHIPS
+            // ==========================================
+
+            modelBuilder.Entity<CommunityMessage>()
+                .HasOne(m => m.Conversation)
+                .WithMany()
+                .HasForeignKey(m => m.ConversationId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            modelBuilder.Entity<CommunityMessage>()
+                .HasOne<CommunityProfile>()
+                .WithMany()
+                .HasForeignKey(m => m.SenderMemberId)
+                .OnDelete(DeleteBehavior.NoAction);
+
+            // ==========================================
+            // MESSAGE HISTORY INDEX
+            // ==========================================
+
+            modelBuilder.Entity<CommunityMessage>()
+                .HasIndex(m => new
+                {
+                    m.ConversationId,
+                    m.CreatedAtUtc,
+                    m.Id
+                });
+
+            // ==========================================
+            // UNREAD MESSAGE INDEX
+            // ==========================================
+
+            modelBuilder.Entity<CommunityMessage>()
+                .HasIndex(m => new
+                {
+                    m.ConversationId,
+                    m.ReadAtUtc,
+                    m.SenderMemberId
+                });
+
+            // ==========================================
+            // MESSAGE CONTENT CONFIGURATION
+            // ==========================================
+
+            modelBuilder.Entity<CommunityMessage>()
+                .Property(m => m.Content)
+                .HasMaxLength(4000)
+                .IsRequired();
         }
     }
 }
