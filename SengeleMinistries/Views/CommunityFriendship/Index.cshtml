@@ -1,0 +1,466 @@
+﻿@using System.Globalization
+@model SengeleMinistries.Models.CommunityFriendsViewModel
+
+@{
+    bool isFrench =
+        CultureInfo.CurrentUICulture
+            .TwoLetterISOLanguageName == "fr";
+
+    string T(string en, string fr) =>
+        isFrench ? fr : en;
+
+    ViewData["Title"] = T("My Friends", "Mes amis");
+}
+
+<style>
+
+    .sm-friends {
+        background: #F7F5EF;
+        color: #365544;
+        padding: 35px 18px 70px;
+        min-height: 80vh;
+    }
+
+    .sm-friends-container {
+        max-width: 1100px;
+        margin: 0 auto;
+    }
+
+    .sm-friends-header {
+        padding: 35px;
+        background: #365544;
+        border-radius: 12px;
+        color: #FFFFFF;
+        margin-bottom: 25px;
+    }
+
+        .sm-friends-header span {
+            font-size: 12px;
+            letter-spacing: 2px;
+            color: #E6D0A0;
+            font-weight: 700;
+        }
+
+        .sm-friends-header h1 {
+            font-family: Georgia, serif;
+            font-weight: 400;
+            font-size: clamp(30px, 5vw, 42px);
+            color: #FFFFFF;
+            margin: 15px 0;
+        }
+
+        .sm-friends-header p {
+            color: #F7F5EF;
+            line-height: 1.6;
+        }
+
+    .sm-friends-tabs {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        margin-bottom: 25px;
+    }
+
+    .sm-friends-tab {
+        padding: 12px 22px;
+        background: #FFFFFF;
+        border: 1px solid #D5DED0;
+        border-radius: 6px;
+        color: #365544;
+        text-decoration: none;
+        font-weight: 600;
+    }
+
+        .sm-friends-tab.active {
+            background: #365544;
+            border-color: #365544;
+            color: #FFFFFF;
+        }
+
+    .sm-friends-card {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 18px;
+        background: #FFFFFF;
+        border: 1px solid #E3E0D5;
+        border-radius: 10px;
+        padding: 22px;
+        margin-bottom: 15px;
+    }
+
+    .sm-friends-avatar {
+        width: 68px;
+        height: 68px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 50%;
+        background: #E3EBDE;
+        color: #365544;
+        font-family: Georgia, serif;
+        font-size: 27px;
+        flex-shrink: 0;
+    }
+
+    .sm-friends-info {
+        flex: 1;
+        min-width: 150px;
+    }
+
+        .sm-friends-info h3 {
+            margin: 0 0 7px;
+            font-family: Georgia, serif;
+            font-size: 22px;
+            font-weight: 400;
+            color: #365544;
+            overflow-wrap: anywhere;
+        }
+
+        .sm-friends-info p {
+            color: #657563;
+            margin: 0;
+            font-size: 13px;
+        }
+
+    .sm-friends-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+
+    .sm-friends-button {
+        background: #365544;
+        color: #FFFFFF;
+        padding: 10px 18px;
+        border: 1px solid #365544;
+        border-radius: 6px;
+        cursor: pointer;
+        text-decoration: none;
+    }
+
+        .sm-friends-button:hover {
+            background: #294437;
+            color: #FFFFFF;
+        }
+
+    .sm-friends-secondary {
+        background: #FFFFFF;
+        color: #365544;
+        padding: 10px 18px;
+        border: 1px solid #CCD5C8;
+        border-radius: 6px;
+        cursor: pointer;
+        text-decoration: none;
+    }
+
+    .sm-friends-empty {
+        background: #FFFFFF;
+        border: 1px solid #E3E0D5;
+        padding: 40px 20px;
+        border-radius: 12px;
+        text-align: center;
+    }
+
+        .sm-friends-empty h2 {
+            font-family: Georgia, serif;
+            color: #365544;
+            font-weight: 400;
+        }
+
+    .sm-friends-pagination {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        gap: 15px;
+        flex-wrap: wrap;
+        margin-top: 25px;
+    }
+
+    .sm-friends-navigation {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        gap: 15px;
+        margin-top: 30px;
+    }
+
+        .sm-friends-navigation a {
+            color: #365544;
+            text-decoration: underline;
+        }
+</style>
+
+<main class="sm-friends">
+
+    <div class="sm-friends-container">
+
+        <header class="sm-friends-header">
+
+            <span>SENGELE GLOBAL COMMUNITY</span>
+
+            <h1>
+                @T("My spiritual family", "Ma famille spirituelle")
+            </h1>
+
+            <p>
+                @T(
+                    "One Family. Many Nations.",
+                    "Une famille. Plusieurs nations.")
+            </p>
+
+        </header>
+
+        <!-- FRIENDSHIP TABS -->
+
+        <nav class="sm-friends-tabs"
+             aria-label="@T("Friendship navigation", "Navigation des amis")">
+
+            <a asp-controller="CommunityFriendship"
+               asp-action="Index"
+               asp-route-tab="friends"
+               class="sm-friends-tab @(Model.Tab == "friends" ? "active" : "")">
+
+                @T("My Friends", "Mes amis")
+
+            </a>
+
+            <a asp-controller="CommunityFriendship"
+               asp-action="Index"
+               asp-route-tab="received"
+               class="sm-friends-tab @(Model.Tab == "received" ? "active" : "")">
+
+                @T("Received requests", "Demandes reçues")
+
+            </a>
+
+            <a asp-controller="CommunityFriendship"
+               asp-action="Index"
+               asp-route-tab="sent"
+               class="sm-friends-tab @(Model.Tab == "sent" ? "active" : "")">
+
+                @T("Sent requests", "Demandes envoyées")
+
+            </a>
+
+        </nav>
+
+        @if (TempData["FriendshipMessage"] is string message)
+        {
+            <div role="status"
+                 style="
+                background:#EAF0E7;
+                padding:16px;
+                border-radius:8px;
+                margin-bottom:20px;">
+
+                @message
+
+            </div>
+        }
+
+        <!-- FRIENDSHIP LIST -->
+        @if (Model.Members.Count == 0)
+        {
+            <section class="sm-friends-empty">
+
+                <h2>
+                    @T("Nothing here yet", "Rien pour le moment")
+                </h2>
+
+                <p>
+                    @T(
+                        "Discover our community and build new friendships.",
+                        "Découvrez notre communauté et développez de nouvelles relations fraternelles.")
+                </p>
+
+                <a asp-controller="Community"
+                   asp-action="Members"
+                   class="sm-friends-button">
+
+                    @T("Discover members", "Découvrir les membres")
+
+                </a>
+
+            </section>
+        }
+        else
+        {
+            @foreach (var member in Model.Members)
+            {
+                string initial =
+                    string.IsNullOrWhiteSpace(member.DisplayName)
+                        ? "?"
+                        : StringInfo.GetNextTextElement(
+                            member.DisplayName.Trim()).ToUpper();
+
+                <article class="sm-friends-card">
+
+                    <div class="sm-friends-avatar"
+                         aria-hidden="true">
+                        @initial
+                    </div>
+
+                    <div class="sm-friends-info">
+
+                        <h3>@member.DisplayName</h3>
+
+                        <p>
+                            @T(
+                                "Sengele Community Member",
+                                "Membre de Sengele Community")
+                        </p>
+
+                    </div>
+
+                    <div class="sm-friends-actions">
+
+                        @if (Model.Tab == "received")
+                        {
+                            <form asp-controller="CommunityFriendship"
+                                  asp-action="Accept"
+                                  asp-route-returnTab="received"
+                                  method="post"
+                                  asp-antiforgery="true">
+
+                                <input type="hidden"
+                                       name="friendshipId"
+                                       value="@member.FriendshipId" />
+
+                                <button type="submit"
+                                        class="sm-friends-button">
+
+                                    @T("Accept", "Accepter")
+
+                                </button>
+
+                            </form>
+
+                            <form asp-controller="CommunityFriendship"
+                                  asp-action="Decline"
+                                  asp-route-returnTab="received"
+                                  method="post"
+                                  asp-antiforgery="true">
+
+                                <input type="hidden"
+                                       name="friendshipId"
+                                       value="@member.FriendshipId" />
+
+                                <button type="submit"
+                                        class="sm-friends-secondary">
+
+                                    @T("Decline", "Refuser")
+
+                                </button>
+
+                            </form>
+                        }
+                        else if (Model.Tab == "sent")
+                        {
+                            <form asp-controller="CommunityFriendship"
+                                  asp-action="Cancel"
+                                  asp-route-returnTab="sent"
+                                  method="post"
+                                  asp-antiforgery="true">
+
+                                <input type="hidden"
+                                       name="friendshipId"
+                                       value="@member.FriendshipId" />
+
+                                <button type="submit"
+                                        class="sm-friends-secondary">
+
+                                    @T("Cancel request", "Annuler la demande")
+
+                                </button>
+
+                            </form>
+                        }
+                        else
+                        {
+                            <form asp-controller="CommunityFriendship"
+                                  asp-action="Remove"
+                                  asp-route-returnTab="friends"
+                                  method="post"
+                                  asp-antiforgery="true">
+
+                                <input type="hidden"
+                                       name="friendshipId"
+                                       value="@member.FriendshipId" />
+
+                                <button type="submit"
+                                        class="sm-friends-secondary">
+
+                                    @T("Remove friend", "Retirer cet ami")
+
+                                </button>
+
+                            </form>
+                        }
+
+                    </div>
+
+                </article>
+            }
+        }
+
+        <!-- PAGINATION -->
+        @if (Model.TotalPages > 1)
+        {
+            <nav class="sm-friends-pagination"
+                 aria-label="Pagination">
+
+                @if (Model.Page > 1)
+                {
+                    <a asp-controller="CommunityFriendship"
+                       asp-action="Index"
+                       asp-route-tab="@Model.Tab"
+                       asp-route-page="@(Model.Page - 1)"
+                       class="sm-friends-secondary">
+
+                        @T("Previous", "Précédent")
+
+                    </a>
+                }
+
+                <span>
+                    Page @Model.Page / @Model.TotalPages
+                </span>
+
+                @if (Model.Page < Model.TotalPages)
+                {
+                    <a asp-controller="CommunityFriendship"
+                       asp-action="Index"
+                       asp-route-tab="@Model.Tab"
+                       asp-route-page="@(Model.Page + 1)"
+                       class="sm-friends-secondary">
+
+                        @T("Next", "Suivant")
+
+                    </a>
+                }
+
+            </nav>
+        }
+
+        <nav class="sm-friends-navigation">
+
+            <a asp-controller="Community"
+               asp-action="Index">
+
+                ← @T("My community", "Ma communauté")
+
+            </a>
+
+            <a asp-controller="Community"
+               asp-action="Members">
+
+                @T("Discover new members", "Découvrir les membres") →
+
+            </a>
+
+        </nav>
+
+    </div>
+
+</main>

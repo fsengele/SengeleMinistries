@@ -1,0 +1,339 @@
+﻿@using System.Globalization
+@model SengeleMinistries.Models.CommunityDirectoryViewModel
+
+@{
+    bool isFrench =
+        CultureInfo.CurrentUICulture
+            .TwoLetterISOLanguageName == "fr";
+
+    string T(string en, string fr) =>
+        isFrench ? fr : en;
+
+    ViewData["Title"] =
+        T("Blocked members", "Membres bloqués");
+}
+
+<style>
+
+    .sm-block-page {
+        background: #F7F5EF;
+        color: #365544;
+        padding: 35px 18px 70px;
+        min-height: 80vh;
+    }
+
+    .sm-block-container {
+        max-width: 1000px;
+        margin: 0 auto;
+    }
+
+    .sm-block-header {
+        background: #365544;
+        padding: 35px;
+        border-radius: 12px;
+        margin-bottom: 25px;
+    }
+
+        .sm-block-header span {
+            font-size: 12px;
+            font-weight: 700;
+            letter-spacing: 2px;
+            color: #E6D0A0;
+        }
+
+        .sm-block-header h1 {
+            color: #FFFFFF;
+            font-family: Georgia, serif;
+            font-size: clamp(28px, 5vw, 40px);
+            font-weight: 400;
+            margin: 15px 0;
+        }
+
+        .sm-block-header p {
+            color: #F7F5EF;
+            line-height: 1.7;
+        }
+
+    .sm-block-card {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 18px;
+        padding: 22px;
+        background: #FFFFFF;
+        border: 1px solid #E3E0D5;
+        border-radius: 10px;
+        margin-bottom: 15px;
+    }
+
+    .sm-block-avatar {
+        width: 65px;
+        height: 65px;
+        border-radius: 50%;
+        background: #E3EBDE;
+        color: #365544;
+        font-family: Georgia, serif;
+        font-size: 27px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+    }
+
+    .sm-block-info {
+        flex: 1;
+        min-width: 150px;
+    }
+
+        .sm-block-info h3 {
+            font-family: Georgia, serif;
+            font-size: 23px;
+            font-weight: 400;
+            margin: 0 0 6px;
+            color: #365544;
+            overflow-wrap: anywhere;
+        }
+
+        .sm-block-info p {
+            margin: 0;
+            color: #657563;
+            font-size: 14px;
+        }
+
+    .sm-block-button {
+        background: #FFFFFF;
+        color: #365544;
+        border: 1px solid #365544;
+        padding: 12px 20px;
+        border-radius: 6px;
+        cursor: pointer;
+        font-weight: 600;
+        text-decoration: none;
+    }
+
+        .sm-block-button:hover {
+            background: #365544;
+            color: #FFFFFF;
+        }
+
+    .sm-block-empty {
+        background: #FFFFFF;
+        border: 1px solid #E3E0D5;
+        border-radius: 10px;
+        padding: 45px 25px;
+        text-align: center;
+    }
+
+        .sm-block-empty h2 {
+            font-family: Georgia, serif;
+            font-weight: 400;
+            color: #365544;
+        }
+
+    .sm-block-message {
+        background: #EAF0E7;
+        padding: 16px;
+        border-radius: 8px;
+        margin-bottom: 20px;
+    }
+
+    .sm-block-pagination {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 15px;
+        flex-wrap: wrap;
+        margin: 30px 0;
+    }
+
+    .sm-block-navigation {
+        display: flex;
+        gap: 20px;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        margin-top: 30px;
+    }
+
+        .sm-block-navigation a {
+            color: #365544;
+            text-decoration: underline;
+        }
+</style>
+
+<main class="sm-block-page">
+
+    <div class="sm-block-container">
+
+        <!-- PAGE HEADER -->
+
+        <header class="sm-block-header">
+
+            <span>
+                SENGELE GLOBAL COMMUNITY
+            </span>
+
+            <h1>
+                @T(
+                    "Blocked members",
+                    "Membres bloqués")
+            </h1>
+
+            <p>
+                @T(
+                    "Manage your privacy and your community interactions.",
+                    "Gérez votre confidentialité et vos interactions dans la communauté.")
+            </p>
+
+        </header>
+
+        <!-- STATUS MESSAGE -->
+        @if (TempData["BlockMessage"] is string message)
+        {
+            <div class="sm-block-message"
+                 role="status">
+
+                @message
+
+            </div>
+        }
+
+        <!-- BLOCKED MEMBERS -->
+        @if (Model.Members.Count == 0)
+        {
+            <section class="sm-block-empty">
+
+                <h2>
+
+                    @T(
+                        "No blocked members",
+                        "Aucun membre bloqué")
+
+                </h2>
+
+                <p>
+
+                    @T(
+                        "You have not blocked any community members.",
+                        "Vous n'avez bloqué aucun membre de la communauté.")
+
+                </p>
+
+            </section>
+        }
+        else
+        {
+            @foreach (var member in Model.Members)
+            {
+                string initial =
+                    string.IsNullOrWhiteSpace(
+                        member.DisplayName)
+
+                    ? "?"
+
+                    : StringInfo.GetNextTextElement(
+                        member.DisplayName.Trim())
+                        .ToUpper();
+
+                <article class="sm-block-card">
+
+                    <div class="sm-block-avatar"
+                         aria-hidden="true">
+
+                        @initial
+
+                    </div>
+
+                    <div class="sm-block-info">
+
+                        <h3>@member.DisplayName</h3>
+
+                        <p>
+                            @T("Blocked", "Bloqué")
+                        </p>
+
+                    </div>
+
+                    <form asp-controller="CommunityBlock"
+                          asp-action="Unblock"
+                          asp-antiforgery="true"
+                          method="post">
+
+                        <input type="hidden"
+                               name="targetMemberId"
+                               value="@member.MemberId" />
+
+                        <button type="submit"
+                                class="sm-block-button">
+
+                            @T("Unblock", "Débloquer")
+
+                        </button>
+
+                    </form>
+
+                </article>
+            }
+        }
+
+        <!-- PAGINATION -->
+        @if (Model.TotalPages > 1)
+        {
+            <nav class="sm-block-pagination"
+                 aria-label="Pagination">
+
+                @if (Model.Page > 1)
+                {
+                    <a asp-controller="CommunityBlock"
+                       asp-action="Index"
+                       asp-route-page="@(Model.Page - 1)"
+                       class="sm-block-button">
+
+                        @T("Previous", "Précédent")
+
+                    </a>
+                }
+
+                <span>
+                    Page @Model.Page / @Model.TotalPages
+                </span>
+
+                @if (Model.Page < Model.TotalPages)
+                {
+                    <a asp-controller="CommunityBlock"
+                       asp-action="Index"
+                       asp-route-page="@(Model.Page + 1)"
+                       class="sm-block-button">
+
+                        @T("Next", "Suivant")
+
+                    </a>
+                }
+
+            </nav>
+        }
+
+        <!-- NAVIGATION -->
+
+        <nav class="sm-block-navigation">
+
+            <a asp-controller="Community"
+               asp-action="Index">
+
+                ← @T(
+                                    "My community",
+                                    "Ma communauté")
+
+            </a>
+
+            <a asp-controller="CommunityFriendship"
+               asp-action="Index">
+
+                @T("My Friends", "Mes amis") →
+
+            </a>
+
+        </nav>
+
+    </div>
+
+</main>

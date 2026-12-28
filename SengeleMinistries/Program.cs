@@ -1,4 +1,3 @@
-
 using Microsoft.AspNetCore.Localization;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
@@ -59,11 +58,8 @@ builder.Services.AddDistributedMemoryCache();
 builder.Services.AddSession(options =>
 {
     options.IdleTimeout = TimeSpan.FromMinutes(30);
-
     options.Cookie.HttpOnly = true;
-
     options.Cookie.IsEssential = true;
-
     options.Cookie.Name = ".SengeleMinistries.Cart";
 });
 
@@ -190,15 +186,45 @@ builder.Services
         client.Timeout = TimeSpan.FromSeconds(60);
     })
     .RemoveAllLoggers();
-builder.Services.AddHostedService<InspirationBackgroundService>();
 
-// ==========================================
+builder.Services.AddHostedService<
+    InspirationBackgroundService>();
+
+
+// =========================================================
 // WEEKLY BLESSING SERVICES
-// ==========================================
+// =========================================================
 
 builder.Services.AddScoped<WeeklyBlessingService>();
 
-builder.Services.AddHostedService<WeeklyBlessingBackgroundService>();
+builder.Services.AddHostedService<
+    WeeklyBlessingBackgroundService>();
+
+
+// =========================================================
+// SENGELE GLOBAL COMMUNITY
+// PRIVATE MESSAGING SERVICE
+// =========================================================
+
+builder.Services.AddScoped<
+    CommunityMessagingService>();
+
+
+// =========================================================
+// SENGELE MESSENGER
+// SIGNALR REAL-TIME COMMUNICATION
+// =========================================================
+
+builder.Services.AddSignalR(options =>
+{
+    // Maximum incoming message size: 32 KB.
+
+    options.MaximumReceiveMessageSize = 32 * 1024;
+
+    // Prevent exposure of internal server errors.
+
+    options.EnableDetailedErrors = false;
+});
 
 
 // =========================================================
@@ -236,7 +262,6 @@ builder.Services.AddRateLimiter(options =>
                 Window = TimeSpan.FromMinutes(1),
 
                 QueueLimit = 0,
-
                 AutoReplenishment = true
             });
     });

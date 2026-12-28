@@ -1,0 +1,706 @@
+﻿@using System.Globalization
+@model SengeleMinistries.Models.CommunityReportAdminViewModel
+
+@{
+    bool isFrench = CultureInfo.CurrentUICulture
+        .TwoLetterISOLanguageName == "fr";
+
+    string T(string en, string fr) => isFrench ? fr : en;
+
+    ViewData["Title"] = T(
+        "Community Moderation",
+        "Modération de la communauté");
+
+    string StatusLabel(string status) => status switch
+    {
+        "Pending" => T("Pending", "En attente"),
+        "UnderReview" => T("Under review", "En examen"),
+        "Resolved" => T("Resolved", "Résolu"),
+        "Dismissed" => T("Dismissed", "Classé sans suite"),
+        _ => status
+    };
+
+    string ReasonLabel(string reason) => reason switch
+    {
+        "Harassment" => T("Harassment", "Harcèlement"),
+        "FakeProfile" => T("Fake profile", "Faux profil"),
+        "InappropriateBehavior" => T(
+            "Inappropriate behavior",
+            "Comportement inapproprié"),
+        "Spam" => T("Spam", "Messages indésirables"),
+        "Scam" => T("Scam", "Tentative d'escroquerie"),
+        "Other" => T("Other", "Autre motif"),
+        _ => reason
+    };
+
+    var statuses = new[]
+    {
+        "All",
+        "Pending",
+        "UnderReview",
+        "Resolved",
+        "Dismissed"
+    };
+}
+
+<style>
+    .sm-moderation {
+        background: #f7f5ef;
+        min-height: 80vh;
+        color: #365544;
+        padding: 40px 18px 70px;
+    }
+
+    .sm-moderation-container {
+        max-width: 1250px;
+        margin: auto;
+    }
+
+    .sm-moderation-header {
+        background: #365544;
+        color: #fffdf5;
+        padding: 35px;
+        border-radius: 12px;
+        margin-bottom: 25px;
+    }
+
+        .sm-moderation-header h1 {
+            font-family: Georgia, serif;
+            color: #fffdf5;
+            margin: 12px 0;
+        }
+
+    .sm-moderation-brand {
+        color: #e3cf9d;
+        font-size: .75rem;
+        font-weight: 700;
+        letter-spacing: .14em;
+    }
+
+    .sm-moderation-stats {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 18px;
+        margin-bottom: 30px;
+    }
+
+    .sm-moderation-stat {
+        background: #fffdf8;
+        border: 1px solid #e3dfd4;
+        border-radius: 10px;
+        padding: 22px;
+        text-decoration: none;
+        color: #365544;
+    }
+
+        .sm-moderation-stat:hover {
+            border-color: #365544;
+            color: #365544;
+        }
+
+        .sm-moderation-stat.active {
+            border: 2px solid #365544;
+        }
+
+        .sm-moderation-stat span {
+            font-size: .85rem;
+            color: #65735f;
+        }
+
+        .sm-moderation-stat strong {
+            display: block;
+            margin-top: 8px;
+            font-size: 2rem;
+            font-family: Georgia, serif;
+        }
+
+    .sm-moderation-filters {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        margin-bottom: 25px;
+    }
+
+    .sm-moderation-filter,
+    .sm-moderation-button {
+        border: 1px solid #bbc4b5;
+        background: #fffdf8;
+        color: #365544;
+        padding: 10px 18px;
+        border-radius: 7px;
+        text-decoration: none;
+        font-size: .85rem;
+        font-weight: 600;
+        cursor: pointer;
+    }
+
+        .sm-moderation-filter.active,
+        .sm-moderation-button {
+            background: #365544;
+            color: white;
+            border-color: #365544;
+        }
+
+            .sm-moderation-button:hover {
+                background: #294537;
+                color: white;
+            }
+
+    .sm-report-card {
+        background: #fffdf8;
+        padding: 25px;
+        border: 1px solid #e3dfd4;
+        border-radius: 12px;
+        margin-bottom: 20px;
+    }
+
+    .sm-report-header {
+        display: flex;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 10px;
+        align-items: center;
+    }
+
+        .sm-report-header h2 {
+            font-family: Georgia, serif;
+            font-size: 1.4rem;
+            margin: 0;
+        }
+
+    .sm-report-status {
+        background: #e7ebdf;
+        color: #365544;
+        padding: 6px 12px;
+        border-radius: 20px;
+        font-size: .75rem;
+        font-weight: 700;
+    }
+
+        .sm-report-status.Pending {
+            background: #f6e9c9;
+            color: #785b22;
+        }
+
+        .sm-report-status.UnderReview {
+            background: #e0e8ed;
+            color: #39596d;
+        }
+
+        .sm-report-status.Dismissed {
+            background: #ece8e3;
+            color: #625c55;
+        }
+
+    .sm-report-members {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 18px;
+        margin-top: 22px;
+    }
+
+    .sm-report-member {
+        padding: 16px;
+        background: #f3f2ea;
+        border-radius: 8px;
+        overflow-wrap: anywhere;
+    }
+
+    .sm-report-label {
+        display: block;
+        font-size: .75rem;
+        font-weight: 700;
+        color: #65735f;
+        margin-bottom: 6px;
+    }
+
+    .sm-report-description {
+        margin-top: 20px;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+        line-height: 1.7;
+    }
+
+    .sm-report-actions {
+        border-top: 1px solid #e3dfd4;
+        padding-top: 20px;
+        margin-top: 20px;
+    }
+
+        .sm-report-actions textarea {
+            background: #fffdf8;
+            color: #365544;
+            border: 1px solid #bbc4b5;
+        }
+
+    .sm-moderation-dismiss {
+        background: #fffdf8;
+        border: 1px solid #b69a79;
+        color: #785b36;
+        border-radius: 7px;
+        padding: 10px 18px;
+        font-size: .85rem;
+        font-weight: 600;
+    }
+
+    .sm-moderation-empty {
+        background: #fffdf8;
+        border: 1px solid #e3dfd4;
+        border-radius: 12px;
+        padding: 50px 25px;
+        text-align: center;
+    }
+
+    .sm-moderation-pagination {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        gap: 15px;
+        margin-top: 30px;
+    }
+
+    @@media (max-width: 768px) {
+        .sm-moderation-stats {
+            grid-template-columns: 1fr 1fr;
+        }
+
+        .sm-report-members {
+            grid-template-columns: 1fr;
+        }
+
+        .sm-moderation-header {
+            padding: 25px;
+        }
+    }
+</style>
+
+<main class="sm-moderation">
+
+    <div class="sm-moderation-container">
+
+        <!-- ADMIN HEADER -->
+
+        <section class="sm-moderation-header">
+
+            <span class="sm-moderation-brand">
+                SENGELE GLOBAL COMMUNITY
+            </span>
+
+            <h1>
+                @T("Community Moderation",
+                   "Modération de la communauté")
+            </h1>
+
+            <p>
+                @T(
+                    "Protect our community and manage member reports confidentially.",
+                    "Protégez notre communauté et gérez les signalements en toute confidentialité.")
+            </p>
+
+            <a href="/Admin"
+               style="color:#e3cf9d;text-decoration:none;">
+
+                ← @T("Administration dashboard",
+                                     "Tableau de bord administratif")
+
+            </a>
+
+        </section>
+
+        <!-- MODERATION NOTIFICATIONS -->
+        @if (TempData["ModerationMessage"] is string message)
+        {
+            <div class="alert alert-info" role="status">
+
+                @message
+
+            </div>
+        }
+
+        <!-- MODERATION STATISTICS -->
+
+        <section class="sm-moderation-stats">
+
+            <a asp-action="Index"
+               asp-route-status="Pending"
+               class="sm-moderation-stat @(Model.Status == "Pending" ? "active" : "")">
+
+                <span>@T("Pending", "En attente")</span>
+
+                <strong>@Model.PendingCount</strong>
+
+            </a>
+
+            <a asp-action="Index"
+               asp-route-status="UnderReview"
+               class="sm-moderation-stat @(Model.Status == "UnderReview" ? "active" : "")">
+
+                <span>@T("Under review", "En examen")</span>
+
+                <strong>@Model.UnderReviewCount</strong>
+
+            </a>
+
+            <a asp-action="Index"
+               asp-route-status="Resolved"
+               class="sm-moderation-stat @(Model.Status == "Resolved" ? "active" : "")">
+
+                <span>@T("Resolved", "Résolus")</span>
+
+                <strong>@Model.ResolvedCount</strong>
+
+            </a>
+
+            <a asp-action="Index"
+               asp-route-status="Dismissed"
+               class="sm-moderation-stat @(Model.Status == "Dismissed" ? "active" : "")">
+
+                <span>@T("Dismissed", "Classés sans suite")</span>
+
+                <strong>@Model.DismissedCount</strong>
+
+            </a>
+
+        </section>
+
+        <!-- STATUS FILTERS -->
+
+        <nav class="sm-moderation-filters"
+             aria-label="@T("Filter reports", "Filtrer les signalements")">
+
+            @foreach (string status in statuses)
+            {
+                <a asp-action="Index"
+                   asp-route-status="@status"
+                   class="sm-moderation-filter @(Model.Status == status ? "active" : "")"
+                   aria-current="@(Model.Status == status ? "page" : null)">
+
+                    @(status == "All"
+                        ? T("All reports", "Tous les signalements")
+                        : StatusLabel(status))
+
+                </a>
+            }
+
+        </nav>
+
+        <p>
+            <strong>@Model.TotalReports</strong>
+            @T("reports found", "signalements trouvés")
+        </p>
+
+        <!-- REPORT LIST -->
+        @if (!Model.Reports.Any())
+        {
+            <div class="sm-moderation-empty">
+
+                <h2>
+                    @T("No reports found",
+                       "Aucun signalement trouvé")
+                </h2>
+
+                <p>
+                    @T(
+                        "There are no reports in this selection.",
+                        "Aucun signalement dans cette sélection.")
+                </p>
+
+            </div>
+        }
+        else
+        {
+            @foreach (var report in Model.Reports)
+            {
+                <article class="sm-report-card">
+
+                    <div class="sm-report-header">
+
+                        <h2>
+
+                            @T("Report", "Signalement")
+                            #@report.Id
+
+                        </h2>
+
+                        <span class="sm-report-status @report.Status">
+
+                            @StatusLabel(report.Status)
+
+                        </span>
+
+                    </div>
+
+                    <small style="color:#65735f;">
+
+                        @report.CreatedAtUtc.ToString(
+                            "dd MMM yyyy HH:mm",
+                            CultureInfo.CurrentUICulture)
+                        UTC
+
+                    </small>
+
+                    <!-- MEMBERS INVOLVED -->
+
+                    <div class="sm-report-members">
+
+                        <div class="sm-report-member">
+
+                            <span class="sm-report-label">
+
+                                @T("Reported by", "Signalé par")
+
+                            </span>
+
+                            <strong>@report.ReporterName</strong>
+
+                            <div style="font-size:.75rem;">
+
+                                ID: @report.ReporterMemberId
+
+                            </div>
+
+                        </div>
+
+                        <div class="sm-report-member">
+
+                            <span class="sm-report-label">
+
+                                @T("Reported member", "Membre signalé")
+
+                            </span>
+
+                            <strong>@report.ReportedName</strong>
+
+                            <div style="font-size:.75rem;">
+
+                                ID: @report.ReportedMemberId
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                    <!-- REPORT REASON -->
+
+                    <div class="mt-3">
+
+                        <span class="sm-report-label">
+
+                            @T("Reason", "Motif")
+
+                        </span>
+
+                        <strong>
+
+                            @ReasonLabel(report.Reason)
+
+                        </strong>
+
+                    </div>
+
+                    <!-- REPORT DESCRIPTION -->
+
+                    <div class="sm-report-description">
+
+                        <span class="sm-report-label">
+
+                            @T("Description", "Description")
+
+                        </span>
+
+                        @(string.IsNullOrWhiteSpace(report.Description)
+                            ? T("No additional description.",
+                                "Aucune description complémentaire.")
+                            : report.Description)
+
+                    </div>
+
+                    <!-- MODERATION HISTORY -->
+                    @if (report.ReviewedAtUtc.HasValue)
+                    {
+                        <div class="mt-3">
+
+                            <span class="sm-report-label">
+
+                                @T("Last review", "Dernier examen")
+
+                            </span>
+
+                            @report.ReviewedAtUtc.Value.ToString(
+                                "dd MMM yyyy HH:mm",
+                                CultureInfo.CurrentUICulture)
+                            UTC
+
+                            @if (report.ReviewedByMemberId.HasValue)
+                            {
+                                <small>
+
+                                    · @T("Admin ID", "ID administrateur"):
+                                    @report.ReviewedByMemberId
+
+                                </small>
+                            }
+
+                        </div>
+                    }
+
+                    @if (!string.IsNullOrWhiteSpace(report.AdminNotes))
+                    {
+                        <div class="sm-report-description">
+
+                            <span class="sm-report-label">
+
+                                @T("Administrator notes",
+                                   "Notes administratives")
+
+                            </span>
+
+                            @report.AdminNotes
+
+                        </div>
+                    }
+
+                    <!-- ADMIN ACTIONS -->
+                    @if (report.Status == "Pending")
+                    {
+                        <div class="sm-report-actions">
+
+                            <form asp-action="Review"
+                                  method="post"
+                                  asp-antiforgery="true">
+
+                                <input type="hidden"
+                                       name="reportId"
+                                       value="@report.Id" />
+
+                                <input type="hidden"
+                                       name="returnStatus"
+                                       value="@Model.Status" />
+
+                                <button type="submit"
+                                        name="newStatus"
+                                        value="UnderReview"
+                                        class="sm-moderation-button">
+
+                                    @T("Start review",
+                                       "Commencer l'examen")
+
+                                </button>
+
+                            </form>
+
+                        </div>
+                    }
+                    else if (report.Status == "UnderReview")
+                    {
+                        <div class="sm-report-actions">
+
+                            <form asp-action="Review"
+                                  method="post"
+                                  asp-antiforgery="true">
+
+                                <input type="hidden"
+                                       name="reportId"
+                                       value="@report.Id" />
+
+                                <input type="hidden"
+                                       name="returnStatus"
+                                       value="@Model.Status" />
+
+                                <div class="mb-3">
+
+                                    <label for="notes-@report.Id"
+                                           class="form-label">
+
+                                        @T("Moderation decision",
+                                           "Décision de modération")
+
+                                    </label>
+
+                                    <textarea id="notes-@report.Id"
+                                              name="adminNotes"
+                                              class="form-control"
+                                              rows="4"
+                                              maxlength="2000"
+                                              required
+                                              placeholder="@T("Explain your decision", "Expliquez votre décision")">@report.AdminNotes</textarea>
+
+                                </div>
+
+                                <div class="d-flex gap-2 flex-wrap">
+
+                                    <button type="submit"
+                                            name="newStatus"
+                                            value="Resolved"
+                                            class="sm-moderation-button">
+
+                                        @T("Mark as resolved",
+                                           "Marquer comme résolu")
+
+                                    </button>
+
+                                    <button type="submit"
+                                            name="newStatus"
+                                            value="Dismissed"
+                                            class="sm-moderation-dismiss">
+
+                                        @T("Dismiss report",
+                                           "Classer sans suite")
+
+                                    </button>
+
+                                </div>
+
+                            </form>
+
+                        </div>
+                    }
+
+                </article>
+            }
+        }
+
+        <!-- PAGINATION -->
+        @if (Model.TotalPages > 1)
+        {
+            <nav class="sm-moderation-pagination"
+                 aria-label="@T("Pagination", "Pagination")">
+
+                @if (Model.Page > 1)
+                {
+                    <a asp-action="Index"
+                       asp-route-status="@Model.Status"
+                       asp-route-page="@(Model.Page - 1)"
+                       class="sm-moderation-filter">
+
+                        ← @T("Previous", "Précédent")
+
+                    </a>
+                }
+
+                <span>
+
+                    @T("Page", "Page")
+                    @Model.Page / @Model.TotalPages
+
+                </span>
+
+                @if (Model.Page < Model.TotalPages)
+                {
+                    <a asp-action="Index"
+                       asp-route-status="@Model.Status"
+                       asp-route-page="@(Model.Page + 1)"
+                       class="sm-moderation-filter">
+
+                        @T("Next", "Suivant") →
+
+                    </a>
+                }
+
+            </nav>
+        }
+
+    </div>
+
+</main>
