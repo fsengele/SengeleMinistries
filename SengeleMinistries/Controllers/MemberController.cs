@@ -875,6 +875,37 @@ namespace SengeleMinistries.Controllers
                     identity);
 
 
+            // ==========================================
+            // PROTECT PUSH NOTIFICATIONS ON ACCOUNT SWITCH
+            // ==========================================
+
+            if (User.Identity?.IsAuthenticated == true &&
+                int.TryParse(
+                    User.FindFirst("MemberId")?.Value,
+                    out int previousMemberId) &&
+                previousMemberId > 0 &&
+                previousMemberId != member.Id)
+            {
+                bool revoked = await RevokeCurrentPushDeviceAsync(
+                    previousMemberId);
+
+                if (!revoked)
+                {
+                    bool isFrench =
+                        System.Globalization.CultureInfo.CurrentUICulture
+                            .TwoLetterISOLanguageName == "fr";
+
+                    ModelState.AddModelError(
+                        string.Empty,
+                        isFrench
+                            ? "Impossible de sécuriser les notifications de cet appareil. Veuillez vous déconnecter puis réessayer."
+                            : "Unable to secure notifications on this device. Please sign out and try again.");
+
+                    return View(model);
+                }
+            }
+
+
             await HttpContext.SignInAsync(
                 Microsoft.AspNetCore.Authentication.Cookies
                     .CookieAuthenticationDefaults
@@ -898,15 +929,114 @@ namespace SengeleMinistries.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Logout()
         {
+            bool pushRevoked = true;
+
+            // Revoke only the subscription of this authenticated member
+            // on the browser or installed app initiating the logout.
+
+            if (User.Identity?.IsAuthenticated == true &&
+                int.TryParse(
+                    User.FindFirst("MemberId")?.Value,
+                    out int memberId) &&
+                memberId > 0)
+            {
+                pushRevoked = await RevokeCurrentPushDeviceAsync(
+                    memberId);
+            }
+
+            // Always sign out, even if notification revocation fails.
+
             await HttpContext.SignOutAsync(
                 Microsoft.AspNetCore.Authentication.Cookies
                     .CookieAuthenticationDefaults
                     .AuthenticationScheme);
 
+            if (!pushRevoked)
+            {
+                bool isFrench =
+                    System.Globalization.CultureInfo.CurrentUICulture
+                        .TwoLetterISOLanguageName == "fr";
+
+                TempData["ErrorMessage"] = isFrench
+                    ? "Vous êtes déconnecté, mais les notifications de cet appareil n'ont pas pu être désactivées. Veuillez les désactiver dans les réglages du navigateur ou de l'appareil."
+                    : "You have signed out, but notifications on this device could not be disabled. Please disable them in your browser or device settings.";
+            }
 
             return RedirectToAction(
                 "Index",
                 "Home");
+        }
+
+
+        // ==========================================
+        // REVOKE PUSH NOTIFICATIONS ON THIS DEVICE
+        // ==========================================
+
+        private async Task<bool> RevokeCurrentPushDeviceAsync(
+            int memberId)
+        {
+            if (!Request.Cookies.TryGetValue(
+                    CommunityPushController.DeviceCookieName,
+                    out string? deviceHash))
+            {
+                return true;
+            }
+
+            if (!CommunityPushController.IsValidDeviceHash(deviceHash))
+            {
+                DeletePushDeviceCookie();
+
+                return true;
+            }
+
+            try
+            {
+                DateTime now = DateTime.UtcNow;
+
+                // Use a short independent cancellation budget so logout
+                // does not wait indefinitely for a database operation.
+
+                using var timeout =
+                    new System.Threading.CancellationTokenSource(
+                        TimeSpan.FromSeconds(5));
+
+                await _db.CommunityPushSubscriptions
+                    .Where(s => s.MemberId == memberId &&
+                                s.EndpointHash == deviceHash &&
+                                s.IsEnabled)
+                    .ExecuteUpdateAsync(setters => setters
+                        .SetProperty(s => s.IsEnabled, false)
+                        .SetProperty(s => s.UpdatedAtUtc, now),
+                        timeout.Token);
+
+                DeletePushDeviceCookie();
+
+                return true;
+            }
+            catch (Exception ex)
+            {
+                // Retain the device cookie if revocation failed.
+                // Never log the endpoint, device hash or encryption keys.
+
+                _logger.LogWarning(
+                    "Community push device revocation failed ({ErrorType}).",
+                    ex.GetType().Name);
+
+                return false;
+            }
+        }
+
+        private void DeletePushDeviceCookie()
+        {
+            Response.Cookies.Delete(
+                CommunityPushController.DeviceCookieName,
+                new CookieOptions
+                {
+                    HttpOnly = true,
+                    Secure = true,
+                    SameSite = SameSiteMode.Lax,
+                    Path = "/"
+                });
         }
 
 

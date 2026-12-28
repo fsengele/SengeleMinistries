@@ -1,7 +1,6 @@
-﻿
-/*
+﻿/*
  * Sengele Ministries PWA
- * Service Worker - Version 2
+ * Service Worker - Version 3
  *
  * Prayer & Hope
  * Community Messenger Push Notifications
@@ -110,8 +109,9 @@ self.addEventListener("notificationclick", (event) => {
             return;
         }
 
+        // Match the authorized CommunityMessagingController route.
         const targetUrl = new URL(
-            "/CommunityMessaging",
+            "/Community/Messenger",
             self.location.origin
         );
 
@@ -134,15 +134,21 @@ self.addEventListener("notificationclick", (event) => {
         for (const client of windows) {
 
             if (client.url === targetUrl.href &&
-                "focus" in client) {
+                typeof client.focus === "function") {
 
-                await client.focus();
+                try {
+                    await client.focus();
 
-                return;
+                    return;
+                } catch {
+                    // The existing window may have closed.
+                    // Fall back to opening the Messenger page.
+                }
             }
         }
 
         // Otherwise, open the Messenger page.
+        // The server verifies the member and conversation access.
 
         await self.clients.openWindow(targetUrl.href);
 

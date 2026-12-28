@@ -262,6 +262,93 @@
     font-size: 11px;
 }
 
+/* =========================================================
+   WEB PUSH NOTIFICATION SETTINGS
+   ========================================================= */
+
+.sm-global-push-settings {
+    display: flex;
+    flex: 0 0 auto;
+    flex-direction: column;
+    gap: 5px;
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--gm-border);
+    background: var(--gm-bg);
+}
+
+.sm-global-messenger .sm-global-push-toggle {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    width: 100%;
+    min-height: 44px;
+    padding: 8px 12px;
+    border: 1px solid var(--gm-border);
+    border-radius: 9px;
+    background: var(--gm-surface);
+    color: var(--gm-text);
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.4;
+    text-align: left;
+    transition: background .2s ease, border-color .2s ease, color .2s ease;
+}
+
+.sm-global-push-toggle svg {
+    flex: 0 0 18px;
+    color: var(--gm-accent);
+}
+
+.sm-global-push-toggle span {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.sm-global-push-toggle:not(:disabled):hover {
+    border-color: var(--gm-accent);
+    background: var(--gm-hover);
+}
+
+.sm-global-push-toggle[data-state="enabled"] {
+    border-color: var(--gm-gold);
+    background: var(--gm-green);
+    color: var(--gm-ivory);
+}
+
+    .sm-global-push-toggle[data-state="enabled"] svg {
+        color: var(--gm-champagne);
+    }
+
+    .sm-global-push-toggle[data-state="enabled"]:not(:disabled):hover {
+        border-color: var(--gm-gold);
+        background: var(--gm-olive);
+    }
+
+.sm-global-messenger .sm-global-push-toggle:disabled {
+    opacity: .7;
+}
+
+.sm-global-messenger .sm-global-push-toggle[aria-busy="true"] {
+    cursor: progress;
+}
+
+.sm-global-push-feedback {
+    display: block;
+    padding: 0 4px 2px;
+    color: var(--gm-muted);
+    font-size: 11px;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+
+    .sm-global-push-feedback[data-state="success"] {
+        color: var(--gm-accent);
+    }
+
+    .sm-global-push-feedback[data-state="error"] {
+        color: var(--gm-error);
+    }
+
 .sm-global-search-container {
     padding: 12px;
 }
@@ -835,6 +922,21 @@ html[data-theme="light"] .sm-global-chat-send,
     .sm-global-search {
         font-size: 16px;
     }
+}
+
+/* =========================================================
+   SHORT SCREENS - KEEP NOTIFICATION CONTROLS ACCESSIBLE
+   ========================================================= */
+
+@media (max-height: 500px) {
+    .sm-global-messenger-panel:has(.sm-global-push-settings:not([hidden])) {
+        overflow-y: auto;
+    }
+
+        .sm-global-messenger-panel:has(.sm-global-push-settings:not([hidden]))
+        .sm-global-conversation-list {
+            min-height: 104px;
+        }
 }
 
 /* =========================================================

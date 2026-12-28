@@ -765,6 +765,19 @@
     }
 
     <!-- ==========================================
+         SENGELE MESSENGER - WEB PUSH NOTIFICATIONS
+         Loaded separately from SignalR so device revocation
+         also works on the full Messenger page.
+         ========================================== -->
+
+    @if (Context.User.Identity?.IsAuthenticated == true)
+    {
+        <script src="~/js/community-push.js"
+                asp-append-version="true"
+                defer></script>
+    }
+
+    <!-- ==========================================
          PRIVACY-FIRST ANALYTICS
          GOOGLE ANALYTICS
          GOOGLE TAG MANAGER

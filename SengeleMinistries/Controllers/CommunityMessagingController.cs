@@ -18,15 +18,19 @@ namespace SengeleMinistries.Controllers
 
         private readonly IHubContext<CommunityMessagingHub> _hubContext;
 
+        private readonly CommunityPushQueue _pushQueue;
+
         private readonly ILogger<CommunityMessagingController> _logger;
 
         public CommunityMessagingController(
             CommunityMessagingService messagingService,
             IHubContext<CommunityMessagingHub> hubContext,
+            CommunityPushQueue pushQueue,
             ILogger<CommunityMessagingController> logger)
         {
             _messagingService = messagingService;
             _hubContext = hubContext;
+            _pushQueue = pushQueue;
             _logger = logger;
         }
 
@@ -382,6 +386,24 @@ namespace SengeleMinistries.Controllers
                     recipientMemberId,
                     conversation.Id,
                     message.Id));
+
+            // ==========================================
+            // BACKGROUND WEB PUSH NOTIFICATION
+            // ==========================================
+
+            // The message is already saved. Queue only its identifiers.
+            // Never wait for a browser push provider in this HTTP request.
+            if (!_pushQueue.TryEnqueue(
+                    senderMemberId: message.SenderMemberId,
+                    recipientMemberId: recipientMemberId,
+                    conversationId: message.ConversationId,
+                    messageId: message.Id))
+            {
+                // A full or unavailable queue must not cause a saved
+                // message to be reported as a failed send.
+                _logger.LogWarning(
+                    "Community push notification could not be queued.");
+            }
 
             return Json(new
             {

@@ -203,6 +203,25 @@ builder.Services.AddHostedService<
 builder.Services.AddScoped<
     CommunityMessagingService>();
 
+// =========================================================
+// SENGELE MESSENGER
+// WEB PUSH NOTIFICATION SERVICE
+// =========================================================
+
+builder.Services.AddScoped<
+    CommunityPushService>();
+
+// =========================================================
+// SENGELE MESSENGER
+// BACKGROUND WEB PUSH DELIVERY
+// =========================================================
+
+builder.Services.AddSingleton<
+    CommunityPushQueue>();
+
+builder.Services.AddHostedService<
+    CommunityPushBackgroundService>();
+
 
 // =========================================================
 // SENGELE MESSENGER
@@ -218,13 +237,64 @@ builder.Services.AddSignalR(options =>
 
 
 // =========================================================
-// AI RATE LIMITING
+// AI AND COMMUNITY WEB PUSH RATE LIMITING
 // =========================================================
 
 builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode =
         StatusCodes.Status429TooManyRequests;
+
+    // Limit only the Web Push subscription action.
+    // Opt-out, navigation, SignalR and other endpoints remain unrestricted
+    // by this global limiter. Existing named policies still apply.
+
+    options.GlobalLimiter =
+        PartitionedRateLimiter.Create<HttpContext, string>(context =>
+        {
+            var action = context.GetEndpoint()?.Metadata
+                .GetMetadata<Microsoft.AspNetCore.Mvc.Controllers
+                    .ControllerActionDescriptor>();
+
+            if (!HttpMethods.IsPost(context.Request.Method) ||
+                action == null ||
+                action.ControllerName != "CommunityPush" ||
+                action.ActionName != "Subscribe")
+            {
+                return RateLimitPartition.GetNoLimiter(
+                    "community-push-unrestricted");
+            }
+
+            var memberIdClaim =
+                context.User.FindFirst("MemberId")?.Value;
+
+            var ipAddress =
+                context.Connection.RemoteIpAddress?.ToString()
+                ?? "unknown";
+
+            var partitionKey =
+                context.User.Identity?.IsAuthenticated == true &&
+                int.TryParse(
+                    memberIdClaim,
+                    NumberStyles.None,
+                    CultureInfo.InvariantCulture,
+                    out int memberId) &&
+                memberId > 0
+                    ? $"community-push:member:{memberId.ToString(CultureInfo.InvariantCulture)}"
+                    : $"community-push:ip:{ipAddress}";
+
+            return RateLimitPartition.GetFixedWindowLimiter(
+                partitionKey: partitionKey,
+                factory: _ => new FixedWindowRateLimiterOptions
+                {
+                    PermitLimit = 10,
+
+                    Window = TimeSpan.FromMinutes(1),
+
+                    QueueLimit = 0,
+                    AutoReplenishment = true
+                });
+        });
 
     options.AddPolicy("AIChatPolicy", context =>
     {

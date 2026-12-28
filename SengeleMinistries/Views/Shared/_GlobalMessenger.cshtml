@@ -41,6 +41,19 @@
              data-unread-url="@Url.Action("UnreadCount", "CommunityMessaging", new { area = "" })"
              data-open-url="@Url.Action("OpenConversation", "CommunityMessaging", new { area = "" })"
              data-hub-url="@Url.Content("~/hubs/community-messaging")"
+             data-push-config-url="@Url.Action("Config", "CommunityPush", new { area = "" })"
+             data-push-subscribe-url="@Url.Action("Subscribe", "CommunityPush", new { area = "" })"
+             data-push-unsubscribe-url="@Url.Action("Unsubscribe", "CommunityPush", new { area = "" })"
+             data-push-enable-label="@T("Enable notifications", "Activer les notifications")"
+             data-push-disable-label="@T("Disable notifications", "Désactiver les notifications")"
+             data-push-enabled-label="@T("Notifications enabled on this device.", "Notifications activées sur cet appareil.")"
+             data-push-disabled-label="@T("Notifications disabled on this device.", "Notifications désactivées sur cet appareil.")"
+             data-push-working-label="@T("Please wait...", "Veuillez patienter...")"
+             data-push-denied-label="@T("Notifications are blocked in your browser or device settings.", "Les notifications sont bloquées dans les réglages du navigateur ou de l’appareil.")"
+             data-push-unsupported-label="@T("Notifications are not supported on this device.", "Les notifications ne sont pas prises en charge sur cet appareil.")"
+             data-push-install-label="@T("Add Sengele Ministries to your Home Screen to enable notifications.", "Ajoutez Sengele Ministries à votre écran d’accueil pour activer les notifications.")"
+             data-push-error-label="@T("Unable to update notifications. Please try again.", "Impossible de modifier les notifications. Veuillez réessayer.")"
+             data-push-device-limit-label="@T("You have reached the limit of 10 active devices.", "Vous avez atteint la limite de 10 appareils actifs.")"
              data-online-label="@T("Online", "En ligne")"
              data-offline-label="@T("Offline", "Hors ligne")"
              data-typing-label="@T("Typing...", "Écrit...")"
@@ -107,8 +120,48 @@
             <div id="smGlobalConnectionStatus"
                  class="sm-global-connection-status"
                  role="status">
-
                 @T("Connecting...", "Connexion...")
+            </div>
+
+            <!-- ==========================================
+                 WEB PUSH NOTIFICATION SETTINGS
+                 ========================================== -->
+
+            <div id="smGlobalPushSettings"
+                 class="sm-global-push-settings"
+                 hidden>
+
+                <button type="button"
+                        id="smGlobalPushToggle"
+                        class="sm-global-push-toggle"
+                        disabled>
+
+                    <svg xmlns="http://www.w3.org/2000/svg"
+                         width="18"
+                         height="18"
+                         viewBox="0 0 24 24"
+                         fill="none"
+                         stroke="currentColor"
+                         stroke-width="1.8"
+                         stroke-linecap="round"
+                         stroke-linejoin="round"
+                         aria-hidden="true">
+                        <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9" />
+                        <path d="M10 21h4" />
+                    </svg>
+
+                    <span id="smGlobalPushToggleLabel">
+                        @T("Enable notifications", "Activer les notifications")
+                    </span>
+
+                </button>
+
+                <small id="smGlobalPushFeedback"
+                       class="sm-global-push-feedback"
+                       role="status"
+                       aria-live="polite"
+                       hidden>
+                </small>
 
             </div>
 
@@ -124,9 +177,7 @@
 
             <div id="smGlobalConversationList"
                  class="sm-global-conversation-list">
-
                 @T("Loading...", "Chargement...")
-
             </div>
 
             <footer class="sm-global-panel-footer">
