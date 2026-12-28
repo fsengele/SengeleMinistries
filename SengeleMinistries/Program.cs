@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Localization;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using SengeleMinistries.Data;
+using SengeleMinistries.Hubs;
 using SengeleMinistries.Models;
 using SengeleMinistries.Services;
 using Stripe;
@@ -108,7 +109,6 @@ builder.Services.AddTransient<
 
 // =========================================================
 // AWIN AFFILIATE PRODUCT SERVICE
-// Protect private feed URL from default HTTP logging.
 // =========================================================
 
 builder.Services
@@ -141,8 +141,6 @@ builder.Services
 
 // =========================================================
 // SHIPPO SHIPPING SERVICE
-// Shipping rates and carrier integration.
-// Environment validation is handled inside ShippoService.
 // =========================================================
 
 builder.Services
@@ -155,8 +153,6 @@ builder.Services
 
 // =========================================================
 // STRIPE TAX SERVICE
-// Automatic sales tax calculation for shop orders.
-// Uses a separate StripeShop secret key.
 // =========================================================
 
 builder.Services.AddScoped<StripeTaxService>();
@@ -164,7 +160,6 @@ builder.Services.AddScoped<StripeTaxService>();
 
 // =========================================================
 // ARTIFICIAL INTELLIGENCE SERVICE
-// Sengele Ministries AI Assistant
 // =========================================================
 
 builder.Services
@@ -177,7 +172,6 @@ builder.Services
 
 // =========================================================
 // AI INSPIRATION SERVICE
-// Automatic Prayer and Hope messages
 // =========================================================
 
 builder.Services
@@ -217,11 +211,7 @@ builder.Services.AddScoped<
 
 builder.Services.AddSignalR(options =>
 {
-    // Maximum incoming message size: 32 KB.
-
     options.MaximumReceiveMessageSize = 32 * 1024;
-
-    // Prevent exposure of internal server errors.
 
     options.EnableDetailedErrors = false;
 });
@@ -229,7 +219,6 @@ builder.Services.AddSignalR(options =>
 
 // =========================================================
 // AI RATE LIMITING
-// Protect the AI endpoint from excessive requests.
 // =========================================================
 
 builder.Services.AddRateLimiter(options =>
@@ -365,8 +354,6 @@ app.UseRouting();
 
 // =========================================================
 // LANGUAGE / LOCALIZATION
-// English = default
-// French = second language
 // =========================================================
 
 var supportedCultures = new[]
@@ -405,15 +392,14 @@ app.UseSession();
 
 
 // =========================================================
-// AUTHENTICATION / AUTHORIZATION
+// AUTHENTICATION
 // =========================================================
 
 app.UseAuthentication();
 
 
 // =========================================================
-// AI RATE LIMITING MIDDLEWARE
-// Must run after routing and authentication.
+// RATE LIMITING AND AUTHORIZATION
 // =========================================================
 
 app.UseRateLimiter();
@@ -426,6 +412,20 @@ app.UseAuthorization();
 // =========================================================
 
 app.MapStaticAssets();
+
+
+// =========================================================
+// SENGELE MESSENGER
+// SIGNALR HUB ENDPOINT
+// =========================================================
+
+app.MapHub<CommunityMessagingHub>(
+    "/hubs/community-messaging",
+    options =>
+    {
+        options.CloseOnAuthenticationExpiration = true;
+    })
+    .RequireAuthorization();
 
 
 // =========================================================
