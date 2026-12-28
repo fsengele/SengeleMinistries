@@ -247,27 +247,27 @@ namespace SengeleMinistries.Services
                 int memberId,
                 CancellationToken cancellationToken = default)
         {
+            // Sort and limit the authorized results in SQL.
+            // Build the public record after materialization.
             var query =
                 from conversation in AllowedConversations(memberId)
-
-                join profile in _db.CommunityProfiles
-                    on
-                        (conversation.MemberOneId == memberId
-                            ? conversation.MemberTwoId
-                            : conversation.MemberOneId)
-
+                join profile in _db.CommunityProfiles.AsNoTracking()
+                    on (conversation.MemberOneId == memberId
+                        ? conversation.MemberTwoId
+                        : conversation.MemberOneId)
                     equals profile.MemberId
 
-                select new ConversationSummary(
+                orderby conversation.LastMessageAtUtc descending,
+                        conversation.Id descending
+
+                select new
+                {
                     conversation.Id,
-
-                    profile.MemberId,
-
+                    OtherMemberId = profile.MemberId,
                     profile.DisplayName,
-
                     profile.ProfileImageUrl,
 
-                    _db.CommunityMessages
+                    LastMessage = _db.CommunityMessages
                         .Where(m =>
                             m.ConversationId == conversation.Id)
                         .OrderByDescending(m => m.Id)
@@ -276,17 +276,26 @@ namespace SengeleMinistries.Services
 
                     conversation.LastMessageAtUtc,
 
-                    _db.CommunityMessages.Count(m =>
+                    UnreadCount = _db.CommunityMessages.Count(m =>
                         m.ConversationId == conversation.Id &&
                         m.SenderMemberId != memberId &&
                         m.ReadAtUtc == null)
-                );
+                };
 
-            return await query
-                .OrderByDescending(c => c.LastMessageAtUtc)
-                .ThenByDescending(c => c.Id)
+            var rows = await query
                 .Take(100)
                 .ToListAsync(cancellationToken);
+
+            return rows
+                .Select(c => new ConversationSummary(
+                    c.Id,
+                    c.OtherMemberId,
+                    c.DisplayName,
+                    c.ProfileImageUrl,
+                    c.LastMessage,
+                    c.LastMessageAtUtc,
+                    c.UnreadCount))
+                .ToList();
         }
 
         // ==========================================
@@ -311,12 +320,14 @@ namespace SengeleMinistries.Services
                 return null;
             }
 
+            var allowedIds = AllowedConversations(memberId)
+                .Select(c => c.Id);
+
             var query = _db.CommunityMessages
                 .AsNoTracking()
                 .Where(m =>
                     m.ConversationId == conversationId &&
-                    AllowedConversations(memberId)
-                        .Any(c => c.Id == m.ConversationId));
+                    allowedIds.Contains(m.ConversationId));
 
             if (beforeMessageId.HasValue)
             {
@@ -466,14 +477,16 @@ namespace SengeleMinistries.Services
 
             DateTime now = DateTime.UtcNow;
 
+            var allowedIds = AllowedConversations(memberId)
+                .Select(c => c.Id);
+
             return await _db.CommunityMessages
                 .Where(m =>
                     m.ConversationId == conversationId &&
                     m.SenderMemberId != memberId &&
                     m.Id <= throughMessageId &&
                     m.ReadAtUtc == null &&
-                    AllowedConversations(memberId)
-                        .Any(c => c.Id == m.ConversationId))
+                    allowedIds.Contains(m.ConversationId))
                 .ExecuteUpdateAsync(
                     setters => setters.SetProperty(
                         m => m.ReadAtUtc,
@@ -489,13 +502,15 @@ namespace SengeleMinistries.Services
             int memberId,
             CancellationToken cancellationToken = default)
         {
+            var allowedIds = AllowedConversations(memberId)
+                .Select(c => c.Id);
+
             return await _db.CommunityMessages
                 .AsNoTracking()
                 .CountAsync(
                     m => m.SenderMemberId != memberId &&
                          m.ReadAtUtc == null &&
-                         AllowedConversations(memberId)
-                            .Any(c => c.Id == m.ConversationId),
+                         allowedIds.Contains(m.ConversationId),
                     cancellationToken);
         }
     }
