@@ -1,6 +1,6 @@
 ﻿/*
  * Sengele Ministries PWA
- * Service Worker - Version 3
+ * Service Worker - Version 4
  *
  * Prayer & Hope
  * Community Messenger Push Notifications
@@ -78,6 +78,13 @@ self.addEventListener("push", (event) => {
                     : "You have received a new message.",
 
                 icon: "/images/icons/icon-192.png",
+
+                // Request an audible alert when supported.
+                // Respect the operating system's notification controls.
+                silent: false,
+
+                // Alert again when replacing a notification for this chat.
+                renotify: true,
 
                 tag: conversationId
                     ? "sengele-chat-" + conversationId
