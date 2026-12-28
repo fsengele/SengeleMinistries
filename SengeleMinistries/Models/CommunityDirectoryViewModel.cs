@@ -26,11 +26,6 @@
         { get; set; } = Array.Empty<CommunityMemberSummary>();
     }
 
-
-    // ==========================================
-    // COMMUNITY PUBLIC PROFILE SUMMARY
-    // ==========================================
-
     public class CommunityMemberSummary
     {
         public int MemberId { get; set; }
