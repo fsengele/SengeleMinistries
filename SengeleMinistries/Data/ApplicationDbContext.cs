@@ -51,6 +51,13 @@ namespace SengeleMinistries.Data
 
         public DbSet<CommunityMessage> CommunityMessages { get; set; } = null!;
 
+        // ==========================================
+        // SENGELE MESSENGER PUSH NOTIFICATIONS
+        // ==========================================
+
+        public DbSet<CommunityPushSubscription> CommunityPushSubscriptions
+        { get; set; } = null!;
+
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -466,6 +473,60 @@ namespace SengeleMinistries.Data
                 .Property(m => m.Content)
                 .HasMaxLength(4000)
                 .IsRequired();
+
+            // ==========================================
+            // COMMUNITY PUSH SUBSCRIPTION RELATIONSHIP
+            // ==========================================
+
+            modelBuilder.Entity<CommunityPushSubscription>()
+                .HasOne(s => s.Profile)
+                .WithMany()
+                .HasForeignKey(s => s.MemberId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            // ==========================================
+            // UNIQUE PUSH ENDPOINT
+            // ==========================================
+
+            modelBuilder.Entity<CommunityPushSubscription>()
+                .Property(s => s.EndpointHash)
+                .HasMaxLength(64)
+                .IsUnicode(false)
+                .IsRequired();
+
+            modelBuilder.Entity<CommunityPushSubscription>()
+                .HasIndex(s => s.EndpointHash)
+                .IsUnique();
+
+            // ==========================================
+            // ACTIVE SUBSCRIPTIONS BY MEMBER
+            // ==========================================
+
+            modelBuilder.Entity<CommunityPushSubscription>()
+                .HasIndex(s => new
+                {
+                    s.MemberId,
+                    s.IsEnabled,
+                    s.ExpiresAtUtc
+                });
+
+            // ==========================================
+            // SUPPORTED NOTIFICATION LANGUAGES
+            // ==========================================
+
+            modelBuilder.Entity<CommunityPushSubscription>()
+                .Property(s => s.Language)
+                .HasMaxLength(2)
+                .IsUnicode(false)
+                .IsRequired();
+
+            modelBuilder.Entity<CommunityPushSubscription>()
+                .ToTable(table =>
+                {
+                    table.HasCheckConstraint(
+                        "CK_CommunityPushSubscription_Language",
+                        "[Language] IN ('en', 'fr')");
+                });
         }
     }
 }
