@@ -38,6 +38,25 @@
     }
 
     // ==========================================
+    // COMMUNITY NAVIGATION ACCESS
+    // ==========================================
+
+    var isSignedIn = User?.Identity?.IsAuthenticated == true;
+    var hasCommunityProfile = false;
+
+    if (isSignedIn &&
+        int.TryParse(User.FindFirst("MemberId")?.Value, out int communityMemberId) &&
+        communityMemberId > 0)
+    {
+        hasCommunityProfile = await Db.CommunityProfiles
+            .AsNoTracking()
+            .AnyAsync(p =>
+                p.MemberId == communityMemberId &&
+                p.Member.EmailConfirmed,
+                Context.RequestAborted);
+    }
+
+    // ==========================================
     // DEFAULT SHOP CATEGORIES
     // ==========================================
 
@@ -441,22 +460,121 @@
                 </li>
 
                 @* =================================================
-                   MESSAGES
+                   SENGELE GLOBAL COMMUNITY
                    ================================================= *@
 
-                <li class="nav-item">
+                <li class="nav-item dropdown">
 
-                    <a class="nav-link"
-                       asp-area=""
-                       asp-controller="Messages"
-                       asp-action="Index">
+                    <a class="nav-link dropdown-toggle"
+                       href="#"
+                       id="communityDropdown"
+                       role="button"
+                       data-bs-toggle="dropdown"
+                       aria-expanded="false">
 
-                        @Translate(
-                            "Messages",
-                            "Messages",
-                            "Messages")
+                        @(isFrench ? "Communauté" : "Community")
 
                     </a>
+
+                    <ul class="dropdown-menu"
+                        aria-labelledby="communityDropdown">
+
+                        @if (hasCommunityProfile)
+                        {
+                            <li>
+                                <a class="dropdown-item"
+                                   asp-area=""
+                                   asp-controller="Community"
+                                   asp-action="Index">
+                                    @(isFrench ? "Ma communauté" : "My Community")
+                                </a>
+                            </li>
+
+                            <li>
+                                <a class="dropdown-item"
+                                   asp-area=""
+                                   asp-controller="Community"
+                                   asp-action="Members">
+                                    @(isFrench ? "Découvrir notre famille" : "Discover Our Family")
+                                </a>
+                            </li>
+
+                            <li><hr class="dropdown-divider" /></li>
+
+                            <li>
+                                <a class="dropdown-item"
+                                   asp-area=""
+                                   asp-controller="CommunityFriendship"
+                                   asp-action="Index"
+                                   asp-route-tab="friends">
+                                    @(isFrench ? "Mes amis" : "My Friends")
+                                </a>
+                            </li>
+
+                            <li>
+                                <a class="dropdown-item"
+                                   asp-area=""
+                                   asp-controller="CommunityFriendship"
+                                   asp-action="Index"
+                                   asp-route-tab="received">
+                                    @(isFrench ? "Demandes d’amitié" : "Friend Requests")
+                                </a>
+                            </li>
+
+                            <li>
+                                <a class="dropdown-item"
+                                   asp-area=""
+                                   asp-controller="CommunityMessaging"
+                                   asp-action="Index">
+                                    Sengele Messenger
+                                </a>
+                            </li>
+
+                            <li><hr class="dropdown-divider" /></li>
+
+                            <li>
+                                <a class="dropdown-item"
+                                   asp-area=""
+                                   asp-controller="Community"
+                                   asp-action="EditProfile">
+                                    @(isFrench ? "Mon profil communautaire" : "My Community Profile")
+                                </a>
+                            </li>
+
+                            <li>
+                                <a class="dropdown-item"
+                                   asp-area=""
+                                   asp-controller="CommunityBlock"
+                                   asp-action="Index">
+                                    @(isFrench ? "Membres bloqués" : "Blocked Members")
+                                </a>
+                            </li>
+                        }
+                        else
+                        {
+                            <li>
+                                <a class="dropdown-item"
+                                   asp-area=""
+                                   asp-controller="Community"
+                                   asp-action="Index">
+                                    @(isFrench ? "Rejoindre notre communauté" : "Join Our Community")
+                                </a>
+                            </li>
+
+                            @if (!isSignedIn)
+                            {
+                                <li>
+                                    <a class="dropdown-item"
+                                       asp-area=""
+                                       asp-controller="Member"
+                                       asp-action="Register">
+                                        @(isFrench ? "Créer un compte" : "Create an Account")
+                                    </a>
+                                </li>
+                            }
+                        }
+
+                    </ul>
 
                 </li>
 
@@ -482,6 +600,18 @@
 
                     <ul class="dropdown-menu"
                         aria-labelledby="connectDropdown">
+
+                        <li>
+                            <a class="dropdown-item"
+                               asp-area=""
+                               asp-controller="Messages"
+                               asp-action="Index">
+                                @Translate(
+                                    "Messages",
+                                    "Messages",
+                                    "Messages")
+                            </a>
+                        </li>
 
                         <li>
 
@@ -782,6 +912,15 @@
 
                                     </a>
 
+                                </li>
+
+                                <li>
+                                    <a class="dropdown-item"
+                                       asp-area="Admin"
+                                       asp-controller="CommunityModeration"
+                                       asp-action="Index">
+                                        @(isFrench ? "Modération de la communauté" : "Community Moderation")
+                                    </a>
                                 </li>
                             }
 
