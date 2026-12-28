@@ -3,9 +3,8 @@
 @model SengeleMinistries.Models.CommunityProfileViewModel
 
 @{
-    bool isFrench =
-        CultureInfo.CurrentUICulture
-            .TwoLetterISOLanguageName == "fr";
+    bool isFrench = CultureInfo.CurrentUICulture
+        .TwoLetterISOLanguageName == "fr";
 
     bool isEdit =
         ViewData["IsEdit"] is bool editing && editing;
@@ -17,31 +16,82 @@
         ? T("Edit community profile", "Modifier mon profil communautaire")
         : T("Join our family", "Rejoignez notre famille");
 
-    RegionInfo? GetRegion(CultureInfo culture)
+    // ==========================================
+    // INTERNATIONAL COUNTRY AND TERRITORY CODES
+    // ISO 3166-1 ALPHA-2
+    // ==========================================
+
+    string countryCodes =
+        "AD AE AF AG AI AL AM AO AQ AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ " +
+        "BL BM BN BO BQ BR BS BT BV BW BY BZ CA CC CD CF CG CH CI CK CL CM CN CO CR " +
+        "CU CV CW CX CY CZ DE DJ DK DM DO DZ EC EE EG EH ER ES ET FI FJ FK FM FO FR " +
+        "GA GB GD GE GF GG GH GI GL GM GP GQ GR GS GT GU GW GY HK HM HN HR HT HU " +
+        "ID IE IL IM IN IO IQ IR IS IT JE JM JO JP KE KG KH KI KM KN KP KR KW KY KZ " +
+        "LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MH MK ML MM MN MO MP MQ " +
+        "MR MS MT MU MV MW MX MY MZ NA NC NE NF NG NI NL NO NP NR NU NZ OM PA PE PF " +
+        "PG PH PK PL PM PN PR PS PT PW PY QA RE RO RS RU RW SA SB SC SD SE SG SH SI " +
+        "SJ SK SL SM SN SO SR SS ST SV SX SY SZ TC TD TF TG TH TJ TK TL TM TN TO TR " +
+        "TT TV TW TZ UA UG UM US UY UZ VA VC VE VG VI VN VU WF WS YE YT ZA ZM ZW";
+
+    // ==========================================
+    // COUNTRY NAME FALLBACK
+    // ==========================================
+
+    string GetCountryName(string code)
     {
+        string? preferredName = code switch
+        {
+            "US" => T("United States", "États-Unis"),
+
+            "GB" => T("United Kingdom", "Royaume-Uni"),
+
+            "CD" => T(
+                "Democratic Republic of the Congo",
+                "République démocratique du Congo"),
+
+            "CG" => T(
+                "Republic of the Congo",
+                "République du Congo"),
+
+            "BE" => T("Belgium", "Belgique"),
+
+            "DE" => T("Germany", "Allemagne"),
+
+            "CA" => "Canada",
+
+            "FR" => "France",
+
+            _ => null
+        };
+
+        if (preferredName != null)
+        {
+            return preferredName;
+        }
+
         try
         {
-            return new RegionInfo(culture.Name);
+            return new RegionInfo(code).EnglishName;
         }
         catch (ArgumentException)
         {
-            return null;
+            return code;
         }
     }
 
-    var countries = CultureInfo
-        .GetCultures(CultureTypes.SpecificCultures)
-        .Select(GetRegion)
-        .OfType<RegionInfo>()
-        .Where(r => r.TwoLetterISORegionName.Length == 2)
-        .GroupBy(r => r.TwoLetterISORegionName)
-        .Select(g => g.First())
-        .OrderBy(r => r.DisplayName)
-        .Select(r => new SelectListItem
+    var countries = countryCodes
+        .Split(' ', StringSplitOptions.RemoveEmptyEntries)
+        .Distinct()
+        .Select(code => new SelectListItem
         {
-            Value = r.TwoLetterISORegionName,
-            Text = r.DisplayName
+            Value = code,
+            Text = GetCountryName(code)
         })
+        .OrderBy(
+            c => c.Text,
+            StringComparer.Create(
+                CultureInfo.CurrentUICulture,
+                true))
         .ToList();
 }
 
@@ -265,19 +315,25 @@
                      alt="Sengele Ministries" />
 
                 <div class="sm-community-brand">
+
                     SENGELE GLOBAL COMMUNITY
+
                 </div>
 
                 <h1>
+
                     @T(
                         "One Family. Many Nations.",
                         "Une famille. Plusieurs nations.")
+
                 </h1>
 
                 <p>
+
                     @T(
                         "United in Jesus Christ, through prayer, hope and fellowship, beyond geographical borders.",
                         "Unis en Jésus-Christ, par la prière, l'espérance et la communion fraternelle, au-delà des frontières.")
+
                 </p>
 
             </div>
@@ -285,8 +341,8 @@
             <img src="~/images/inspiration/hope-03.jpg"
                  class="sm-community-hero-photo"
                  alt="@T(
-                     "Hope after the storm",
-                     "L'espérance après la tempête")" />
+                      "Hope after the storm",
+                      "L'espérance après la tempête")" />
 
         </header>
 
@@ -295,9 +351,11 @@
         <section class="sm-community-form">
 
             <h2>
+
                 @(isEdit
                     ? T("Edit your profile", "Modifier votre profil")
                     : T("Join our family", "Rejoignez notre famille"))
+
             </h2>
 
             <p class="sm-community-description">
@@ -322,7 +380,9 @@
                 <div class="sm-community-field">
 
                     <label asp-for="DisplayName">
+
                         @T("Display name", "Nom communautaire")
+
                     </label>
 
                     <input asp-for="DisplayName"
@@ -336,22 +396,28 @@
 
                 </div>
 
-                <!-- COUNTRY -->
+                <!-- INTERNATIONAL COUNTRY SELECTOR -->
 
                 <div class="sm-community-field">
 
                     <label asp-for="CountryCode">
+
                         @T("Country", "Pays")
+
                     </label>
 
                     <select asp-for="CountryCode"
                             asp-items="countries"
+                            id="smCommunityCountry"
+                            data-language="@(isFrench ? "fr" : "en")"
                             class="sm-community-input">
 
                         <option value="">
+
                             @T(
                                 "Select your country (optional)",
                                 "Choisissez votre pays (facultatif)")
+
                         </option>
 
                     </select>
@@ -369,9 +435,11 @@
                     <div class="sm-community-field">
 
                         <label asp-for="State">
+
                             @T(
                                 "State / Province",
                                 "État / Province")
+
                         </label>
 
                         <input asp-for="State"
@@ -388,7 +456,9 @@
                     <div class="sm-community-field">
 
                         <label asp-for="City">
+
                             @T("City", "Ville")
+
                         </label>
 
                         <input asp-for="City"
@@ -409,15 +479,18 @@
                 <div class="sm-community-field">
 
                     <label asp-for="PreferredLanguage">
+
                         @T(
                             "Preferred language",
                             "Langue préférée")
+
                     </label>
 
                     <select asp-for="PreferredLanguage"
                             class="sm-community-input">
 
                         <option value="en">English</option>
+
                         <option value="fr">Français</option>
 
                     </select>
@@ -433,7 +506,9 @@
                 <div class="sm-community-field">
 
                     <label asp-for="Bio">
+
                         @T("About me", "À propos de moi")
+
                     </label>
 
                     <textarea asp-for="Bio"
@@ -441,113 +516,196 @@
                               rows="4"
                               maxlength="1000"
                               placeholder="@T(
-                              "Introduce yourself to our family...",
-                              "Présentez-vous à notre famille...")">
-                </textarea>
+                                  "Introduce yourself to our family...",
+                                  "Présentez-vous à notre famille...")"></textarea>
 
-                <span asp-validation-for="Bio"
-                      class="sm-community-error">
-                </span>
-
-            </div>
-
-            <!-- PRIVACY SETTINGS -->
-
-            <section class="sm-community-privacy">
-
-                <h3>
-                    @T("Privacy", "Confidentialité")
-                </h3>
-
-                <div class="sm-community-option">
-
-                    <input asp-for="IsDiscoverable" />
-
-                    <div>
-
-                        <label asp-for="IsDiscoverable">
-
-                            @T(
-                                "Allow members to discover my profile",
-                                "Permettre aux membres de découvrir mon profil")
-
-                        </label>
-
-                        <small>
-
-                            @T(
-                                "Other community members may see your display name, biography and the location you choose to share.",
-                                "Les autres membres pourront voir votre nom communautaire, votre biographie et la localisation que vous choisissez de partager.")
-
-                        </small>
-
-                    </div>
+                    <span asp-validation-for="Bio"
+                          class="sm-community-error">
+                    </span>
 
                 </div>
 
-                <div class="sm-community-option">
+                <!-- PRIVACY SETTINGS -->
 
-                    <input asp-for="AllowFriendRequests" />
+                <section class="sm-community-privacy">
 
-                    <div>
+                    <h3>
 
-                        <label asp-for="AllowFriendRequests">
+                        @T("Privacy", "Confidentialité")
 
-                            @T(
-                                "Allow friend requests",
-                                "Accepter les demandes d'amitié")
+                    </h3>
 
-                        </label>
+                    <div class="sm-community-option">
 
-                        <small>
+                        <input asp-for="IsDiscoverable" />
 
-                            @T(
-                                "Choose whether other members may send you friend requests.",
-                                "Choisissez si les autres membres peuvent vous envoyer des demandes d'amitié.")
+                        <div>
 
-                        </small>
+                            <label asp-for="IsDiscoverable">
+
+                                @T(
+                                    "Allow members to discover my profile",
+                                    "Permettre aux membres de découvrir mon profil")
+
+                            </label>
+
+                            <small>
+
+                                @T(
+                                    "Other community members may see your display name, biography and the location you choose to share.",
+                                    "Les autres membres pourront voir votre nom communautaire, votre biographie et la localisation que vous choisissez de partager.")
+
+                            </small>
+
+                        </div>
 
                     </div>
 
-                </div>
+                    <div class="sm-community-option">
 
-            </section>
+                        <input asp-for="AllowFriendRequests" />
 
-            <button type="submit"
-                    class="sm-community-submit">
+                        <div>
 
-                @(isEdit
-                    ? T(
-                        "Save my profile",
-                        "Enregistrer mon profil")
-                    : T(
-                        "Join Sengele Community",
-                        "Rejoindre Sengele Community"))
+                            <label asp-for="AllowFriendRequests">
 
-            </button>
+                                @T(
+                                    "Allow friend requests",
+                                    "Accepter les demandes d'amitié")
 
-            <a asp-controller="Member"
-               asp-action="Dashboard"
-               class="sm-community-return">
+                            </label>
 
-                @T(
-                    "Return to my account",
-                    "Retour à mon compte")
+                            <small>
 
-            </a>
+                                @T(
+                                    "Choose whether other members may send you friend requests.",
+                                    "Choisissez si les autres membres peuvent vous envoyer des demandes d'amitié.")
 
-        </form>
+                            </small>
 
-    </section>
+                        </div>
 
-    <footer class="sm-community-footer">
+                    </div>
 
-        @T(
-            "Jesus Christ at the center. Prayer and Hope.",
-            "Jésus-Christ au centre. Prière et Espérance.")
+                </section>
 
-    </footer>
+                <!-- SAVE COMMUNITY PROFILE -->
 
-</div>
+                <button type="submit"
+                        class="sm-community-submit">
+
+                    @(isEdit
+                        ? T(
+                            "Save my profile",
+                            "Enregistrer mon profil")
+                        : T(
+                            "Join Sengele Community",
+                            "Rejoindre Sengele Community"))
+
+                </button>
+
+                <a asp-controller="Member"
+                   asp-action="Dashboard"
+                   class="sm-community-return">
+
+                    @T(
+                        "Return to my account",
+                        "Retour à mon compte")
+
+                </a>
+
+            </form>
+
+        </section>
+
+        <footer class="sm-community-footer">
+
+            @T(
+                "Jesus Christ at the center. Prayer and Hope.",
+                "Jésus-Christ au centre. Prière et Espérance.")
+
+        </footer>
+
+    </div>
 
 </main>
+
+<script>
+
+    (() => {
+
+        const select =
+            document.getElementById("smCommunityCountry");
+
+        if (!select) return;
+
+        const language =
+            select.dataset.language === "fr"
+                ? "fr"
+                : "en";
+
+        const selectedValue = select.value;
+
+        if (typeof Intl.DisplayNames !== "function") {
+            return;
+        }
+
+        const countryNames = new Intl.DisplayNames(
+            [language],
+            { type: "region" }
+        );
+
+        const collator = new Intl.Collator(
+            language,
+            { sensitivity: "base" }
+        );
+
+        const customNames = {
+            en: {
+                US: "United States",
+                CD: "Democratic Republic of the Congo",
+                CG: "Republic of the Congo",
+                GB: "United Kingdom"
+            },
+
+            fr: {
+                US: "États-Unis",
+                CD: "République démocratique du Congo",
+                CG: "République du Congo",
+                GB: "Royaume-Uni"
+            }
+        };
+
+        const options = Array.from(select.options)
+            .filter(option => option.value !== "");
+
+        options.forEach(option => {
+
+            try {
+                option.textContent =
+                    customNames[language][option.value]
+                    || countryNames.of(option.value)
+                    || option.textContent;
+            }
+            catch {
+                // Keep the server-generated fallback.
+            }
+
+        });
+
+        options.sort((a, b) =>
+            collator.compare(
+                a.textContent,
+                b.textContent
+            )
+        );
+
+        options.forEach(option => {
+            select.appendChild(option);
+        });
+
+        select.value = selectedValue;
+
+    })();
+
+</script>
