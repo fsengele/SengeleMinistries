@@ -1,0 +1,229 @@
+﻿@using System.Globalization
+
+@{
+    var isFrench = CultureInfo.CurrentUICulture
+        .TwoLetterISOLanguageName == "fr";
+
+    string T(string en, string fr) => isFrench ? fr : en;
+
+    ViewData["Title"] = T(
+        "Confirm your email",
+        "Confirmez votre adresse email");
+}
+
+<style>
+    .sm-confirm-section {
+        background: #f7f5ef;
+        padding: clamp(2rem, 6vw, 4.5rem) 1rem;
+    }
+
+    .sm-confirm-card {
+        box-sizing: border-box;
+        width: 100%;
+        max-width: 630px;
+        margin: 0 auto;
+        padding: clamp(1.5rem, 5vw, 3rem);
+        background: #fff;
+        border: 1px solid #e1e5dc;
+        border-top: 4px solid #b79a61;
+        border-radius: 12px;
+        box-shadow: 0 14px 40px rgba(54, 85, 68, .08);
+        color: #344b3e;
+        text-align: center;
+    }
+
+    .sm-confirm-brand {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: .65rem;
+        color: #365544;
+        font-size: .75rem;
+        font-weight: 700;
+        letter-spacing: .09em;
+        margin-bottom: 1.5rem;
+    }
+
+        .sm-confirm-brand img {
+            width: 46px;
+            height: 46px;
+            object-fit: contain;
+            border-radius: 7px;
+        }
+
+    .sm-confirm-card h1 {
+        font-family: Georgia, serif;
+        font-size: clamp(1.65rem, 4vw, 2.25rem);
+        line-height: 1.2;
+        margin: 0 0 1rem;
+        color: #365544;
+    }
+
+    .sm-confirm-card p {
+        font-size: 1rem;
+        line-height: 1.7;
+        color: #4e5e53;
+    }
+
+    .sm-confirm-help {
+        text-align: left;
+        background: #f0f4ed;
+        border-radius: 8px;
+        padding: 1rem 1.25rem;
+        margin: 1.5rem 0;
+        color: #344b3e;
+    }
+
+        .sm-confirm-help ol {
+            padding-left: 1.25rem;
+            margin: .6rem 0 0;
+            line-height: 1.7;
+        }
+
+    .sm-confirm-actions {
+        display: grid;
+        gap: .75rem;
+        margin-top: 1.5rem;
+    }
+
+        .sm-confirm-actions a {
+            display: block;
+            padding: .85rem 1rem;
+            border: 1px solid #365544;
+            border-radius: 6px;
+            text-decoration: none;
+            font-weight: 600;
+            line-height: 1.4;
+            white-space: normal;
+        }
+
+    .sm-confirm-primary {
+        background: #365544;
+        color: #fff;
+    }
+
+        .sm-confirm-primary:hover {
+            background: #294537;
+            color: #fff;
+        }
+
+    .sm-confirm-secondary {
+        background: #fff;
+        color: #365544;
+    }
+
+        .sm-confirm-secondary:hover {
+            background: #f0f4ed;
+            color: #294537;
+        }
+
+    .sm-confirm-card a:focus-visible {
+        outline: 3px solid #b79a61;
+        outline-offset: 3px;
+    }
+
+    .sm-confirm-back {
+        display: inline-block;
+        margin-top: 1.25rem;
+        color: #365544;
+        text-decoration: underline;
+    }
+</style>
+
+<section class="section sm-confirm-section">
+
+    <div class="sm-confirm-card">
+
+        <div class="sm-confirm-brand">
+
+            <img src="~/images/icons/icon-192.png"
+                 alt="Sengele Ministries" />
+
+            <span>SENGELE GLOBAL COMMUNITY</span>
+
+        </div>
+
+        <h1>
+            @T(
+                "Welcome to our family!",
+                "Bienvenue dans notre famille !")
+        </h1>
+
+        <p>
+            @T(
+                "Your Sengele Ministries account already exists. To join our community and connect with other members, please confirm your email address.",
+                "Votre compte Sengele Ministries existe déjà. Pour rejoindre notre communauté et échanger avec les autres membres, veuillez confirmer votre adresse email.")
+        </p>
+
+        <div class="sm-confirm-help">
+
+            <strong>
+                @T(
+                    "How to continue",
+                    "Comment continuer")
+            </strong>
+
+            <ol>
+
+                <li>
+                    @T(
+                        "Request a new confirmation email if needed.",
+                        "Demandez un nouvel email de confirmation si nécessaire.")
+                </li>
+
+                <li>
+                    @T(
+                        "Open the email and select the confirmation link. Check your spam folder if needed.",
+                        "Ouvrez votre boîte mail et cliquez sur le lien de confirmation. Vérifiez aussi les courriers indésirables.")
+                </li>
+
+                <li>
+                    @T(
+                        "Sign in again if requested, then return to Community.",
+                        "Reconnectez-vous si nécessaire, puis revenez dans Communauté.")
+                </li>
+
+            </ol>
+
+        </div>
+
+        <div class="sm-confirm-actions">
+
+            <a class="sm-confirm-primary"
+               asp-area=""
+               asp-controller="Member"
+               asp-action="ResendConfirmation">
+
+                @T(
+                    "Resend confirmation email",
+                    "Renvoyer l’email de confirmation")
+
+            </a>
+
+            <a class="sm-confirm-secondary"
+               asp-area=""
+               asp-controller="Community"
+               asp-action="Index">
+
+                @T(
+                    "I have confirmed my email",
+                    "J’ai confirmé mon adresse email")
+
+            </a>
+
+        </div>
+
+        <a class="sm-confirm-back"
+           asp-area=""
+           asp-controller="Member"
+           asp-action="Dashboard">
+
+            @T(
+                "Back to my account",
+                "Retour à mon compte")
+
+        </a>
+
+    </div>
+
+</section>
