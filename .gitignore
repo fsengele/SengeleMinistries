@@ -361,3 +361,41 @@ MigrationBackup/
 
 # Fody - auto-generated XML schema
 FodyWeavers.xsd
+
+# ==========================================================
+# SENGELE MINISTRIES - SECURITY AND CONFIDENTIAL FILES
+# ==========================================================
+
+# Local secrets and private configuration files
+secrets.json
+appsettings.Local.json
+appsettings.*.Local.json
+appsettings.Secrets.json
+appsettings.*.Secrets.json
+
+# Environment files (examples must contain placeholders only)
+.env
+.env.*
+!.env.example
+!.env.*.example
+
+# Private keys and certificate containers
+# PEM files may also contain public certificates; review before adding.
+*.p12
+*.p8
+*.key
+*.pem
+*.ppk
+
+# SQL Server backups and database exports
+*.bak
+*.bacpac
+*.trn
+
+# Local diagnostic exports
+/git-full-log.txt
+/nav-commits.txt
+
+# Keep sanitized appsettings, EF migrations, and application source tracked.
+# Never store real API keys, passwords, or production connection strings in Git.
+# Ignore rules do not remove files that Git already tracks.
