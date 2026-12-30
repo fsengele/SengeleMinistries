@@ -1,8 +1,10 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Hosting;
 using SengeleMinistries.Data;
 using SengeleMinistries.Models;
 using SengeleMinistries.Services;
@@ -17,17 +19,102 @@ namespace SengeleMinistries.Controllers
         private readonly IEmailSender _emailSender;
         private readonly IProfileImageStorage _profileImageStorage;
         private readonly ILogger<MemberController> _logger;
+        private readonly IWebHostEnvironment _environment;
+
+        private const string ProductionAccountLinkHost =
+            "www.sengeleministries.com";
 
         public MemberController(
             ApplicationDbContext db,
             IEmailSender emailSender,
             IProfileImageStorage profileImageStorage,
-            ILogger<MemberController> logger)
+            ILogger<MemberController> logger,
+            IWebHostEnvironment environment)
         {
             _db = db;
             _emailSender = emailSender;
             _profileImageStorage = profileImageStorage;
             _logger = logger;
+            _environment = environment;
+        }
+
+
+        // ==========================================
+        // TRUSTED ACCOUNT EMAIL LINKS
+        // ==========================================
+
+        // Account tokens must never be sent to an origin derived
+        // from untrusted request headers in production.
+        private string? CreateTrustedAccountLink(
+            string actionName,
+            int memberId,
+            string? token)
+        {
+            if (memberId <= 0 || string.IsNullOrWhiteSpace(token))
+            {
+                return null;
+            }
+
+            string trustedHost = ProductionAccountLinkHost;
+
+            if (_environment.IsDevelopment())
+            {
+                // Preserve local HTTPS testing without allowing arbitrary
+                // external hosts to receive confirmation or reset tokens.
+                if (!Request.IsHttps)
+                {
+                    return null;
+                }
+
+                string requestHost = Request.Host.Host;
+
+                if (string.Equals(
+                        requestHost,
+                        "localhost",
+                        StringComparison.OrdinalIgnoreCase))
+                {
+                    trustedHost = "localhost";
+                }
+                else if (requestHost == "127.0.0.1")
+                {
+                    trustedHost = "127.0.0.1";
+                }
+                else if (requestHost == "::1" ||
+                         requestHost == "[::1]")
+                {
+                    trustedHost = "[::1]";
+                }
+                else
+                {
+                    return null;
+                }
+
+                int? port = Request.Host.Port;
+
+                if (port.HasValue)
+                {
+                    if (port.Value <= 0 || port.Value > 65535)
+                    {
+                        return null;
+                    }
+
+                    trustedHost += ":" + port.Value.ToString(
+                        System.Globalization.CultureInfo.InvariantCulture);
+                }
+            }
+
+            // Explicit scheme and host: production never trusts
+            // Request.Host, Request.Scheme or forwarded host headers.
+            return Url.Action(
+                actionName,
+                "Member",
+                new
+                {
+                    memberId,
+                    token
+                },
+                protocol: Uri.UriSchemeHttps,
+                host: trustedHost);
         }
 
 
@@ -140,15 +227,10 @@ namespace SengeleMinistries.Controllers
             // ==========================================
 
             var confirmationUrl =
-                Url.Action(
-                    "ConfirmEmail",
-                    "Member",
-                    new
-                    {
-                        memberId = member.Id,
-                        token = member.EmailConfirmationToken
-                    },
-                    Request.Scheme);
+                CreateTrustedAccountLink(
+                    nameof(ConfirmEmail),
+                    member.Id,
+                    member.EmailConfirmationToken);
 
 
             // ==========================================
@@ -157,6 +239,12 @@ namespace SengeleMinistries.Controllers
 
             try
             {
+                if (string.IsNullOrWhiteSpace(confirmationUrl))
+                {
+                    throw new InvalidOperationException(
+                        "Unable to generate a trusted confirmation URL.");
+                }
+
                 var firstName =
                     System.Net.WebUtility.HtmlEncode(
                         member.FirstName);
@@ -395,15 +483,10 @@ namespace SengeleMinistries.Controllers
                 await _db.SaveChangesAsync();
 
                 // Create the confirmation URL
-                var confirmationUrl = Url.Action(
-                    "ConfirmEmail",
-                    "Member",
-                    new
-                    {
-                        memberId = member.Id,
-                        token = token
-                    },
-                    Request.Scheme);
+                var confirmationUrl = CreateTrustedAccountLink(
+                    nameof(ConfirmEmail),
+                    member.Id,
+                    token);
 
                 if (!string.IsNullOrWhiteSpace(confirmationUrl))
                 {
@@ -529,15 +612,10 @@ namespace SengeleMinistries.Controllers
                 // CREATE PASSWORD RESET LINK
                 // ==========================================
 
-                var resetUrl = Url.Action(
-                    "ResetPassword",
-                    "Member",
-                    new
-                    {
-                        memberId = member.Id,
-                        token = token
-                    },
-                    Request.Scheme);
+                var resetUrl = CreateTrustedAccountLink(
+                    nameof(ResetPassword),
+                    member.Id,
+                    token);
 
                 // ==========================================
                 // SEND PASSWORD RESET EMAIL

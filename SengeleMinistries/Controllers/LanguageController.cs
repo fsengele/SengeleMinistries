@@ -26,6 +26,7 @@ namespace SengeleMinistries.Controllers
                     Expires = DateTimeOffset.UtcNow.AddYears(1),
                     IsEssential = true,
                     HttpOnly = false,
+                    Secure = true,
                     SameSite = SameSiteMode.Lax
                 });
 
