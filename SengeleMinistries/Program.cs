@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Localization;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
@@ -7,6 +8,7 @@ using SengeleMinistries.Models;
 using SengeleMinistries.Services;
 using Stripe;
 using System.Globalization;
+using System.Security.Claims;
 using System.Threading.RateLimiting;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -387,6 +389,122 @@ builder.Services
 
         options.Cookie.SameSite =
             Microsoft.AspNetCore.Http.SameSiteMode.Lax;
+
+        // ==========================================
+        // REVALIDATE ADMINISTRATOR SESSIONS
+        // ==========================================
+
+        // Only privileged cookies need this extra database check.
+        // Ordinary member sessions keep their existing behavior.
+        options.Events.OnValidatePrincipal = async context =>
+        {
+            var principal = context.Principal;
+
+            if (principal == null ||
+                !principal.HasClaim("IsAdmin", "true"))
+            {
+                return;
+            }
+
+            // Both identity claims are issued together at login.
+            if (!int.TryParse(
+                    principal.FindFirst("MemberId")?.Value,
+                    NumberStyles.None,
+                    CultureInfo.InvariantCulture,
+                    out int memberId) ||
+                memberId <= 0 ||
+                !int.TryParse(
+                    principal.FindFirst(ClaimTypes.NameIdentifier)?.Value,
+                    NumberStyles.None,
+                    CultureInfo.InvariantCulture,
+                    out int identityMemberId) ||
+                identityMemberId != memberId)
+            {
+                context.RejectPrincipal();
+
+                await context.HttpContext.SignOutAsync(
+                    context.Scheme.Name);
+
+                return;
+            }
+
+            bool? currentlyAdmin;
+
+            try
+            {
+                var db = context.HttpContext.RequestServices
+                    .GetRequiredService<ApplicationDbContext>();
+
+                // Never rely solely on the role stored in an old cookie.
+                currentlyAdmin = await db.Members
+                    .AsNoTracking()
+                    .Where(m => m.Id == memberId)
+                    .Select(m => (bool?)m.IsAdmin)
+                    .SingleOrDefaultAsync(
+                        context.HttpContext.RequestAborted);
+            }
+            catch (OperationCanceledException)
+                when (context.HttpContext.RequestAborted
+                    .IsCancellationRequested)
+            {
+                context.RejectPrincipal();
+
+                return;
+            }
+            catch (Exception ex)
+            {
+                // Fail closed on this request, but do not permanently
+                // erase a legitimate session during a database outage.
+                context.RejectPrincipal();
+                context.ShouldRenew = false;
+
+                var logger = context.HttpContext.RequestServices
+                    .GetRequiredService<ILoggerFactory>()
+                    .CreateLogger("AdminSessionValidation");
+
+                logger.LogWarning(
+                    "Administrator session validation failed ({ErrorType}). Access denied for this request.",
+                    ex.GetType().Name);
+
+                return;
+            }
+
+            if (!currentlyAdmin.HasValue)
+            {
+                // The member no longer exists.
+                context.RejectPrincipal();
+
+                await context.HttpContext.SignOutAsync(
+                    context.Scheme.Name);
+
+                return;
+            }
+
+            if (currentlyAdmin.Value)
+            {
+                // Administrator privileges are still valid.
+                return;
+            }
+
+            // Privileges were revoked. Keep the legitimate member
+            // identity but remove every administrator claim.
+            var memberPrincipal = new ClaimsPrincipal(
+                principal.Identities.Select(identity =>
+                {
+                    var updatedIdentity = identity.Clone();
+
+                    foreach (var claim in updatedIdentity
+                        .FindAll("IsAdmin").ToArray())
+                    {
+                        updatedIdentity.RemoveClaim(claim);
+                    }
+
+                    return updatedIdentity;
+                }));
+
+            context.ReplacePrincipal(memberPrincipal);
+            context.ShouldRenew = true;
+        };
     });
 
 
@@ -398,8 +516,9 @@ builder.Services.AddAuthorization(options =>
 {
     options.AddPolicy(
         "AdminOnly",
-        policy =>
-            policy.RequireClaim("IsAdmin", "true"));
+        policy => policy
+            .RequireAuthenticatedUser()
+            .RequireClaim("IsAdmin", "true"));
 });
 
 
