@@ -32,14 +32,22 @@ namespace SengeleMinistries.Services
             try
             {
                 using var client = new SmtpClient();
+
                 // Disable certificate revocation checking only. Keep full certificate/hostname validation enabled.
                 client.CheckCertificateRevocation = false;
+
                 var secureSocket = _settings.UseSsl ? SecureSocketOptions.StartTls : SecureSocketOptions.Auto;
-                await client.ConnectAsync(_settings.SmtpHost ?? throw new InvalidOperationException("SMTP host is not configured"), _settings.SmtpPort, secureSocket);
+
+                await client.ConnectAsync(
+                    _settings.SmtpHost ?? throw new InvalidOperationException("SMTP host is not configured"),
+                    _settings.SmtpPort,
+                    secureSocket);
 
                 if (!string.IsNullOrWhiteSpace(_settings.SmtpUser))
                 {
-                    await client.AuthenticateAsync(_settings.SmtpUser, _settings.SmtpPassword ?? string.Empty);
+                    await client.AuthenticateAsync(
+                        _settings.SmtpUser,
+                        _settings.SmtpPassword ?? string.Empty);
                 }
 
                 await client.SendAsync(message);
@@ -47,8 +55,12 @@ namespace SengeleMinistries.Services
             }
             catch (System.Exception ex)
             {
-                // Do not rethrow - caller will log. But log here as well for diagnostics.
-                _logger.LogError(ex, "Failed to send email to {To}", to);
+                // Log only the exception type, never recipient details or raw SMTP errors.
+                _logger.LogError(
+                    "Failed to send email. Exception type: {ExceptionType}",
+                    ex.GetType().Name);
+
+                // Preserve error propagation so callers can handle failed deliveries.
                 throw;
             }
         }

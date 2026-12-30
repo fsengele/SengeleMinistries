@@ -235,9 +235,9 @@ namespace SengeleMinistries.Services
                     {
                         failedFeeds.Add(feed.Key);
 
+                        // Do not log partner names supplied by requests.
                         _logger.LogError(
-                            "[AWIN] Partner {Partner} failed. Type: {Type}",
-                            feed.Key,
+                            "[AWIN] Partner feed failed. Type: {Type}",
                             ex.GetType().Name);
                     }
                 }
@@ -1237,7 +1237,7 @@ namespace SengeleMinistries.Services
                 _context.ChangeTracker.Clear();
 
                 _logger.LogInformation(
-                    "[AWIN] Partner: {Partner}, " +
+                    "[AWIN] Feed import completed. " +
                     "Audience: {Audience}, " +
                     "Rows: {Rows}, Groups: {Groups}, " +
                     "Created: {Created}, Updated: {Updated}, " +
@@ -1246,7 +1246,6 @@ namespace SengeleMinistries.Services
                     "Existing duplicates: {ExistingDuplicates}, " +
                     "Audience skipped: {AudienceSkipped}, " +
                     "Skipped: {Skipped}, Total: {Total}",
-                    partnerName,
                     audience,
                     rowsRead,
                     groups.Count,
@@ -1273,9 +1272,8 @@ namespace SengeleMinistries.Services
                 _context.ChangeTracker.Clear();
 
                 _logger.LogError(
-                    "[AWIN] Partner {Partner} failed at " +
+                    "[AWIN] Partner feed failed at " +
                     "{Stage}. Error: {ErrorType}",
-                    partnerName,
                     stage,
                     ex.GetType().Name);
 
